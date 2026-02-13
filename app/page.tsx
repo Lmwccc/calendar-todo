@@ -82,10 +82,10 @@ export default function Page() {
       map.set(t.day, arr);
     }
     // 每天内部按时间排序
-    for (const [k, arr] of map.entries()) {
-      arr.sort((a, b) => a.inserted_at.localeCompare(b.inserted_at));
-      map.set(k, arr);
-    }
+    for (const [k, arr] of Array.from(map.entries())) {
+  arr.sort((a, b) => a.inserted_at.localeCompare(b.inserted_at));
+  map.set(k, arr);
+}
     return map;
   }, [todos]);
 
