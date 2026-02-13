@@ -1,13 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addDays, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from "date-fns";
+import {
+  addDays,
+  endOfMonth,
+  endOfWeek,
+  format,
+  startOfMonth,
+  startOfWeek,
+  isSameMonth,
+  isSameDay,
+} from "date-fns";
 import { supabase } from "@/lib/supabaseClient";
 
+// --- 类型定义 ---
 type Todo = {
   id: string;
   user_id: string;
-  day: string; // YYYY-MM-DD
+  day: string;
   text: string;
   completed: boolean;
   inserted_at: string;
@@ -17,13 +27,35 @@ type Countdown = {
   id: string;
   user_id: string;
   title: string;
-  target_date: string; // YYYY-MM-DD
+  target_date: string;
   inserted_at: string;
 };
 
+// --- 简单的节日数据 (可根据年份自行补充) ---
+const HOLIDAYS: Record<string, string> = {
+  "01-01": "元旦",
+  "02-14": "情人节",
+  "03-08": "妇女节",
+  "04-01": "愚人节",
+  "05-01": "劳动节",
+  "06-01": "儿童节",
+  "10-01": "国庆节",
+  "12-25": "圣诞节",
+  // 农历节日(公历日期需要每年手动更新，这里以2026年为例)
+  "2026-02-17": "春节",
+  "2026-02-16": "除夕",
+  "2026-03-03": "元宵",
+  "2026-06-19": "端午",
+  "2026-09-25": "中秋",
+};
+
 export default function Page() {
-  const [email, setEmail] = useState("");
+  // --- 状态管理 ---
   const [session, setSession] = useState<any>(null);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [monthCursor, setMonthCursor] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState(() => format(new Date(), "yyyy-MM-dd"));
@@ -33,46 +65,49 @@ export default function Page() {
 
   const [countdowns, setCountdowns] = useState<Countdown[]>([]);
   const [newCountdownTitle, setNewCountdownTitle] = useState("");
-  const [newCountdownDate, setNewCountdownDate] = useState(() => format(addDays(new Date(), 7), "yyyy-MM-dd"));
+  const [newCountdownDate, setNewCountdownDate] = useState(() =>
+    format(addDays(new Date(), 7), "yyyy-MM-dd")
+  );
 
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => format(today, "yyyy-MM-dd"), [today]);
   const todayCellRef = useRef<HTMLDivElement | null>(null);
 
-  // 订阅 session
+  // --- Auth 监听 ---
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // 登录：magic link
-  async function sendMagicLink() {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        // 让 Supabase 登录后回到当前站点
-        emailRedirectTo: window.location.origin,
-      },
-    });
-    if (error) alert(error.message);
-    else alert("已发送登录链接到邮箱，请在同一浏览器打开邮件里的链接。");
+  // --- Auth 操作 ---
+  async function handleAuth() {
+    setLoading(true);
+    if (authMode === "signup") {
+      const { error } = await supabase.auth.signUp({ email, password });
+      if (error) alert(error.message);
+      else alert("注册成功！请直接登录（如果已开启自动确认）或检查邮箱。");
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) alert(error.message);
+    }
+    setLoading(false);
   }
 
   async function logout() {
     await supabase.auth.signOut();
   }
 
-  // 日历网格
+  // --- 日历核心逻辑 ---
   const calendarDays = useMemo(() => {
-    const start = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
+    const start = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 }); // 周日开始
     const end = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
     const days: Date[] = [];
     for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
     return days;
   }, [monthCursor]);
 
-  const monthLabel = useMemo(() => format(monthCursor, "yyyy年M月"), [monthCursor]);
+  const monthLabel = useMemo(() => format(monthCursor, "yyyy年 M月"), [monthCursor]);
 
   const todosByDay = useMemo(() => {
     const map = new Map<string, Todo[]>();
@@ -81,73 +116,55 @@ export default function Page() {
       arr.push(t);
       map.set(t.day, arr);
     }
-    // 每天内部按时间排序 
     for (const [k, arr] of Array.from(map.entries())) {
-  arr.sort((a, b) => a.inserted_at.localeCompare(b.inserted_at));
-  map.set(k, arr);
-}
+      arr.sort((a, b) => a.inserted_at.localeCompare(b.inserted_at));
+      map.set(k, arr);
+    }
     return map;
   }, [todos]);
 
-  // 拉取数据（登录后）
+  // --- 数据拉取 ---
   useEffect(() => {
     if (!session?.user?.id) return;
-
     const run = async () => {
-      // 拉取当月（含前后补齐的格子）范围内 todos
       const start = format(calendarDays[0], "yyyy-MM-dd");
       const end = format(calendarDays[calendarDays.length - 1], "yyyy-MM-dd");
 
-      const { data: todoData, error: todoErr } = await supabase
+      const { data: todoData } = await supabase
         .from("todos")
         .select("*")
         .gte("day", start)
         .lte("day", end);
+      if (todoData) setTodos(todoData as Todo[]);
 
-      if (todoErr) {
-        console.error(todoErr);
-        alert(todoErr.message);
-      } else setTodos((todoData as Todo[]) ?? []);
-
-      const { data: cdData, error: cdErr } = await supabase
+      const { data: cdData } = await supabase
         .from("countdowns")
         .select("*")
         .order("target_date", { ascending: true });
-
-      if (cdErr) {
-        console.error(cdErr);
-        alert(cdErr.message);
-      } else setCountdowns((cdData as Countdown[]) ?? []);
+      if (cdData) setCountdowns(cdData as Countdown[]);
     };
-
     run();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.user?.id, monthCursor]);
+  }, [session?.user?.id, monthCursor, calendarDays]); //依赖项微调确保翻页加载
 
-  // 进入页面自动滚到今天
+  // --- 自动滚动到今天 ---
   useEffect(() => {
-    // 让 monthCursor 也跳到今天的月份
-    setMonthCursor(new Date());
-    setSelectedDay(todayKey);
-  }, [todayKey]);
+    if (isSameMonth(monthCursor, today)) {
+        // 只有当显示的月份是当前月份时，才去寻找今天并滚动
+        setTimeout(() => {
+            todayCellRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 300);
+    }
+  }, [monthCursor, today]);
 
-  useEffect(() => {
-    if (!todayCellRef.current) return;
-    // 稍等渲染完再滚
-    setTimeout(() => {
-      todayCellRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 300);
-  }, [calendarDays, todayKey]);
 
-  // CRUD: todos
+  // --- CRUD 操作 ---
   async function addTodo() {
     if (!newTodoText.trim()) return;
-    const payload = {
-      day: selectedDay,
-      text: newTodoText.trim(),
-      completed: false,
-    };
-    const { data, error } = await supabase.from("todos").insert(payload).select("*").single();
+    const { data, error } = await supabase
+      .from("todos")
+      .insert({ day: selectedDay, text: newTodoText.trim(), completed: false })
+      .select("*")
+      .single();
     if (error) return alert(error.message);
     setTodos((prev) => [...prev, data as Todo]);
     setNewTodoText("");
@@ -166,244 +183,303 @@ export default function Page() {
 
   async function deleteTodo(t: Todo) {
     const { error } = await supabase.from("todos").delete().eq("id", t.id);
-    if (error) return alert(error.message);
-    setTodos((prev) => prev.filter((x) => x.id !== t.id));
+    if (!error) setTodos((prev) => prev.filter((x) => x.id !== t.id));
   }
 
-  // CRUD: countdowns
   async function addCountdown() {
     if (!newCountdownTitle.trim()) return;
-    const payload = { title: newCountdownTitle.trim(), target_date: newCountdownDate };
-    const { data, error } = await supabase.from("countdowns").insert(payload).select("*").single();
+    const { data, error } = await supabase
+      .from("countdowns")
+      .insert({ title: newCountdownTitle.trim(), target_date: newCountdownDate })
+      .select("*")
+      .single();
     if (error) return alert(error.message);
-    setCountdowns((prev) => [...prev, data as Countdown].sort((a, b) => a.target_date.localeCompare(b.target_date)));
+    setCountdowns((prev) =>
+      [...prev, data as Countdown].sort((a, b) => a.target_date.localeCompare(b.target_date))
+    );
     setNewCountdownTitle("");
   }
 
   async function deleteCountdown(id: string) {
     const { error } = await supabase.from("countdowns").delete().eq("id", id);
-    if (error) return alert(error.message);
-    setCountdowns((prev) => prev.filter((x) => x.id !== id));
+    if (!error) setCountdowns((prev) => prev.filter((x) => x.id !== id));
   }
 
-  function daysDiff(target: string) {
-    // target: YYYY-MM-DD
+  function getDaysDiff(target: string) {
     const now = new Date();
     const t = new Date(target + "T00:00:00");
     const ms = t.getTime() - new Date(format(now, "yyyy-MM-dd") + "T00:00:00").getTime();
     return Math.round(ms / (1000 * 60 * 60 * 24));
   }
 
-  const weekHeader = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+  function getHolidayLabel(d: Date) {
+    const keyShort = format(d, "MM-dd");
+    const keyLong = format(d, "yyyy-MM-dd");
+    return HOLIDAYS[keyLong] || HOLIDAYS[keyShort] || null;
+  }
 
+  // --- 登录页面 ---
   if (!session) {
     return (
-      <main className="min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-2xl border p-6 space-y-4">
-          <h1 className="text-xl font-semibold">日历待办 + 倒数日</h1>
-          <p className="text-sm text-gray-600">输入邮箱获取登录链接（同一邮箱多设备同步）。</p>
-          <input
-            className="w-full border rounded-lg px-3 py-2"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <button className="w-full rounded-lg bg-black text-white py-2" onClick={sendMagicLink}>
-            发送登录链接
-          </button>
-          <p className="text-xs text-gray-500">已发送后，请在同一浏览器打开邮件中的链接完成登录。</p>
+      <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="w-full max-w-md bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 p-8 space-y-6">
+          <div className="text-center space-y-2">
+            <h1 className="text-2xl font-bold text-gray-800 tracking-tight">
+              {authMode === "login" ? "欢迎回来" : "创建账号"}
+            </h1>
+            <p className="text-sm text-gray-500">
+              {authMode === "login" ? "登录你的个人日历" : "注册一个新的私人空间"}
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1 ml-1">邮箱</label>
+              <input
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1 ml-1">密码</label>
+              <input
+                type="password"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                placeholder="******"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+
+            <button
+              disabled={loading}
+              className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 transition-colors shadow-lg shadow-indigo-200 disabled:opacity-50"
+              onClick={handleAuth}
+            >
+              {loading ? "处理中..." : authMode === "login" ? "登录" : "注册"}
+            </button>
+          </div>
+
+          <div className="text-center">
+            <button
+              className="text-sm text-indigo-600 hover:text-indigo-800 transition-colors"
+              onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}
+            >
+              {authMode === "login" ? "没有账号？点此注册" : "已有账号？点此登录"}
+            </button>
+          </div>
         </div>
       </main>
     );
   }
 
+  // --- 主页面 ---
+  const weekHeader = ["日", "一", "二", "三", "四", "五", "六"];
+
   return (
-    <main className="min-h-screen p-4 md:p-6">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-[1fr_320px] gap-6">
-        {/* 左：日历 */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-x-2">
-              <button
-                className="px-3 py-1 rounded border"
-                onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))}
-              >
-                上个月
-              </button>
-              <button className="px-3 py-1 rounded border" onClick={() => setMonthCursor(new Date())}>
-                回到本月
-              </button>
-              <button
-                className="px-3 py-1 rounded border"
-                onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))}
-              >
-                下个月
-              </button>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="font-semibold text-lg">{monthLabel}</div>
-              <button className="px-3 py-1 rounded border" onClick={logout}>
-                退出
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-7 gap-px bg-gray-200 rounded-xl overflow-hidden">
-            {weekHeader.map((w) => (
-              <div key={w} className="bg-white text-center text-sm font-medium py-2">
-                {w}
-              </div>
-            ))}
-
-            {calendarDays.map((d) => {
-              const key = format(d, "yyyy-MM-dd");
-              const inMonth = d.getMonth() === monthCursor.getMonth();
-              const isToday = key === todayKey;
-              const isSelected = key === selectedDay;
-
-              const dayTodos = todosByDay.get(key) ?? [];
-              const cellRef = isToday ? todayCellRef : undefined;
-
-              return (
-                <div
-                  key={key}
-                  ref={cellRef}
-                  className={[
-                    "bg-white min-h-[110px] p-2 border-t border-gray-100 cursor-pointer",
-                    inMonth ? "" : "opacity-60",
-                    isSelected ? "ring-2 ring-black" : "",
-                  ].join(" ")}
-                  onClick={() => setSelectedDay(key)}
+    <main className="min-h-screen p-4 md:p-8 bg-[#F3F4F6] text-gray-800 font-sans">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
+        
+        {/* 左侧区域：日历 */}
+        <div className="space-y-6">
+          {/* Header */}
+          <header className="flex items-center justify-between bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+            <div className="flex items-center gap-4">
+              <h2 className="text-xl font-bold text-gray-800 tracking-tight">{monthLabel}</h2>
+              <div className="flex bg-gray-100 rounded-lg p-1 gap-1">
+                <button
+                  onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))}
+                  className="px-3 py-1 rounded-md text-sm hover:bg-white hover:shadow-sm transition-all text-gray-600"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className={["text-sm font-semibold", isToday ? "text-red-600" : ""].join(" ")}>
-                      {format(d, "d")}
-                    </div>
-                    {isToday && <span className="text-xs text-red-600">今天</span>}
-                  </div>
-
-                  <div className="mt-2 space-y-1">
-                    {dayTodos.slice(0, 3).map((t) => (
-                      <div key={t.id} className="flex items-center gap-2 text-sm">
-                        <button
-                          className="w-5 h-5 rounded-full border flex items-center justify-center"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleTodo(t);
-                          }}
-                          aria-label="toggle"
-                          title="完成/取消"
-                        >
-                          {t.completed ? "✓" : ""}
-                        </button>
-                        <span className={t.completed ? "line-through text-gray-400" : ""}>{t.text}</span>
-                      </div>
-                    ))}
-                    {dayTodos.length > 3 && <div className="text-xs text-gray-500">还有 {dayTodos.length - 3} 条…</div>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* 选中日期的详细待办 */}
-          <div className="rounded-2xl border p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="font-semibold">选中日期：{selectedDay}</div>
-              <div className="text-sm text-gray-500">点击日历格子切换</div>
+                  &lt;
+                </button>
+                <button
+                  onClick={() => setMonthCursor(new Date())}
+                  className="px-3 py-1 rounded-md text-sm hover:bg-white hover:shadow-sm transition-all text-gray-600"
+                >
+                  今天
+                </button>
+                <button
+                  onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))}
+                  className="px-3 py-1 rounded-md text-sm hover:bg-white hover:shadow-sm transition-all text-gray-600"
+                >
+                  &gt;
+                </button>
+              </div>
             </div>
+            <button
+              onClick={logout}
+              className="px-4 py-2 text-sm text-gray-500 hover:text-red-500 transition-colors"
+            >
+              退出
+            </button>
+          </header>
 
-            <div className="flex gap-2">
-              <input
-                className="flex-1 border rounded-lg px-3 py-2"
-                placeholder="添加一个待办…"
-                value={newTodoText}
-                onChange={(e) => setNewTodoText(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addTodo()}
-              />
-              <button className="px-4 py-2 rounded-lg bg-black text-white" onClick={addTodo}>
-                添加
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {(todosByDay.get(selectedDay) ?? []).map((t) => (
-                <div key={t.id} className="flex items-center justify-between gap-3 border rounded-lg px-3 py-2">
-                  <div className="flex items-center gap-2">
-                    <button className="w-6 h-6 rounded-full border" onClick={() => toggleTodo(t)} title="完成/取消">
-                      {t.completed ? "✓" : ""}
-                    </button>
-                    <span className={t.completed ? "line-through text-gray-400" : ""}>{t.text}</span>
-                  </div>
-                  <button className="text-sm text-gray-500 hover:text-black" onClick={() => deleteTodo(t)}>
-                    删除
-                  </button>
+          {/* Calendar Grid */}
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+            {/* Week Header */}
+            <div className="grid grid-cols-7 border-b border-gray-100 bg-gray-50/50">
+              {weekHeader.map((w, i) => (
+                <div key={w} className={`text-center py-3 text-sm font-semibold ${i===0 || i===6 ? "text-orange-500" : "text-gray-400"}`}>
+                  {w}
                 </div>
               ))}
-              {(todosByDay.get(selectedDay) ?? []).length === 0 && (
-                <div className="text-sm text-gray-500">这一天还没有待办。</div>
-              )}
             </div>
-          </div>
-        </section>
 
-        {/* 右：倒数日 */}
-        <aside className="space-y-4">
-          <div className="rounded-2xl border p-4 space-y-3">
-            <div className="font-semibold">倒数日</div>
-            <input
-              className="w-full border rounded-lg px-3 py-2"
-              placeholder="事件标题（例如：考试 / 旅行）"
-              value={newCountdownTitle}
-              onChange={(e) => setNewCountdownTitle(e.target.value)}
-            />
-            <input
-              className="w-full border rounded-lg px-3 py-2"
-              type="date"
-              value={newCountdownDate}
-              onChange={(e) => setNewCountdownDate(e.target.value)}
-            />
-            <button className="w-full rounded-lg bg-black text-white py-2" onClick={addCountdown}>
-              添加倒数日
-            </button>
-          </div>
+            {/* Days */}
+            <div className="grid grid-cols-7">
+              {calendarDays.map((d) => {
+                const key = format(d, "yyyy-MM-dd");
+                const isCurrentMonth = isSameMonth(d, monthCursor);
+                const isToday = isSameDay(d, today);
+                const isSelected = key === selectedDay;
+                const holiday = getHolidayLabel(d);
+                const dayTodos = todosByDay.get(key) ?? [];
 
-          <div className="rounded-2xl border p-4 space-y-3">
-            <div className="font-semibold">我的倒数日列表</div>
-            {countdowns.length === 0 && <div className="text-sm text-gray-500">还没有倒数日。</div>}
-
-            <div className="space-y-2">
-              {countdowns.map((c) => {
-                const left = daysDiff(c.target_date);
                 return (
-                  <div key={c.id} className="border rounded-lg p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-medium">{c.title}</div>
-                        <div className="text-xs text-gray-500">目标日期：{c.target_date}</div>
-                        <div className="text-sm mt-1">
-                          {left >= 0 ? (
-                            <span>
-                              还有 <b>{left}</b> 天
-                            </span>
-                          ) : (
-                            <span>
-                              已过 <b>{Math.abs(left)}</b> 天
-                            </span>
-                          )}
+                  <div
+                    key={key}
+                    ref={isToday ? todayCellRef : null}
+                    onClick={() => setSelectedDay(key)}
+                    className={`
+                      min-h-[120px] p-2 border-r border-b border-gray-50 transition-all cursor-pointer group relative
+                      ${!isCurrentMonth ? "bg-gray-50/30 text-gray-300" : "bg-white hover:bg-indigo-50/30"}
+                      ${isSelected ? "bg-indigo-50/50 ring-2 ring-indigo-500 ring-inset z-10" : ""}
+                    `}
+                  >
+                    <div className="flex justify-between items-start">
+                      <span className={`text-sm font-semibold rounded-full w-7 h-7 flex items-center justify-center ${isToday ? "bg-red-500 text-white shadow-md" : "text-gray-700"}`}>
+                        {format(d, "d")}
+                      </span>
+                      {holiday && (
+                        <span className="text-[10px] font-medium text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
+                          {holiday}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-2 space-y-1">
+                      {dayTodos.slice(0, 3).map((t) => (
+                        <div key={t.id} className="flex items-center gap-1.5 overflow-hidden">
+                          <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${t.completed ? "bg-gray-300" : "bg-indigo-400"}`} />
+                          <span className={`text-xs truncate ${t.completed ? "text-gray-300 line-through" : "text-gray-600"}`}>
+                            {t.text}
+                          </span>
                         </div>
-                      </div>
-                      <button className="text-sm text-gray-500 hover:text-black" onClick={() => deleteCountdown(c.id)}>
-                        删除
-                      </button>
+                      ))}
+                      {dayTodos.length > 3 && (
+                        <div className="text-[10px] text-gray-400 pl-3">+ {dayTodos.length - 3}</div>
+                      )}
                     </div>
                   </div>
                 );
               })}
             </div>
           </div>
+
+          {/* Selected Day Input */}
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+             <div className="flex items-center justify-between mb-4">
+                <h3 className="font-bold text-lg flex items-center gap-2">
+                    <span className="text-indigo-500">📅</span>
+                    {format(new Date(selectedDay), "M月d日")} 待办
+                    <span className="text-sm font-normal text-gray-400 ml-2">({(todosByDay.get(selectedDay) || []).filter(t => !t.completed).length} 待完成)</span>
+                </h3>
+             </div>
+             
+             <div className="flex gap-3 mb-6">
+                <input 
+                    className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="添加新待办..."
+                    value={newTodoText}
+                    onChange={e => setNewTodoText(e.target.value)}
+                    onKeyDown={e => e.key === "Enter" && addTodo()}
+                />
+                <button onClick={addTodo} className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 rounded-xl font-medium transition-colors shadow-lg shadow-indigo-200">
+                    添加
+                </button>
+             </div>
+
+             <div className="space-y-2">
+                {(todosByDay.get(selectedDay) || []).map(t => (
+                    <div key={t.id} className="group flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl border border-transparent hover:border-gray-100 transition-all">
+                        <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggleTodo(t)}>
+                             <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${t.completed ? "bg-indigo-500 border-indigo-500" : "border-gray-300 hover:border-indigo-500"}`}>
+                                {t.completed && <span className="text-white text-xs">✓</span>}
+                             </div>
+                             <span className={t.completed ? "text-gray-400 line-through" : "text-gray-700"}>{t.text}</span>
+                        </div>
+                        <button onClick={() => deleteTodo(t)} className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all text-sm px-2">
+                            删除
+                        </button>
+                    </div>
+                ))}
+                {(todosByDay.get(selectedDay) || []).length === 0 && (
+                    <div className="text-center py-8 text-gray-400 text-sm">今天很清闲，没有待办事项 ~</div>
+                )}
+             </div>
+          </div>
+        </div>
+
+        {/* 右侧区域：倒数日 */}
+        <aside className="space-y-6">
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-6">
+                <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                    <span className="text-orange-500">⏳</span> 倒数日
+                </h3>
+                
+                <div className="space-y-3 mb-6">
+                    <input 
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        placeholder="事件名称 (如: 考公)"
+                        value={newCountdownTitle}
+                        onChange={e => setNewCountdownTitle(e.target.value)}
+                    />
+                    <input 
+                        type="date"
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        value={newCountdownDate}
+                        onChange={e => setNewCountdownDate(e.target.value)}
+                    />
+                    <button onClick={addCountdown} className="w-full bg-gray-800 hover:bg-black text-white py-2.5 rounded-xl font-medium transition-all">
+                        添加倒数日
+                    </button>
+                </div>
+
+                <div className="space-y-3">
+                    {countdowns.map(c => {
+                        const days = getDaysDiff(c.target_date);
+                        const isPast = days < 0;
+                        return (
+                            <div key={c.id} className="relative group bg-gradient-to-br from-gray-50 to-white border border-gray-100 p-4 rounded-xl shadow-sm hover:shadow-md transition-all">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <div className="font-medium text-gray-800">{c.title}</div>
+                                        <div className="text-xs text-gray-400 mt-1">{c.target_date}</div>
+                                    </div>
+                                    <div className={`text-2xl font-bold ${isPast ? "text-gray-400" : "text-orange-500"}`}>
+                                        {Math.abs(days)}
+                                        <span className="text-xs font-normal ml-1 text-gray-400">{isPast ? "天前" : "天"}</span>
+                                    </div>
+                                </div>
+                                <button 
+                                    onClick={() => deleteCountdown(c.id)}
+                                    className="absolute top-2 right-2 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        )
+                    })}
+                     {countdowns.length === 0 && (
+                        <div className="text-center py-4 text-gray-400 text-sm">还没有倒数日，加一个吧！</div>
+                    )}
+                </div>
+            </div>
         </aside>
+
       </div>
     </main>
   );
