@@ -31,22 +31,47 @@ type Countdown = {
   inserted_at: string;
 };
 
-// --- 简单的节日数据 (可根据年份自行补充) ---
+// --- 节日数据配置 ---
+// 策略：公历节日使用 MM-DD 格式（永久生效）
+// 农历节日使用 YYYY-MM-DD 格式（预设未来3年，避免引入复杂库）
 const HOLIDAYS: Record<string, string> = {
+  // === 公历固定节日 (每年自动生效) ===
   "01-01": "元旦",
   "02-14": "情人节",
   "03-08": "妇女节",
+  "03-12": "植树节",
   "04-01": "愚人节",
   "05-01": "劳动节",
+  "05-04": "青年节",
   "06-01": "儿童节",
+  "07-01": "建党节",
+  "08-01": "建军节",
+  "09-10": "教师节",
   "10-01": "国庆节",
   "12-25": "圣诞节",
-  // 农历节日(公历日期需要每年手动更新，这里以2026年为例)
-  "2026-02-17": "春节",
+
+  // === 农历节日 (预设 2025-2027) ===
+  // 2025
+  "2025-01-28": "除夕",
+  "2025-01-29": "春节",
+  "2025-02-12": "元宵",
+  "2025-04-04": "清明",
+  "2025-05-31": "端午",
+  "2025-10-06": "中秋",
+  // 2026
   "2026-02-16": "除夕",
+  "2026-02-17": "春节",
   "2026-03-03": "元宵",
+  "2026-04-05": "清明",
   "2026-06-19": "端午",
   "2026-09-25": "中秋",
+  // 2027
+  "2027-02-05": "除夕",
+  "2027-02-06": "春节",
+  "2027-02-20": "元宵",
+  "2027-04-05": "清明",
+  "2027-06-09": "端午",
+  "2027-09-15": "中秋",
 };
 
 export default function Page() {
@@ -144,12 +169,11 @@ export default function Page() {
       if (cdData) setCountdowns(cdData as Countdown[]);
     };
     run();
-  }, [session?.user?.id, monthCursor, calendarDays]); //依赖项微调确保翻页加载
+  }, [session?.user?.id, monthCursor, calendarDays]);
 
   // --- 自动滚动到今天 ---
   useEffect(() => {
     if (isSameMonth(monthCursor, today)) {
-        // 只有当显示的月份是当前月份时，才去寻找今天并滚动
         setTimeout(() => {
             todayCellRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
         }, 300);
@@ -328,7 +352,7 @@ export default function Page() {
               ))}
             </div>
 
-            {/* Days */}
+            {/* Days - 重点修改：移除了 overflow-hidden，允许内容撑开高度 */}
             <div className="grid grid-cols-7">
               {calendarDays.map((d) => {
                 const key = format(d, "yyyy-MM-dd");
@@ -344,34 +368,32 @@ export default function Page() {
                     ref={isToday ? todayCellRef : null}
                     onClick={() => setSelectedDay(key)}
                     className={`
-                      min-h-[120px] p-2 border-r border-b border-gray-50 transition-all cursor-pointer group relative
+                      min-h-[120px] p-2 border-r border-b border-gray-50 transition-all cursor-pointer group relative flex flex-col
                       ${!isCurrentMonth ? "bg-gray-50/30 text-gray-300" : "bg-white hover:bg-indigo-50/30"}
                       ${isSelected ? "bg-indigo-50/50 ring-2 ring-indigo-500 ring-inset z-10" : ""}
                     `}
                   >
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start mb-1">
                       <span className={`text-sm font-semibold rounded-full w-7 h-7 flex items-center justify-center ${isToday ? "bg-red-500 text-white shadow-md" : "text-gray-700"}`}>
                         {format(d, "d")}
                       </span>
                       {holiday && (
-                        <span className="text-[10px] font-medium text-red-500 bg-red-50 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] font-medium text-red-500 bg-red-50 px-1.5 py-0.5 rounded whitespace-nowrap">
                           {holiday}
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-2 space-y-1">
-                      {dayTodos.slice(0, 3).map((t) => (
-                        <div key={t.id} className="flex items-center gap-1.5 overflow-hidden">
-                          <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${t.completed ? "bg-gray-300" : "bg-indigo-400"}`} />
-                          <span className={`text-xs truncate ${t.completed ? "text-gray-300 line-through" : "text-gray-600"}`}>
+                    {/* 待办列表：移除了 .slice限制，字体改大到 text-sm */}
+                    <div className="space-y-1.5 flex-1">
+                      {dayTodos.map((t) => (
+                        <div key={t.id} className="flex items-start gap-1.5 overflow-hidden">
+                          <div className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${t.completed ? "bg-gray-300" : "bg-indigo-500"}`} />
+                          <span className={`text-sm leading-tight break-all ${t.completed ? "text-gray-300 line-through" : "text-gray-700 font-medium"}`}>
                             {t.text}
                           </span>
                         </div>
                       ))}
-                      {dayTodos.length > 3 && (
-                        <div className="text-[10px] text-gray-400 pl-3">+ {dayTodos.length - 3}</div>
-                      )}
                     </div>
                   </div>
                 );
