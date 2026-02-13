@@ -49,27 +49,9 @@ const HOLIDAYS: Record<string, string> = {
   "12-25": "圣诞节",
 
   // === 农历节日 (预设 2025-2027) ===
-  // 2025
-  "2025-01-28": "除夕",
-  "2025-01-29": "春节",
-  "2025-02-12": "元宵",
-  "2025-04-04": "清明",
-  "2025-05-31": "端午",
-  "2025-10-06": "中秋",
-  // 2026
-  "2026-02-16": "除夕",
-  "2026-02-17": "春节",
-  "2026-03-03": "元宵",
-  "2026-04-05": "清明",
-  "2026-06-19": "端午",
-  "2026-09-25": "中秋",
-  // 2027
-  "2027-02-05": "除夕",
-  "2027-02-06": "春节",
-  "2027-02-20": "元宵",
-  "2027-04-05": "清明",
-  "2027-06-09": "端午",
-  "2027-09-15": "中秋",
+  "2025-01-28": "除夕", "2025-01-29": "春节", "2025-02-12": "元宵", "2025-04-04": "清明", "2025-05-31": "端午", "2025-10-06": "中秋",
+  "2026-02-16": "除夕", "2026-02-17": "春节", "2026-03-03": "元宵", "2026-04-05": "清明", "2026-06-19": "端午", "2026-09-25": "中秋",
+  "2027-02-05": "除夕", "2027-02-06": "春节", "2027-02-20": "元宵", "2027-04-05": "清明", "2027-06-09": "端午", "2027-09-15": "中秋",
 };
 
 export default function Page() {
@@ -150,7 +132,6 @@ export default function Page() {
   useEffect(() => {
     if (!session?.user?.id) return;
     const run = async () => {
-      // 依然拉取整个视图范围内的数据，避免边界bug
       const start = format(calendarDays[0], "yyyy-MM-dd");
       const end = format(calendarDays[calendarDays.length - 1], "yyyy-MM-dd");
 
@@ -308,7 +289,7 @@ export default function Page() {
         {/* 左侧区域：日历 */}
         <div className="space-y-6">
           {/* Header */}
-          <header className="flex items-center justify-between bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+          <header className="flex items-center justify-between bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
             <div className="flex items-center gap-4">
               <h2 className="text-xl font-bold text-gray-800 tracking-tight">{monthLabel}</h2>
               <div className="flex bg-gray-100 rounded-lg p-1 gap-1">
@@ -341,27 +322,26 @@ export default function Page() {
           </header>
 
           {/* Calendar Grid */}
-          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
             {/* Week Header */}
-            <div className="grid grid-cols-7 border-b border-gray-100 bg-gray-50/50">
+            <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50/50">
               {weekHeader.map((w, i) => (
-                <div key={w} className={`text-center py-3 text-sm font-semibold ${i===0 || i===6 ? "text-orange-500" : "text-gray-400"}`}>
+                <div key={w} className={`text-center py-3 text-sm font-semibold border-r border-gray-200 last:border-r-0 ${i===0 || i===6 ? "text-orange-500" : "text-gray-400"}`}>
                   {w}
                 </div>
               ))}
             </div>
 
-            {/* Days */}
-            <div className="grid grid-cols-7">
+            {/* Days - 重点修改：加深边框颜色 (gray-200) 并确保非本月日期也显示格子框架 */}
+            <div className="grid grid-cols-7 border-l border-t border-gray-200">
               {calendarDays.map((d) => {
                 const key = format(d, "yyyy-MM-dd");
                 const isCurrentMonth = isSameMonth(d, monthCursor);
                 
-                // === 关键修改 ===
-                // 如果不是本月的日期，渲染一个“看不见”的空白格子来占位。
-                // 占位很重要，否则1号可能对不齐星期几。
+                // === 修改点 ===
+                // 即使不是本月日期，也渲染一个带边框的灰色格子，保持网格完整
                 if (!isCurrentMonth) {
-                    return <div key={key} className="min-h-[120px]" />;
+                    return <div key={key} className="min-h-[120px] bg-gray-50/50 border-r border-b border-gray-200" />;
                 }
                 
                 const isToday = isSameDay(d, today);
@@ -375,7 +355,7 @@ export default function Page() {
                     ref={isToday ? todayCellRef : null}
                     onClick={() => setSelectedDay(key)}
                     className={`
-                      min-h-[120px] p-2 border-r border-b border-gray-50 transition-all cursor-pointer group relative flex flex-col
+                      min-h-[120px] p-2 border-r border-b border-gray-200 transition-all cursor-pointer group relative flex flex-col
                       ${isToday ? "bg-white" : "bg-white hover:bg-indigo-50/30"}
                       ${isSelected ? "bg-indigo-50/50 ring-2 ring-indigo-500 ring-inset z-10" : ""}
                     `}
@@ -408,7 +388,7 @@ export default function Page() {
           </div>
 
           {/* Selected Day Input */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
              <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-lg flex items-center gap-2">
                     <span className="text-indigo-500">📅</span>
@@ -432,7 +412,7 @@ export default function Page() {
 
              <div className="space-y-2">
                 {(todosByDay.get(selectedDay) || []).map(t => (
-                    <div key={t.id} className="group flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl border border-transparent hover:border-gray-100 transition-all">
+                    <div key={t.id} className="group flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl border border-transparent hover:border-gray-200 transition-all">
                         <div className="flex items-center gap-3 cursor-pointer" onClick={() => toggleTodo(t)}>
                              <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${t.completed ? "bg-indigo-500 border-indigo-500" : "border-gray-300 hover:border-indigo-500"}`}>
                                 {t.completed && <span className="text-white text-xs">✓</span>}
@@ -453,7 +433,7 @@ export default function Page() {
 
         {/* 右侧区域：倒数日 */}
         <aside className="space-y-6">
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-6">
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200 sticky top-6">
                 <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
                     <span className="text-orange-500">⏳</span> 倒数日
                 </h3>
@@ -481,7 +461,7 @@ export default function Page() {
                         const days = getDaysDiff(c.target_date);
                         const isPast = days < 0;
                         return (
-                            <div key={c.id} className="relative group bg-gradient-to-br from-gray-50 to-white border border-gray-100 p-4 rounded-xl shadow-sm hover:shadow-md transition-all">
+                            <div key={c.id} className="relative group bg-gradient-to-br from-gray-50 to-white border border-gray-200 p-4 rounded-xl shadow-sm hover:shadow-md transition-all">
                                 <div className="flex justify-between items-start">
                                     <div>
                                         <div className="font-medium text-gray-800">{c.title}</div>
