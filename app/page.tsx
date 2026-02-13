@@ -32,10 +32,8 @@ type Countdown = {
 };
 
 // --- 节日数据配置 ---
-// 策略：公历节日使用 MM-DD 格式（永久生效）
-// 农历节日使用 YYYY-MM-DD 格式（预设未来3年，避免引入复杂库）
 const HOLIDAYS: Record<string, string> = {
-  // === 公历固定节日 (每年自动生效) ===
+  // === 公历固定节日 ===
   "01-01": "元旦",
   "02-14": "情人节",
   "03-08": "妇女节",
@@ -152,6 +150,7 @@ export default function Page() {
   useEffect(() => {
     if (!session?.user?.id) return;
     const run = async () => {
+      // 依然拉取整个视图范围内的数据，避免边界bug
       const start = format(calendarDays[0], "yyyy-MM-dd");
       const end = format(calendarDays[calendarDays.length - 1], "yyyy-MM-dd");
 
@@ -352,11 +351,19 @@ export default function Page() {
               ))}
             </div>
 
-            {/* Days - 重点修改：移除了 overflow-hidden，允许内容撑开高度 */}
+            {/* Days */}
             <div className="grid grid-cols-7">
               {calendarDays.map((d) => {
                 const key = format(d, "yyyy-MM-dd");
                 const isCurrentMonth = isSameMonth(d, monthCursor);
+                
+                // === 关键修改 ===
+                // 如果不是本月的日期，渲染一个“看不见”的空白格子来占位。
+                // 占位很重要，否则1号可能对不齐星期几。
+                if (!isCurrentMonth) {
+                    return <div key={key} className="min-h-[120px]" />;
+                }
+                
                 const isToday = isSameDay(d, today);
                 const isSelected = key === selectedDay;
                 const holiday = getHolidayLabel(d);
@@ -369,7 +376,7 @@ export default function Page() {
                     onClick={() => setSelectedDay(key)}
                     className={`
                       min-h-[120px] p-2 border-r border-b border-gray-50 transition-all cursor-pointer group relative flex flex-col
-                      ${!isCurrentMonth ? "bg-gray-50/30 text-gray-300" : "bg-white hover:bg-indigo-50/30"}
+                      ${isToday ? "bg-white" : "bg-white hover:bg-indigo-50/30"}
                       ${isSelected ? "bg-indigo-50/50 ring-2 ring-indigo-500 ring-inset z-10" : ""}
                     `}
                   >
@@ -384,7 +391,6 @@ export default function Page() {
                       )}
                     </div>
 
-                    {/* 待办列表：移除了 .slice限制，字体改大到 text-sm */}
                     <div className="space-y-1.5 flex-1">
                       {dayTodos.map((t) => (
                         <div key={t.id} className="flex items-start gap-1.5 overflow-hidden">
