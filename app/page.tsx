@@ -74,8 +74,12 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
 
   // --- Calendar State ---
-  const [monthCursor, setMonthCursor] = useState(() => new Date());
-  const [selectedDay, setSelectedDay] = useState(() => format(new Date(), "yyyy-MM-dd"));
+  // 关键修改：初始化时不直接计算 Date，防止 SSR 造成时间冻结
+  const [today, setToday] = useState<Date | null>(null);
+  const [monthCursor, setMonthCursor] = useState<Date | null>(null);
+  const [selectedDay, setSelectedDay] = useState("");
+
+  const todayCellRef = useRef<HTMLDivElement | null>(null);
 
   // --- Data State ---
   const [todos, setTodos] = useState<Todo[]>([]);
@@ -83,19 +87,31 @@ export default function Page() {
 
   const [countdowns, setCountdowns] = useState<Countdown[]>([]);
   const [newCountdownTitle, setNewCountdownTitle] = useState("");
-  const [newCountdownDate, setNewCountdownDate] = useState(() =>
-    format(addDays(new Date(), 30), "yyyy-MM-dd")
-  );
+  const [newCountdownDate, setNewCountdownDate] = useState("");
 
   const [memos, setMemos] = useState<Memo[]>([]);
   const [newMemoContent, setNewMemoContent] = useState("");
 
-  // --- Utility ---
-  const today = useMemo(() => new Date(), []);
-  const todayKey = useMemo(() => format(today, "yyyy-MM-dd"), [today]);
-  const todayCellRef = useRef<HTMLDivElement | null>(null);
+  // --- 关键修改：在组件加载后，获取浏览器真实时间 ---
+  useEffect(() => {
+    // 1. 获取当前时间
+    const now = new Date();
+    setToday(now);
+    setMonthCursor(now);
+    setSelectedDay(format(now, "yyyy-MM-dd"));
+    setNewCountdownDate(format(addDays(now, 30), "yyyy-MM-dd"));
 
+    // 2. 每天凌晨自动刷新 (可选，防止长时间挂机日期不更新)
+    const timer = setInterval(() => {
+        setToday(new Date());
+    }, 60000 * 60); // 每小时检查一次即可
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // --- Utility ---
   const dailyQuote = useMemo(() => {
+    if (!today) return QUOTES[0];
     const dayIndex = getDate(today) + today.getMonth() * 30; 
     return QUOTES[dayIndex % QUOTES.length];
   }, [today]);
@@ -109,11 +125,15 @@ export default function Page() {
 
   // --- Data Fetching ---
   useEffect(() => {
-    if (!session?.user?.id) return;
-    const run = async () => {
-      const start = format(calendarDays[0], "yyyy-MM-dd");
-      const end = format(calendarDays[calendarDays.length - 1], "yyyy-MM-dd");
+    if (!session?.user?.id || !monthCursor) return;
+    
+    // 重新计算日历范围
+    const startObj = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
+    const endObj = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
+    const start = format(startObj, "yyyy-MM-dd");
+    const end = format(endObj, "yyyy-MM-dd");
 
+    const run = async () => {
       const { data: todoData } = await supabase
         .from("todos")
         .select("*")
@@ -138,6 +158,7 @@ export default function Page() {
 
   // --- Calendar Logic ---
   const calendarDays = useMemo(() => {
+    if (!monthCursor) return [];
     const start = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
     const end = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
     const days: Date[] = [];
@@ -145,7 +166,9 @@ export default function Page() {
     return days;
   }, [monthCursor]);
 
-  const monthLabel = useMemo(() => format(monthCursor, "yyyy年 M月"), [monthCursor]);
+  const monthLabel = useMemo(() => {
+      return monthCursor ? format(monthCursor, "yyyy年 M月") : "...";
+  }, [monthCursor]);
 
   const todosByDay = useMemo(() => {
     const map = new Map<string, Todo[]>();
@@ -220,15 +243,21 @@ export default function Page() {
   }
 
   function getDaysDiff(target: string) {
-    const now = new Date();
+    if (!today) return 0;
     const t = new Date(target + "T00:00:00");
-    const ms = t.getTime() - new Date(format(now, "yyyy-MM-dd") + "T00:00:00").getTime();
+    // 使用 today 状态，而不是 new Date()，确保一致性
+    const ms = t.getTime() - new Date(format(today, "yyyy-MM-dd") + "T00:00:00").getTime();
     return Math.round(ms / (1000 * 60 * 60 * 24));
   }
   function getHolidayLabel(d: Date) {
     const keyShort = format(d, "MM-dd");
     const keyLong = format(d, "yyyy-MM-dd");
     return HOLIDAYS[keyLong] || HOLIDAYS[keyShort] || null;
+  }
+
+  // --- Loading State (防止闪烁) ---
+  if (!today || !monthCursor) {
+      return <div className="min-h-screen flex items-center justify-center bg-[#F0F3FA]"><div className="text-slate-400">Loading calendar...</div></div>;
   }
 
   // --- Login Page ---
@@ -273,7 +302,7 @@ export default function Page() {
                 <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white transition-all text-slate-500 hover:text-blue-600">›</button>
               </div>
               <div className="flex gap-3">
-                 <button onClick={() => setMonthCursor(new Date())} className="px-4 py-2 rounded-xl bg-white/50 border border-white/50 text-sm font-medium text-slate-600 hover:bg-white hover:shadow-sm transition-all">回到今天</button>
+                 <button onClick={() => { const n = new Date(); setMonthCursor(n); setSelectedDay(format(n, "yyyy-MM-dd")); }} className="px-4 py-2 rounded-xl bg-white/50 border border-white/50 text-sm font-medium text-slate-600 hover:bg-white hover:shadow-sm transition-all">回到今天</button>
                  <button onClick={logout} className="px-4 py-2 rounded-xl bg-red-50/50 border border-red-100 text-sm font-medium text-red-500 hover:bg-red-100 transition-all">退出</button>
               </div>
             </header>
@@ -291,7 +320,6 @@ export default function Page() {
                 const key = format(d, "yyyy-MM-dd");
                 const isCurrentMonth = isSameMonth(d, monthCursor);
                 
-                // 非本月显示为空白占位
                 if (!isCurrentMonth) return <div key={key} className="min-h-[60px] md:min-h-[100px]" />;
                 
                 const isToday = isSameDay(d, today);
@@ -319,7 +347,6 @@ export default function Page() {
                       {holiday && <span className="text-[10px] font-bold text-red-400 bg-red-50/80 px-1.5 py-0.5 rounded-md">{holiday}</span>}
                     </div>
 
-                    {/* 桌面端内容 */}
                     <div className="hidden md:flex flex-col gap-1 mt-1">
                       {dayTodos.map((t) => (
                         <div key={t.id} className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg bg-white/60">
@@ -329,7 +356,6 @@ export default function Page() {
                       ))}
                     </div>
 
-                    {/* 手机端圆点 */}
                     <div className="md:hidden flex gap-1 justify-center mt-2">
                          {dayTodos.slice(0, 3).map(t => <div key={t.id} className={`w-1.5 h-1.5 rounded-full ${t.completed ? "bg-slate-300" : "bg-blue-500"}`} />)}
                          {dayTodos.length > 3 && <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />}
@@ -423,7 +449,6 @@ export default function Page() {
                         const days = getDaysDiff(c.target_date);
                         const isPast = days < 0;
                         const daysAbs = Math.abs(days);
-                        // 模拟进度条宽度，最大365天满格
                         const progress = Math.min(100, Math.max(5, (daysAbs / 365) * 100)); 
                         
                         return (
@@ -439,7 +464,6 @@ export default function Page() {
                                         </div>
                                     </div>
                                 </div>
-                                {/* 进度条装饰 */}
                                 <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                                     <div className={`h-full rounded-full ${isPast ? "bg-slate-300" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} style={{width: `${100 - progress}%`}}></div>
                                 </div>
