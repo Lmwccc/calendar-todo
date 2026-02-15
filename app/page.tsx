@@ -295,17 +295,33 @@ export default function Page() {
           {/* 日历卡片 */}
           <div className="bg-white/60 backdrop-blur-xl rounded-[2rem] shadow-xl border border-white/60 p-6 md:p-8 flex-1 flex flex-col">
             {/* Header */}
-            <header className="flex items-center justify-between mb-8">
-              <div className="flex items-center gap-4 bg-white/50 px-2 py-1 rounded-2xl border border-white/50 shadow-sm">
-                <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white transition-all text-slate-500 hover:text-blue-600">‹</button>
-                <h2 className="text-xl font-bold text-slate-700 tracking-tight min-w-[100px] text-center">{monthLabel}</h2>
-                <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white transition-all text-slate-500 hover:text-blue-600">›</button>
-              </div>
-              <div className="flex gap-3">
-                 <button onClick={() => { const n = new Date(); setMonthCursor(n); setSelectedDay(format(n, "yyyy-MM-dd")); }} className="px-4 py-2 rounded-xl bg-white/50 border border-white/50 text-sm font-medium text-slate-600 hover:bg-white hover:shadow-sm transition-all">回到今天</button>
-                 <button onClick={logout} className="px-4 py-2 rounded-xl bg-red-50/50 border border-red-100 text-sm font-medium text-red-500 hover:bg-red-100 transition-all">退出</button>
-              </div>
-            </header>
+          <header className="flex items-center justify-between mb-8 relative">
+            
+            {/* 1. 左侧：月份切换器 */}
+            <div className="flex items-center gap-4 bg-white/50 px-2 py-1 rounded-2xl border border-white/50 shadow-sm z-10">
+              <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white transition-all text-slate-500 hover:text-blue-600">‹</button>
+              <h2 className="text-xl font-bold text-slate-700 tracking-tight min-w-[100px] text-center">{monthLabel}</h2>
+              <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white transition-all text-slate-500 hover:text-blue-600">›</button>
+            </div>
+
+            {/* 2. 中间：当前日期 (新增部分) */}
+            {/* 使用 absolute 绝对定位确保它永远处于正中间，不受左右按钮宽度影响 */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex flex-col items-center">
+                <div className="text-3xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+                    {today ? format(today, "M月d日") : "..."}
+                </div>
+                {/* 加上星期几会更实用，或者只显示 TODAY */}
+                <div className="text-[10px] font-bold text-blue-400 tracking-[0.2em] uppercase mt-0.5">
+                    TODAY
+                </div>
+            </div>
+
+            {/* 3. 右侧：功能按钮 */}
+            <div className="flex gap-3 z-10">
+               <button onClick={() => { const n = new Date(); setMonthCursor(n); setSelectedDay(format(n, "yyyy-MM-dd")); }} className="px-4 py-2 rounded-xl bg-white/50 border border-white/50 text-sm font-medium text-slate-600 hover:bg-white hover:shadow-sm transition-all">回到今天</button>
+               <button onClick={logout} className="px-4 py-2 rounded-xl bg-red-50/50 border border-red-100 text-sm font-medium text-red-500 hover:bg-red-100 transition-all">退出</button>
+            </div>
+          </header>
 
             {/* Week Header */}
             <div className="grid grid-cols-7 mb-4">
