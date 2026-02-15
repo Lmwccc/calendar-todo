@@ -35,6 +35,7 @@ type Countdown = {
   title: string;
   target_date: string;
   inserted_at: string;
+  position: number; // 新增
 };
 
 type Memo = {
@@ -42,9 +43,9 @@ type Memo = {
   user_id: string;
   content: string;
   inserted_at: string;
+  position: number; // 新增
 };
 
-// 新增看板类型
 type BoardColumn = {
   id: string;
   user_id: string;
@@ -76,6 +77,9 @@ const QUOTES = [
   "既然选择了远方，便只顾风雨兼程。",
 ];
 
+// 编辑目标类型
+type EditTarget = { id: string, type: 'TODO' | 'COUNTDOWN' | 'MEMO' | 'COL' | 'ITEM' };
+
 export default function Page() {
   // --- Auth State ---
   const [session, setSession] = useState<any>(null);
@@ -93,7 +97,9 @@ export default function Page() {
   // --- Data State ---
   const [todos, setTodos] = useState<Todo[]>([]);
   const [newTodoText, setNewTodoText] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
+  
+  // 编辑状态统一管理
+  const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [editText, setEditText] = useState("");
 
   const [countdowns, setCountdowns] = useState<Countdown[]>([]);
@@ -103,11 +109,11 @@ export default function Page() {
   const [memos, setMemos] = useState<Memo[]>([]);
   const [newMemoContent, setNewMemoContent] = useState("");
 
-  // --- Board State (New!) ---
+  // Board State
   const [boardColumns, setBoardColumns] = useState<BoardColumn[]>([]);
   const [boardItems, setBoardItems] = useState<BoardItem[]>([]);
   const [newColumnTitle, setNewColumnTitle] = useState("");
-  const [newItemText, setNewItemText] = useState<{ [key: string]: string }>({}); // map columnId -> text
+  const [newItemText, setNewItemText] = useState<{ [key: string]: string }>({});
 
   const [isBrowser, setIsBrowser] = useState(false);
   useEffect(() => setIsBrowser(true), []);
@@ -170,28 +176,28 @@ export default function Page() {
         .order('position', { ascending: true });
       if (todoData) setTodos(todoData as Todo[]);
 
-      // 2. Countdowns
+      // 2. Countdowns (改为按 position 排序)
       const { data: cdData } = await supabase
         .from("countdowns")
         .select("*")
-        .order("target_date", { ascending: true });
+        .order("position", { ascending: true }); // 如果 position 相同，这里可能需要二级排序，但 supabase 默认稳定
       if (cdData) setCountdowns(cdData as Countdown[]);
 
-      // 3. Memos
+      // 3. Memos (改为按 position 排序)
       const { data: memoData } = await supabase
         .from("memos")
         .select("*")
-        .order("inserted_at", { ascending: false });
+        .order("position", { ascending: true });
       if (memoData) setMemos(memoData as Memo[]);
 
-      // 4. Board Columns (New)
+      // 4. Board Columns
       const { data: colData } = await supabase
         .from("board_columns")
         .select("*")
-        .order("created_at", { ascending: true });
+        .order("position", { ascending: true });
       if (colData) setBoardColumns(colData as BoardColumn[]);
 
-      // 5. Board Items (New)
+      // 5. Board Items
       const { data: itemData } = await supabase
         .from("board_items")
         .select("*")
@@ -215,7 +221,6 @@ export default function Page() {
       return monthCursor ? format(monthCursor, "yyyy年 M月") : "...";
   }, [monthCursor]);
 
-  // Sort Todos: Active first, then by position
   const todosByDay = useMemo(() => {
     const map = new Map<string, Todo[]>();
     for (const t of todos) {
@@ -237,32 +242,24 @@ export default function Page() {
   const activeTodos = useMemo(() => currentDayTodos.filter(t => !t.completed), [currentDayTodos]);
   const completedTodos = useMemo(() => currentDayTodos.filter(t => t.completed), [currentDayTodos]);
 
-  // --- Board Logic (New) ---
-  // Group items by column_id
+  // Board Grouping
   const groupedBoardItems = useMemo(() => {
     const map = new Map<string, BoardItem[]>();
-    // Initialize map for all columns
     boardColumns.forEach(c => map.set(c.id, []));
-    
-    // Fill items
     boardItems.forEach(item => {
-        if (map.has(item.column_id)) {
-            map.get(item.column_id)?.push(item);
-        }
+        if (map.has(item.column_id)) map.get(item.column_id)?.push(item);
     });
-
-    // Sort: Uncompleted first, then by position/created_at
     for (const [colId, list] of Array.from(map.entries())) {
         list.sort((a, b) => {
             if (a.completed !== b.completed) return a.completed ? 1 : -1;
-            return a.created_at.localeCompare(b.created_at); // simple sort by creation time for now
+            return a.position - b.position;
         });
         map.set(colId, list);
     }
     return map;
   }, [boardColumns, boardItems]);
 
-  // --- Actions ---
+  // --- Auth Actions ---
   async function handleAuth() {
     setLoading(true);
     if (authMode === "signup") {
@@ -275,16 +272,13 @@ export default function Page() {
     }
     setLoading(false);
   }
+  async function logout() { await supabase.auth.signOut(); }
 
-  async function logout() {
-    await supabase.auth.signOut();
-  }
-
-  // --- Todo Actions ---
+  // --- CRUD Actions ---
   async function addTodo() {
     if (!newTodoText.trim()) return;
     const newPos = new Date().getTime(); 
-    const { data, error } = await supabase.from("todos").insert({ day: selectedDay, text: newTodoText.trim(), completed: false, position: newPos }).select("*").single();
+    const { data, error } = await supabase.from("todos").insert({ day: selectedDay, text: newTodoText.trim(), completed: false, position: newPos, user_id: session.user.id }).select("*").single();
     if (error) return alert(error.message);
     setTodos((prev) => [...prev, data as Todo]);
     setNewTodoText("");
@@ -299,41 +293,65 @@ export default function Page() {
     const { error } = await supabase.from("todos").delete().eq("id", t.id);
     if (!error) setTodos((prev) => prev.filter((x) => x.id !== t.id));
   }
-  const startEditing = (t: Todo) => { setEditingId(t.id); setEditText(t.text); };
-  const saveEdit = async () => {
-    if (!editingId || !editText.trim()) { setEditingId(null); return; }
-    const { error } = await supabase.from("todos").update({ text: editText.trim() }).eq("id", editingId);
-    if (error) alert(error.message);
-    else setTodos(prev => prev.map(t => t.id === editingId ? { ...t, text: editText.trim() } : t));
-    setEditingId(null);
-  };
-  const onDragEnd = async (result: DropResult) => {
-    if (!result.destination) return;
-    const items = Array.from(activeTodos);
-    const [reorderedItem] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, reorderedItem);
-    const newOrderActive = items.map((item, index) => ({...item, position: index * 1000 + 1000}));
-    const otherTodos = todos.filter(t => t.day !== selectedDay || t.completed);
-    setTodos([...otherTodos, ...newOrderActive]);
-    for (const update of newOrderActive) await supabase.from("todos").update({ position: update.position }).eq("id", update.id);
-  };
 
-  // --- Board Actions (New) ---
+  // --- Countdown Actions (Added Todo Sync) ---
+  async function addCountdown() {
+    if (!newCountdownTitle.trim()) return;
+    const pos = new Date().getTime();
+    
+    // 1. Create Countdown
+    const { data, error } = await supabase.from("countdowns").insert({ 
+        title: newCountdownTitle.trim(), 
+        target_date: newCountdownDate,
+        user_id: session.user.id,
+        position: pos 
+    }).select("*").single();
+    if (error) return alert(error.message);
+
+    // 2. Create Todo Automatically (Sync)
+    await supabase.from("todos").insert({
+        day: newCountdownDate,
+        text: `📅 ${newCountdownTitle.trim()}`, // 加个图标区分
+        user_id: session.user.id,
+        completed: false,
+        position: pos
+    });
+    // 如果碰巧在当前查看的日期，刷新一下 Todo 列表 (简单起见，这里依赖下次刷新或手动添加，不过为了体验最好做乐观更新)
+    // 这里我们不做复杂的 Todo 状态同步，因为用户可能不在看那一天。
+
+    setCountdowns((prev) => [...prev, data as Countdown]);
+    setNewCountdownTitle("");
+  }
+  async function deleteCountdown(id: string) {
+    const { error } = await supabase.from("countdowns").delete().eq("id", id);
+    if (!error) setCountdowns((prev) => prev.filter((x) => x.id !== id));
+  }
+
+  // --- Memo Actions ---
+  async function addMemo() {
+    if (!newMemoContent.trim()) return;
+    const pos = new Date().getTime();
+    const { data, error } = await supabase.from("memos").insert({ content: newMemoContent.trim(), user_id: session.user.id, position: pos }).select("*").single();
+    if (error) return alert(error.message);
+    setMemos((prev) => [data as Memo, ...prev]);
+    setNewMemoContent("");
+  }
+  async function deleteMemo(id: string) {
+    const { error } = await supabase.from("memos").delete().eq("id", id);
+    if (!error) setMemos((prev) => prev.filter((x) => x.id !== id));
+  }
+
+  // --- Board Actions ---
   async function addBoardColumn() {
     if (!newColumnTitle.trim()) return;
-    
-    // 修改点：增加了 user_id 字段
-    const { data, error } = await supabase.from("board_columns").insert({ 
-        title: newColumnTitle.trim(),
-        user_id: session.user.id  // <--- 关键修正：带上用户ID
-    }).select("*").single();
-
+    const pos = new Date().getTime();
+    const { data, error } = await supabase.from("board_columns").insert({ title: newColumnTitle.trim(), user_id: session.user.id, position: pos }).select("*").single();
     if (error) return alert(error.message);
     setBoardColumns(prev => [...prev, data as BoardColumn]);
     setNewColumnTitle("");
   }
   async function deleteBoardColumn(id: string) {
-    if (!confirm("确定要删除这个科目吗？里面的任务也会被删除。")) return;
+    if (!confirm("Delete this column?")) return;
     const { error } = await supabase.from("board_columns").delete().eq("id", id);
     if (!error) {
         setBoardColumns(prev => prev.filter(c => c.id !== id));
@@ -343,14 +361,8 @@ export default function Page() {
   async function addBoardItem(columnId: string) {
     const text = newItemText[columnId];
     if (!text?.trim()) return;
-
-    // 修改点：增加了 user_id 字段
-    const { data, error } = await supabase.from("board_items").insert({ 
-        column_id: columnId, 
-        content: text.trim(),
-        user_id: session.user.id // <--- 关键修正：带上用户ID
-    }).select("*").single();
-
+    const pos = new Date().getTime();
+    const { data, error } = await supabase.from("board_items").insert({ column_id: columnId, content: text.trim(), user_id: session.user.id, position: pos }).select("*").single();
     if (error) return alert(error.message);
     setBoardItems(prev => [...prev, data as BoardItem]);
     setNewItemText(prev => ({...prev, [columnId]: ""}));
@@ -366,29 +378,111 @@ export default function Page() {
     if (!error) setBoardItems(prev => prev.filter(i => i.id !== id));
   }
 
-  // --- Other Actions ---
-  async function addCountdown() {
-    if (!newCountdownTitle.trim()) return;
-    const { data, error } = await supabase.from("countdowns").insert({ title: newCountdownTitle.trim(), target_date: newCountdownDate }).select("*").single();
-    if (error) return alert(error.message);
-    setCountdowns((prev) => [...prev, data as Countdown].sort((a, b) => a.target_date.localeCompare(b.target_date)));
-    setNewCountdownTitle("");
-  }
-  async function deleteCountdown(id: string) {
-    const { error } = await supabase.from("countdowns").delete().eq("id", id);
-    if (!error) setCountdowns((prev) => prev.filter((x) => x.id !== id));
-  }
-  async function addMemo() {
-    if (!newMemoContent.trim()) return;
-    const { data, error } = await supabase.from("memos").insert({ content: newMemoContent.trim() }).select("*").single();
-    if (error) return alert(error.message);
-    setMemos((prev) => [data as Memo, ...prev]);
-    setNewMemoContent("");
-  }
-  async function deleteMemo(id: string) {
-    const { error } = await supabase.from("memos").delete().eq("id", id);
-    if (!error) setMemos((prev) => prev.filter((x) => x.id !== id));
-  }
+  // --- Unified Editing Logic ---
+  const startEdit = (id: string, text: string, type: EditTarget['type']) => {
+    setEditTarget({ id, type });
+    setEditText(text);
+  };
+  const saveEdit = async () => {
+    if (!editTarget || !editText.trim()) { setEditTarget(null); return; }
+    const { id, type } = editTarget;
+    const text = editText.trim();
+
+    if (type === 'TODO') {
+        await supabase.from("todos").update({ text }).eq("id", id);
+        setTodos(prev => prev.map(i => i.id === id ? { ...i, text } : i));
+    } else if (type === 'COUNTDOWN') {
+        await supabase.from("countdowns").update({ title: text }).eq("id", id);
+        setCountdowns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i));
+    } else if (type === 'MEMO') {
+        await supabase.from("memos").update({ content: text }).eq("id", id);
+        setMemos(prev => prev.map(i => i.id === id ? { ...i, content: text } : i));
+    } else if (type === 'COL') {
+        await supabase.from("board_columns").update({ title: text }).eq("id", id);
+        setBoardColumns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i));
+    } else if (type === 'ITEM') {
+        await supabase.from("board_items").update({ content: text }).eq("id", id);
+        setBoardItems(prev => prev.map(i => i.id === id ? { ...i, content: text } : i));
+    }
+    setEditTarget(null);
+  };
+
+  // --- Unified Drag Logic ---
+  const onDragEnd = async (result: DropResult) => {
+    const { source, destination, type } = result;
+    if (!destination) return;
+
+    if (type === "TODO") {
+        const items = Array.from(activeTodos);
+        const [reorderedItem] = items.splice(source.index, 1);
+        items.splice(destination.index, 0, reorderedItem);
+        const newItems = items.map((item, index) => ({...item, position: index * 1000 + 1000}));
+        const otherTodos = todos.filter(t => t.day !== selectedDay || t.completed);
+        setTodos([...otherTodos, ...newItems]);
+        for (const i of newItems) await supabase.from("todos").update({ position: i.position }).eq("id", i.id);
+    } 
+    else if (type === "COUNTDOWN") {
+        const items = Array.from(countdowns);
+        const [moved] = items.splice(source.index, 1);
+        items.splice(destination.index, 0, moved);
+        const newItems = items.map((item, index) => ({...item, position: index * 1000 + 1000}));
+        setCountdowns(newItems);
+        for (const i of newItems) await supabase.from("countdowns").update({ position: i.position }).eq("id", i.id);
+    }
+    else if (type === "MEMO") {
+        const items = Array.from(memos);
+        const [moved] = items.splice(source.index, 1);
+        items.splice(destination.index, 0, moved);
+        const newItems = items.map((item, index) => ({...item, position: index * 1000 + 1000}));
+        setMemos(newItems);
+        for (const i of newItems) await supabase.from("memos").update({ position: i.position }).eq("id", i.id);
+    }
+    else if (type === "BOARD_COLUMN") {
+        const items = Array.from(boardColumns);
+        const [moved] = items.splice(source.index, 1);
+        items.splice(destination.index, 0, moved);
+        const newItems = items.map((item, index) => ({...item, position: index * 1000 + 1000}));
+        setBoardColumns(newItems);
+        for (const i of newItems) await supabase.from("board_columns").update({ position: i.position }).eq("id", i.id);
+    }
+    else if (type === "BOARD_ITEM") {
+        // Support cross-column drag
+        const sourceColId = source.droppableId;
+        const destColId = destination.droppableId;
+        
+        // Helper to sort by position
+        const getColItems = (cid: string) => boardItems.filter(i => i.column_id === cid).sort((a,b) => a.position - b.position);
+
+        if (sourceColId === destColId) {
+            const items = getColItems(sourceColId);
+            const [moved] = items.splice(source.index, 1);
+            items.splice(destination.index, 0, moved);
+            const newItems = items.map((i, idx) => ({ ...i, position: idx * 1000 + 1000 }));
+            
+            const others = boardItems.filter(i => i.column_id !== sourceColId);
+            setBoardItems([...others, ...newItems]);
+            for (const i of newItems) await supabase.from("board_items").update({ position: i.position }).eq("id", i.id);
+        } else {
+            // Moving between columns
+            const sourceItems = getColItems(sourceColId);
+            const destItems = getColItems(destColId);
+            const [moved] = sourceItems.splice(source.index, 1);
+            moved.column_id = destColId; // Update column
+            destItems.splice(destination.index, 0, moved);
+
+            const newSource = sourceItems.map((i, idx) => ({ ...i, position: idx * 1000 + 1000 }));
+            const newDest = destItems.map((i, idx) => ({ ...i, position: idx * 1000 + 1000 }));
+            
+            const others = boardItems.filter(i => i.column_id !== sourceColId && i.column_id !== destColId);
+            setBoardItems([...others, ...newSource, ...newDest]);
+
+            // Batch update
+            for (const i of newSource) await supabase.from("board_items").update({ position: i.position }).eq("id", i.id);
+            for (const i of newDest) await supabase.from("board_items").update({ position: i.position, column_id: i.column_id }).eq("id", i.id);
+        }
+    }
+  };
+
   function getCountdownInfo(targetDateStr: string, insertedAtStr: string) {
     if (!today) return { days: 0, progress: 0, isPast: false };
     const now = new Date();
@@ -411,8 +505,16 @@ export default function Page() {
     return { days: daysAbs, progress, isPast };
   }
 
+  // --- Render Helpers ---
+  const renderEditInput = () => (
+    <input 
+        autoFocus className="flex-1 bg-blue-50/50 px-2 py-1 rounded outline-none text-slate-700 font-medium min-w-0" 
+        value={editText} onChange={(e) => setEditText(e.target.value)} onBlur={saveEdit} onKeyDown={(e) => e.key === "Enter" && saveEdit()} 
+    />
+  );
+
   if (!today || !monthCursor) return <div className="min-h-screen flex items-center justify-center bg-[#F0F3FA]"><div className="text-slate-400">Loading calendar...</div></div>;
-  if (!session) { /* Login Form Omitted for brevity, assume same as before */ 
+  if (!session) { /* Login Form Omitted */ 
     return (
         <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#E0EAFC] to-[#CFDEF3]">
           <div className="w-full max-w-md bg-white/70 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 p-8 space-y-6">
@@ -429,11 +531,10 @@ export default function Page() {
   }
 
   return (
+    <DragDropContext onDragEnd={onDragEnd}>
     <main className="min-h-screen p-4 md:p-8 bg-gradient-to-br from-[#F4F7FE] via-[#F0F3FA] to-[#E6EEFA] text-slate-800 font-sans flex flex-col gap-8">
       
-      {/* Upper Section: Calendar & Widgets */}
       <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 md:gap-8 w-full">
-        
         {/* === Left: Calendar === */}
         <div className="space-y-6 flex flex-col">
           <div className="bg-white/60 backdrop-blur-xl rounded-[2rem] shadow-xl border border-white/60 p-6 md:p-8 flex-1 flex flex-col">
@@ -463,19 +564,14 @@ export default function Page() {
               {calendarDays.map((d) => {
                 const key = format(d, "yyyy-MM-dd");
                 const isCurrentMonth = isSameMonth(d, monthCursor);
-                if (!isCurrentMonth) return (
-                    <div key={key} className="min-h-[60px] md:min-h-[100px] opacity-30 grayscale pointer-events-none p-2"><span className="text-sm font-bold text-slate-400">{format(d, "d")}</span></div>
-                );
+                if (!isCurrentMonth) return <div key={key} className="min-h-[60px] md:min-h-[100px] opacity-30 grayscale pointer-events-none p-2"><span className="text-sm font-bold text-slate-400">{format(d, "d")}</span></div>;
                 const isToday = isSameDay(d, today);
                 const isSelected = key === selectedDay;
                 const holiday = getHolidayLabel(d);
                 const dayTodos = todosByDay.get(key) ?? [];
                 return (
                   <div key={key} ref={isToday ? todayCellRef : null} onClick={() => setSelectedDay(key)}
-                    className={`relative rounded-2xl p-2 md:p-3 transition-all cursor-pointer border flex flex-col justify-between
-                      ${isSelected ? "bg-white border-blue-200 shadow-lg scale-[1.02] z-10" : "bg-white/30 border-transparent hover:bg-white/80"}
-                      min-h-[80px] md:min-h-[110px]`}
-                  >
+                    className={`relative rounded-2xl p-2 md:p-3 transition-all cursor-pointer border flex flex-col justify-between ${isSelected ? "bg-white border-blue-200 shadow-lg scale-[1.02] z-10" : "bg-white/30 border-transparent hover:bg-white/80"} min-h-[80px] md:min-h-[110px]`}>
                     <div className="flex justify-between items-start">
                       <span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full ${isToday ? "bg-blue-500 text-white" : "text-slate-600"}`}>{format(d, "d")}</span>
                       {holiday && <span className="text-[10px] font-bold text-red-500 bg-red-100/80 px-1.5 py-0.5 rounded-md scale-90 origin-top-right">{holiday}</span>}
@@ -488,17 +584,14 @@ export default function Page() {
                         </div>
                       ))}
                     </div>
-                    <div className="md:hidden flex gap-1 justify-center mt-2">
-                          {dayTodos.slice(0, 3).map(t => <div key={t.id} className={`w-1.5 h-1.5 rounded-full ${t.completed ? "bg-slate-300" : "bg-blue-500"}`} />)}
-                          {dayTodos.length > 3 && <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />}
-                    </div>
+                    <div className="md:hidden flex gap-1 justify-center mt-2">{dayTodos.slice(0, 3).map(t => <div key={t.id} className={`w-1.5 h-1.5 rounded-full ${t.completed ? "bg-slate-300" : "bg-blue-500"}`} />)}</div>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Bottom: Todos with Drag & Drop */}
+          {/* Bottom: Todos */}
           <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-6 md:p-8 shadow-lg border border-white/60">
              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                  <div className="flex items-center gap-3">
@@ -515,31 +608,27 @@ export default function Page() {
              </div>
              <div className="space-y-3">
                 {isBrowser && (
-                    <DragDropContext onDragEnd={onDragEnd}>
-                        <Droppable droppableId="active-todos">
-                            {(provided) => (
-                                <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-3">
-                                    {activeTodos.map((t, index) => (
-                                        <Draggable key={t.id} draggableId={t.id} index={index}>
-                                            {(provided, snapshot) => (
-                                                <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center justify-between p-3 bg-white rounded-2xl border ${snapshot.isDragging ? "shadow-2xl border-blue-400 rotate-1" : "border-slate-100 hover:border-blue-200 hover:shadow-md"} transition-all duration-200`}>
-                                                    <div {...provided.dragHandleProps} className="mr-2 text-slate-300 cursor-grab hover:text-slate-500"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
-                                                    <div className="flex items-center gap-4 flex-1">
-                                                        <div className="w-6 h-6 rounded-full border-2 border-blue-400 hover:bg-blue-50 cursor-pointer flex-shrink-0" onClick={() => toggleTodo(t)} />
-                                                        {editingId === t.id ? (
-                                                            <input autoFocus className="flex-1 bg-blue-50 px-2 py-1 rounded outline-none text-slate-700 font-medium" value={editText} onChange={(e) => setEditText(e.target.value)} onBlur={saveEdit} onKeyDown={(e) => e.key === "Enter" && saveEdit()} />
-                                                        ) : ( <span onDoubleClick={() => startEditing(t)} className="text-base font-medium text-slate-700 select-none cursor-text" title="双击编辑">{t.text}</span> )}
-                                                    </div>
-                                                    <button onClick={() => deleteTodo(t)} className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-300 hover:bg-red-50 hover:text-red-50 transition-all opacity-0 group-hover:opacity-100"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                    <Droppable droppableId="active-todos" type="TODO">
+                        {(provided) => (
+                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-3">
+                                {activeTodos.map((t, index) => (
+                                    <Draggable key={t.id} draggableId={t.id} index={index}>
+                                        {(provided, snapshot) => (
+                                            <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center justify-between p-3 bg-white rounded-2xl border ${snapshot.isDragging ? "shadow-2xl border-blue-400 rotate-1" : "border-slate-100 hover:border-blue-200 hover:shadow-md"} transition-all duration-200`}>
+                                                <div {...provided.dragHandleProps} className="mr-2 text-slate-300 cursor-grab hover:text-slate-500"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
+                                                <div className="flex items-center gap-4 flex-1">
+                                                    <div className="w-6 h-6 rounded-full border-2 border-blue-400 hover:bg-blue-50 cursor-pointer flex-shrink-0" onClick={() => toggleTodo(t)} />
+                                                    {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-base font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}
                                                 </div>
-                                            )}
-                                        </Draggable>
-                                    ))}
-                                    {provided.placeholder}
-                                </div>
-                            )}
-                        </Droppable>
-                    </DragDropContext>
+                                                <button onClick={() => deleteTodo(t)} className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-300 hover:bg-red-50 hover:text-red-50 transition-all opacity-0 group-hover:opacity-100"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                            </div>
+                                        )}
+                                    </Draggable>
+                                ))}
+                                {provided.placeholder}
+                            </div>
+                        )}
+                    </Droppable>
                 )}
                 {completedTodos.length > 0 && (
                     <div className="pt-4 border-t border-slate-100/50">
@@ -555,12 +644,6 @@ export default function Page() {
                                 </div>
                             ))}
                         </div>
-                    </div>
-                )}
-                {activeTodos.length === 0 && completedTodos.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-12 text-slate-300">
-                        <div className="text-4xl mb-2">☕️</div>
-                        <p className="text-sm font-medium">今天任务已清空，去享受生活吧！</p>
                     </div>
                 )}
              </div>
@@ -579,6 +662,7 @@ export default function Page() {
                 </div>
             </div>
 
+            {/* 倒数日：支持拖拽 + 编辑 */}
             <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
@@ -588,23 +672,40 @@ export default function Page() {
                         <button onClick={addCountdown} className="w-6 h-6 bg-blue-500 text-white rounded-lg flex items-center justify-center text-xs font-bold hover:bg-blue-600">+</button>
                     </div>
                 </div>
-                <div className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-                    {countdowns.map(c => {
-                        const { days, progress, isPast } = getCountdownInfo(c.target_date, c.inserted_at);
-                        return (
-                            <div key={c.id} className="group relative bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-all">
-                                <div className="flex justify-between items-end mb-2">
-                                    <div><div className="font-bold text-slate-700 text-base">{c.title}</div><div className="text-xs text-slate-400 font-medium">{isPast ? "Since " : "Target: "}{c.target_date}</div></div>
-                                    <div className="text-right"><div className={`text-2xl font-black ${isPast ? "text-orange-500" : "text-blue-500"}`}>{days}<span className="text-xs font-bold text-slate-400 ml-1">{isPast ? "DAYS SINCE" : "DAYS LEFT"}</span></div></div>
-                                </div>
-                                <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-orange-400" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} style={{width: `${progress}%`}}></div></div>
-                                <button onClick={() => deleteCountdown(c.id)} className="absolute top-2 right-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                {isBrowser && (
+                    <Droppable droppableId="countdowns" type="COUNTDOWN">
+                        {(provided) => (
+                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
+                                {countdowns.map((c, index) => {
+                                    const { days, progress, isPast } = getCountdownInfo(c.target_date, c.inserted_at);
+                                    return (
+                                        <Draggable key={c.id} draggableId={c.id} index={index}>
+                                            {(provided) => (
+                                                <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group relative bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing">
+                                                    <div className="flex justify-between items-end mb-2">
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="font-bold text-slate-700 text-base">
+                                                                {editTarget?.id === c.id && editTarget?.type === 'COUNTDOWN' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(c.id, c.title, 'COUNTDOWN')} className="cursor-text">{c.title}</span> )}
+                                                            </div>
+                                                            <div className="text-xs text-slate-400 font-medium">{isPast ? "Since " : "Target: "}{c.target_date}</div>
+                                                        </div>
+                                                        <div className="text-right pl-2"><div className={`text-2xl font-black ${isPast ? "text-orange-500" : "text-blue-500"}`}>{days}<span className="text-xs font-bold text-slate-400 ml-1">{isPast ? "DAYS" : "LEFT"}</span></div></div>
+                                                    </div>
+                                                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-orange-400" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} style={{width: `${progress}%`}}></div></div>
+                                                    <button onClick={(e) => {e.stopPropagation(); deleteCountdown(c.id)}} className="absolute top-2 right-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onPointerDown={e => e.stopPropagation()}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                                </div>
+                                            )}
+                                        </Draggable>
+                                    )
+                                })}
+                                {provided.placeholder}
                             </div>
-                        )
-                    })}
-                </div>
+                        )}
+                    </Droppable>
+                )}
             </div>
 
+            {/* 备忘录：支持拖拽 + 编辑 */}
             <div className="bg-amber-50/60 backdrop-blur-xl rounded-[2rem] p-6 shadow-xl border border-amber-100/50 flex-1 min-h-[300px] flex flex-col relative overflow-hidden">
                 <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-400/20 rounded-full blur-3xl"></div>
                 <div className="absolute bottom-0 left-0 w-24 h-24 bg-orange-300/10 rounded-full blur-2xl"></div>
@@ -613,92 +714,107 @@ export default function Page() {
                     <input className="flex-1 bg-white/50 border border-amber-200/50 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-amber-200 transition-all placeholder-slate-400 text-slate-700" placeholder="记点什么..." value={newMemoContent} onChange={e => setNewMemoContent(e.target.value)} onKeyDown={e => e.key === "Enter" && addMemo()} />
                     <button onClick={addMemo} className="bg-amber-400 hover:bg-amber-500 text-white px-3 rounded-xl text-lg font-bold transition-colors shadow-sm">+</button>
                 </div>
-                <div className="space-y-2 overflow-y-auto custom-scrollbar flex-1 relative z-10 pr-1">
-                    {memos.map(m => (
-                        <div key={m.id} className="group flex justify-between items-start gap-3 text-sm text-slate-600 bg-white/40 p-3 rounded-xl border border-amber-100/50 hover:bg-white/80 transition-all shadow-sm">
-                            <span className="leading-relaxed break-all font-medium">{m.content}</span>
-                            <button onClick={() => deleteMemo(m.id)} className="text-slate-400 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">×</button>
-                        </div>
-                    ))}
-                    {memos.length === 0 && <div className="text-center text-slate-400 text-xs py-10">Empty notes</div>}
-                </div>
+                {isBrowser && (
+                    <Droppable droppableId="memos" type="MEMO">
+                        {(provided) => (
+                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-2 overflow-y-auto custom-scrollbar flex-1 relative z-10 pr-1">
+                                {memos.map((m, index) => (
+                                    <Draggable key={m.id} draggableId={m.id} index={index}>
+                                        {(provided) => (
+                                            <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group flex justify-between items-start gap-3 text-sm text-slate-600 bg-white/40 p-3 rounded-xl border border-amber-100/50 hover:bg-white/80 transition-all shadow-sm cursor-grab active:cursor-grabbing">
+                                                <div className="flex-1 break-all font-medium">
+                                                    {editTarget?.id === m.id && editTarget?.type === 'MEMO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(m.id, m.content, 'MEMO')} className="cursor-text block">{m.content}</span> )}
+                                                </div>
+                                                <button onClick={() => deleteMemo(m.id)} className="text-slate-400 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                            </div>
+                                        )}
+                                    </Draggable>
+                                ))}
+                                {provided.placeholder}
+                            </div>
+                        )}
+                    </Droppable>
+                )}
             </div>
         </aside>
       </div>
 
-      {/* === New Section: Long-term Board (Kanban) === */}
+      {/* === Long-term Board (Kanban): Sortable Columns & Items === */}
       <section className="max-w-[1400px] mx-auto w-full pb-10">
         <header className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                <span>🚀 长期备考看板</span>
-                <span className="text-sm font-medium px-3 py-1 bg-blue-100 text-blue-600 rounded-full">Subject Progress</span>
-            </h2>
+            <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2"><span>🚀 长期备考看板</span><span className="text-sm font-medium px-3 py-1 bg-blue-100 text-blue-600 rounded-full">Subject Progress</span></h2>
         </header>
         
-        {/* Horizontal Scroll Container */}
-        <div className="flex gap-6 overflow-x-auto pb-4 custom-scrollbar items-start min-h-[400px]">
-            {boardColumns.map(col => {
-                const items = groupedBoardItems.get(col.id) || [];
-                const progress = items.length > 0 ? items.filter(i => i.completed).length / items.length * 100 : 0;
-                
-                return (
-                    <div key={col.id} className="min-w-[280px] w-[280px] bg-white/50 backdrop-blur-xl border border-white/60 rounded-2xl flex flex-col max-h-[500px] shadow-sm hover:shadow-lg transition-all">
-                        {/* Column Header */}
-                        <div className="p-4 border-b border-white/50 flex justify-between items-center bg-white/30 rounded-t-2xl">
-                            <div>
-                                <h3 className="font-bold text-slate-700">{col.title}</h3>
-                                <div className="text-xs text-slate-400 font-medium mt-0.5 flex items-center gap-2">
-                                    <span>{items.filter(i => i.completed).length}/{items.length} Done</span>
-                                </div>
-                            </div>
-                            <button onClick={() => deleteBoardColumn(col.id)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
-                        </div>
-                        {/* Progress Bar Line */}
-                        <div className="h-1 w-full bg-slate-100">
-                             <div className="h-full bg-blue-400 transition-all duration-500" style={{ width: `${progress}%` }} />
-                        </div>
+        {isBrowser && (
+            <Droppable droppableId="board" type="BOARD_COLUMN" direction="horizontal">
+                {(provided) => (
+                    <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-6 overflow-x-auto pb-4 custom-scrollbar items-start min-h-[400px]">
+                        {boardColumns.map((col, index) => {
+                            const items = groupedBoardItems.get(col.id) || [];
+                            const progress = items.length > 0 ? items.filter(i => i.completed).length / items.length * 100 : 0;
+                            
+                            return (
+                                <Draggable key={col.id} draggableId={col.id} index={index}>
+                                    {(provided) => (
+                                        <div ref={provided.innerRef} {...provided.draggableProps} className="min-w-[280px] w-[280px] bg-white/50 backdrop-blur-xl border border-white/60 rounded-2xl flex flex-col max-h-[500px] shadow-sm hover:shadow-lg transition-all">
+                                            {/* Column Header */}
+                                            <div {...provided.dragHandleProps} className="p-4 border-b border-white/50 flex justify-between items-center bg-white/30 rounded-t-2xl cursor-grab active:cursor-grabbing">
+                                                <div className="flex-1">
+                                                    <h3 className="font-bold text-slate-700">
+                                                        {editTarget?.id === col.id && editTarget?.type === 'COL' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(col.id, col.title, 'COL')} className="cursor-text">{col.title}</span> )}
+                                                    </h3>
+                                                    <div className="text-xs text-slate-400 font-medium mt-0.5 flex items-center gap-2"><span>{items.filter(i => i.completed).length}/{items.length} Done</span></div>
+                                                </div>
+                                                <button onClick={() => deleteBoardColumn(col.id)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                                            </div>
+                                            <div className="h-1 w-full bg-slate-100"><div className="h-full bg-blue-400 transition-all duration-500" style={{ width: `${progress}%` }} /></div>
 
-                        {/* Items List */}
-                        <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
-                            {items.map(item => (
-                                <div key={item.id} className={`group flex items-start gap-2 p-2 rounded-xl border transition-all ${item.completed ? "bg-slate-50 border-transparent opacity-60" : "bg-white border-white/50 hover:border-blue-200 shadow-sm"}`}>
-                                    <div onClick={() => toggleBoardItem(item)} className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center cursor-pointer flex-shrink-0 ${item.completed ? "bg-slate-200 border-slate-200" : "border-slate-300 hover:border-blue-400"}`}>
-                                        {item.completed && <svg className="w-2.5 h-2.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                                    </div>
-                                    <span className={`text-sm leading-tight break-all flex-1 ${item.completed ? "text-slate-400 line-through" : "text-slate-700"}`}>{item.content}</span>
-                                    <button onClick={() => deleteBoardItem(item.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                                </div>
-                            ))}
-                        </div>
+                                            {/* Items List (Droppable) */}
+                                            <Droppable droppableId={col.id} type="BOARD_ITEM">
+                                                {(provided) => (
+                                                    <div {...provided.droppableProps} ref={provided.innerRef} className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar min-h-[50px]">
+                                                        {items.map((item, idx) => (
+                                                            <Draggable key={item.id} draggableId={item.id} index={idx}>
+                                                                {(provided) => (
+                                                                    <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className={`group flex items-start gap-2 p-2 rounded-xl border transition-all cursor-grab active:cursor-grabbing ${item.completed ? "bg-slate-50 border-transparent opacity-60" : "bg-white border-white/50 hover:border-blue-200 shadow-sm"}`}>
+                                                                        <div onClick={() => toggleBoardItem(item)} className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center cursor-pointer flex-shrink-0 ${item.completed ? "bg-slate-200 border-slate-200" : "border-slate-300 hover:border-blue-400"}`}>
+                                                                            {item.completed && <svg className="w-2.5 h-2.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                                                                        </div>
+                                                                        <span className={`text-sm leading-tight break-all flex-1 ${item.completed ? "text-slate-400 line-through" : "text-slate-700"}`}>
+                                                                             {editTarget?.id === item.id && editTarget?.type === 'ITEM' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(item.id, item.content, 'ITEM')} className="cursor-text block w-full">{item.content}</span> )}
+                                                                        </span>
+                                                                        <button onClick={() => deleteBoardItem(item.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                                                    </div>
+                                                                )}
+                                                            </Draggable>
+                                                        ))}
+                                                        {provided.placeholder}
+                                                    </div>
+                                                )}
+                                            </Droppable>
 
-                        {/* Add Item Input */}
-                        <div className="p-3 pt-0">
-                            <input 
-                                className="w-full bg-white/50 border border-white/50 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all placeholder-slate-400" 
-                                placeholder="+ Add task" 
-                                value={newItemText[col.id] || ""}
-                                onChange={e => setNewItemText({...newItemText, [col.id]: e.target.value})}
-                                onKeyDown={e => e.key === "Enter" && addBoardItem(col.id)}
-                            />
+                                            <div className="p-3 pt-0">
+                                                <input className="w-full bg-white/50 border border-white/50 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all placeholder-slate-400" placeholder="+ Add task" value={newItemText[col.id] || ""} onChange={e => setNewItemText({...newItemText, [col.id]: e.target.value})} onKeyDown={e => e.key === "Enter" && addBoardItem(col.id)} />
+                                            </div>
+                                        </div>
+                                    )}
+                                </Draggable>
+                            );
+                        })}
+                        {provided.placeholder}
+
+                        {/* Add Column Button */}
+                        <div className="min-w-[280px] h-[100px] border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-3 p-4 hover:border-blue-300 hover:bg-blue-50/50 transition-all group">
+                            <input className="bg-transparent text-center outline-none placeholder-slate-400 font-bold text-slate-600 group-hover:placeholder-blue-300 w-full" placeholder="New Subject Title..." value={newColumnTitle} onChange={e => setNewColumnTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addBoardColumn()} />
+                            <button onClick={addBoardColumn} className="w-8 h-8 bg-slate-200 rounded-full text-slate-500 flex items-center justify-center hover:bg-blue-500 hover:text-white transition-all">+</button>
                         </div>
                     </div>
-                )
-            })}
-
-            {/* Add Column Button */}
-            <div className="min-w-[280px] h-[100px] border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-3 p-4 hover:border-blue-300 hover:bg-blue-50/50 transition-all group">
-                <input 
-                    className="bg-transparent text-center outline-none placeholder-slate-400 font-bold text-slate-600 group-hover:placeholder-blue-300 w-full"
-                    placeholder="New Subject Title..."
-                    value={newColumnTitle}
-                    onChange={e => setNewColumnTitle(e.target.value)}
-                    onKeyDown={e => e.key === "Enter" && addBoardColumn()}
-                />
-                <button onClick={addBoardColumn} className="w-8 h-8 bg-slate-200 rounded-full text-slate-500 flex items-center justify-center hover:bg-blue-500 hover:text-white transition-all">+</button>
-            </div>
-        </div>
+                )}
+            </Droppable>
+        )}
       </section>
 
     </main>
+    </DragDropContext>
   );
 }
