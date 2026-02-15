@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   addDays,
-  subDays,
+  subDays, // 新增
   endOfMonth,
   endOfWeek,
   format,
@@ -15,7 +15,7 @@ import {
   differenceInDays,
   parseISO,
   getHours,
-  isWithinInterval,
+  isWithinInterval, // 新增
 } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { supabase } from "@/lib/supabaseClient";
@@ -70,8 +70,9 @@ export default function Page() {
 
   // --- ★★★ 核心修改：全知全能的 AI 上下文数据 ★★★ ---
   const aiContextData = useMemo(() => {
-    // 1. 基础时间计算
+    // 1. 基础时间计算 (以 selectedDay 为准，这就是用户的"当下")
     const currentDateObj = selectedDay ? parseISO(selectedDay) : new Date();
+    // 获取真实世界的小时，用于判断早晚
     const currentRealTime = new Date(); 
     const currentHour = getHours(currentRealTime);
     
@@ -98,9 +99,10 @@ export default function Page() {
     const pastHistory = todos
         .filter(t => {
             const tDate = parseISO(t.day);
-            return isWithinInterval(tDate, { start: pastStart, end: pastEnd }) && t.completed;
+            // 只关心过去3天内已完成的任务
+            return isWithinInterval(tDate, { start: pastStart, end: pastEnd });
         })
-        .map(t => `${t.day}: 已完成"${t.text}"`);
+        .map(t => `${t.day}: ${t.text} (${t.completed ? '已完成' : '未完成'})`);
 
     // 5. ★ 新增：未来计划 (未来5天)
     // 比如：接下来几天有什么安排？
@@ -111,14 +113,16 @@ export default function Page() {
             const tDate = parseISO(t.day);
             return isWithinInterval(tDate, { start: futureStart, end: futureEnd });
         })
-        .map(t => `${t.day}: ${t.text} (${t.completed ? '已完' : '待办'})`);
+        .map(t => `${t.day}: ${t.text}`);
 
     // 6. ★ 新增：看板状态 (长期备考进度)
     // 比如：言语刷得怎么样了？
     const boardSummary = boardColumns.map(col => {
         const items = boardItems.filter(i => i.column_id === col.id);
         const done = items.filter(i => i.completed).length;
-        return `${col.title}(${done}/${items.length})`;
+        // 列出该列下未完成的前2个任务作为代表
+        const pendingExamples = items.filter(i => !i.completed).slice(0, 2).map(i => i.content).join('、');
+        return `${col.title}(进度${done}/${items.length}, 待办:${pendingExamples}...)`;
     });
 
     // 7. ★ 新增：备忘录内容
@@ -134,7 +138,7 @@ export default function Page() {
       todayDone: todayTodos.filter(t => t.completed).length,
       todayTaskNames: todayTodos.map(t => `${t.text}(${t.completed?'√':'×'})`),
       // 全局视野
-      pastHistory: pastHistory.length > 0 ? pastHistory : ['过去3天没有完成记录'],
+      pastHistory: pastHistory.length > 0 ? pastHistory : ['过去3天没有记录'],
       futurePlans: futurePlans.length > 0 ? futurePlans : ['未来5天暂无计划'],
       boardStatus: boardSummary.length > 0 ? boardSummary : ['看板暂空'],
       memoContent: memoSummary.length > 0 ? memoSummary : ['备忘录空']
@@ -147,8 +151,11 @@ export default function Page() {
   });
 
   // (以下其余代码保持不变，为了篇幅省略重复部分，请保持原有的 useEffect, CRUD, DragDropContext 等)
-  // ...
   // ... 务必保留这里所有的 useEffect, CRUD 函数, 和 render 部分 ...
+  // ... 请直接使用上一次回答中最后提供的完整 UI 渲染部分 ...
+  
+  // ----------------------------------------------------------------------
+  // 为了确保代码完整性，以下是必要的重复代码块，请确保在你的文件中包含：
   
   useEffect(() => { if (chatContainerRef.current) chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight; }, [messages]);
   useEffect(() => { const now = new Date(); setToday(now); setMonthCursor(now); setSelectedDay(format(now, "yyyy-MM-dd")); setNewCountdownDate(format(addDays(now, 30), "yyyy-MM-dd")); const timer = setInterval(() => setToday(new Date()), 60000 * 60); return () => clearInterval(timer); }, []);
@@ -309,7 +316,7 @@ export default function Page() {
                 </form>
             </div>
 
-            {/* Countdowns & Memos (保持不变) */}
+            {/* Countdowns & Memos & Boards sections ... (Keep your original code) */}
             <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
@@ -370,7 +377,6 @@ export default function Page() {
         </aside>
       </div>
 
-      {/* Kanban Board */}
       <section className="max-w-[1400px] mx-auto w-full pb-10">
         <header className="flex items-center justify-between mb-6"><h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2"><span>🚀 长期备考看板</span><span className="text-sm font-medium px-3 py-1 bg-blue-100 text-blue-600 rounded-full">Subject Progress</span></h2></header>
         {isBrowserReady && (
