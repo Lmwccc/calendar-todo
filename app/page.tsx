@@ -321,7 +321,13 @@ export default function Page() {
   // --- Board Actions (New) ---
   async function addBoardColumn() {
     if (!newColumnTitle.trim()) return;
-    const { data, error } = await supabase.from("board_columns").insert({ title: newColumnTitle.trim() }).select("*").single();
+    
+    // 修改点：增加了 user_id 字段
+    const { data, error } = await supabase.from("board_columns").insert({ 
+        title: newColumnTitle.trim(),
+        user_id: session.user.id  // <--- 关键修正：带上用户ID
+    }).select("*").single();
+
     if (error) return alert(error.message);
     setBoardColumns(prev => [...prev, data as BoardColumn]);
     setNewColumnTitle("");
@@ -337,7 +343,14 @@ export default function Page() {
   async function addBoardItem(columnId: string) {
     const text = newItemText[columnId];
     if (!text?.trim()) return;
-    const { data, error } = await supabase.from("board_items").insert({ column_id: columnId, content: text.trim() }).select("*").single();
+
+    // 修改点：增加了 user_id 字段
+    const { data, error } = await supabase.from("board_items").insert({ 
+        column_id: columnId, 
+        content: text.trim(),
+        user_id: session.user.id // <--- 关键修正：带上用户ID
+    }).select("*").single();
+
     if (error) return alert(error.message);
     setBoardItems(prev => [...prev, data as BoardItem]);
     setNewItemText(prev => ({...prev, [columnId]: ""}));
