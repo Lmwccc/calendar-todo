@@ -25,6 +25,9 @@
     "typescript": "5.2.2",
     "lunar-javascript": "^1.6.13",
     "@hello-pangea/dnd": "^16.5.0",
-    "tesseract.js": "^5.0.5"
+    "tesseract.js": "^5.0.5",
+    "ai": "^3.0.19",
+    "@ai-sdk/openai": "^0.0.14",
+    "zod": "^3.22.4"
   }
 }
