@@ -17,8 +17,9 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { Solar, Lunar, HolidayUtil } from "lunar-javascript";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
-// 引入 OCR 库
 import { createWorker } from "tesseract.js";
+// 引入 AI SDK (核心大脑)
+import { useChat } from "ai/react";
 
 // --- 类型定义 ---
 type Todo = {
@@ -66,19 +67,7 @@ type BoardItem = {
   created_at: string;
 };
 
-const QUOTES = [
-  "种一棵树最好的时间是十年前，其次是现在。",
-  "不积跬步，无以至千里。",
-  "你所做的事情，也许暂时看不到成果，但不要灰心或焦虑，你不是没有成长，而是在扎根。",
-  "星光不问赶路人，时光不负有心人。",
-  "每一天都是新的开始。",
-  "自律给我自由。",
-  "坚持不是因为看到了希望，而是因为坚持了才有希望。",
-  "将来的你，一定会感谢现在拼命的自己。",
-  "业精于勤，荒于嬉；行成于思，毁于随。",
-  "既然选择了远方，便只顾风雨兼程。",
-];
-
+// 编辑目标类型
 type EditTarget = { id: string, type: 'TODO' | 'COUNTDOWN' | 'MEMO' | 'COL' | 'ITEM' };
 
 export default function Page() {
@@ -115,14 +104,44 @@ export default function Page() {
   const [newItemText, setNewItemText] = useState<{ [key: string]: string }>({});
   
   // OCR State
-  const [isRecognizing, setIsRecognizing] = useState<{ [key: string]: boolean }>({}); // loading state per column
+  const [isRecognizing, setIsRecognizing] = useState<{ [key: string]: boolean }>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [activeUploadColId, setActiveUploadColId] = useState<string | null>(null);
+
+  // AI Chat State (NEW)
+  const [showChat, setShowChat] = useState(false); // 控制聊天窗口显示/隐藏
 
   const [isBrowser, setIsBrowser] = useState(false);
   useEffect(() => setIsBrowser(true), []);
 
-  // --- 初始化 ---
+  // --- 1. 计算 AI 需要的“实时状态” ---
+  const aiContextData = useMemo(() => {
+    // 找到最近的一个倒数日
+    const nearestCountdown = countdowns.length > 0 ? countdowns[0] : null;
+    const daysLeft = nearestCountdown ? differenceInDays(parseISO(nearestCountdown.target_date), new Date()) : '未知';
+    
+    // 今天的待办统计
+    const todayTodos = todos.filter(t => t.day === selectedDay);
+    
+    return {
+      daysLeft: daysLeft,
+      targetName: nearestCountdown?.title || '考试',
+      totalTodos: todayTodos.length,
+      completedTodos: todayTodos.filter(t => t.completed).length,
+      currentDate: selectedDay
+    };
+  }, [countdowns, todos, selectedDay]);
+
+  // --- 2. 初始化 AI Chat Hook ---
+  const { messages, input, handleInputChange, handleSubmit, append, setMessages } = useChat({
+    api: '/api/chat', // 指向我们在 Step 4 创建的后端接口
+    body: { 
+        userId: session?.user?.id, 
+        contextData: aiContextData // 把实时状态传给后端
+    },
+  });
+
+  // --- Initialization ---
   useEffect(() => {
     const now = new Date();
     setToday(now);
@@ -132,12 +151,6 @@ export default function Page() {
     const timer = setInterval(() => setToday(new Date()), 60000 * 60);
     return () => clearInterval(timer);
   }, []);
-
-  const dailyQuote = useMemo(() => {
-    if (!today) return QUOTES[0];
-    const dayIndex = getDate(today) + today.getMonth() * 30; 
-    return QUOTES[dayIndex % QUOTES.length];
-  }, [today]);
 
   const getHolidayLabel = (d: Date) => {
     const solar = Solar.fromDate(d);
@@ -185,9 +198,20 @@ export default function Page() {
 
       const { data: itemData } = await supabase.from("board_items").select("*").order("position", { ascending: true });
       if (itemData) setBoardItems(itemData as BoardItem[]);
+
+      // --- 加载历史聊天记录 ---
+      const { data: chatData } = await supabase.from('ai_chats').select('*').order('created_at', { ascending: true }).limit(20); // 只取最近20条，避免超长
+      if (chatData && chatData.length > 0) {
+          // 格式转换 Supabase -> AI SDK
+          setMessages(chatData.map(m => ({ id: m.id, role: m.role as any, content: m.content })));
+      } else {
+          // 如果没有记录，发送第一条打招呼 (Client Side Only)
+          // 这里的 append 只会在前端显示，后续交互才会存库
+          // 我们也可以不做任何事，等用户发，或者模拟一条欢迎语
+      }
     };
     run();
-  }, [session?.user?.id, monthCursor]);
+  }, [session?.user?.id, monthCursor, setMessages]); // setMessages 依赖
 
   // --- Calendar Logic ---
   const calendarDays = useMemo(() => {
@@ -254,6 +278,27 @@ export default function Page() {
     setLoading(false);
   }
   async function logout() { await supabase.auth.signOut(); }
+
+  // --- 3. AI 交互逻辑 (Action Interceptors) ---
+  // 当用户完成任务时，触发 AI 夸奖
+  const handleToggleTodoWithAI = async (t: Todo) => {
+    await toggleTodo(t); // 先执行正常的数据库操作
+    
+    // 如果任务变成了“完成”状态 (注意：toggleTodo 里已经取反了，这里判断的是点击前的状态，所以 !t.completed 为真说明即将变成完成)
+    // 稍微修正：最好根据新的状态判断。但为了简单，这里假设点击未完成的就是去完成。
+    if (!t.completed) { 
+        // 只有从未完成 -> 完成 时才触发
+        append({ role: 'user', content: `[系统事件]: 主人刚刚完成了任务 "${t.text}"，请夸夸他！` });
+        setShowChat(true); // 自动展开聊天框
+    }
+  };
+
+  // 当用户添加倒数日时，触发 AI 鼓励
+  const handleAddCountdownWithAI = async () => {
+      await addCountdown();
+      append({ role: 'user', content: `[系统事件]: 主人定了一个新的目标 "${newCountdownTitle}"，目标日期是 ${newCountdownDate}，给点鼓励！` });
+      setShowChat(true);
+  };
 
   // --- CRUD Actions ---
   async function addTodo() {
@@ -342,12 +387,6 @@ export default function Page() {
   }
 
   // --- OCR / Image Upload Logic ---
-  const triggerImageUpload = (colId: string) => {
-    setActiveUploadColId(colId);
-    fileInputRef.current?.click();
-  };
-
-  // --- OCR / Image Upload Logic (Optimized) ---
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeUploadColId) return;
@@ -364,41 +403,27 @@ export default function Page() {
         
         const parsedItems = rawLines
             .map(line => line.trim())
-            // 1. 初步清洗：去掉 .mp4 等后缀
             .map(line => line.replace(/\.mp4/gi, '').replace(/\.mov/gi, ''))
-            // 2. 核心过滤逻辑：剔除垃圾行
             .filter(line => {
-                // 太短的行直接丢弃
                 if (line.length < 4) return false;
-                
-                // 剔除纯文件大小 (例如: "259M", "323 M", "1.2GB")
-                // 正则含义：以数字开头，可能包含小数点，以 M/G/B/K 结尾，忽略大小写
                 if (/^\d+(\.\d+)?\s*[MGBK]B?$/i.test(line)) return false;
-                
-                // 剔除纯数字行
                 if (/^\d+$/.test(line)) return false;
-
                 return true;
             })
-            // 3. 深度清洗：去掉日期前面的乱码 (如 "D 2025..." -> "2025...")
             .map(line => {
-                // 尝试匹配 8位日期 (20250820) 或 6位日期 (250820)
                 const dateMatch = line.match(/(20\d{6}|\d{6})/);
                 if (dateMatch) {
-                    // 如果找到了日期，把日期出现位置之前的所有字符都删掉
                     const idx = line.indexOf(dateMatch[0]);
                     return line.substring(idx);
                 }
                 return line;
             })
-            // 4. 提取日期用于排序
             .map(line => {
                 const dateMatch = line.match(/(20\d{6}|\d{6})/);
                 const dateNum = dateMatch ? parseInt(dateMatch[0]) : 0;
                 return { content: line, dateNum };
             });
 
-        // 5. 排序：按日期升序 (旧课在前，新课在后)
         parsedItems.sort((a, b) => {
             if (a.dateNum > 0 && b.dateNum > 0) {
                 return a.dateNum - b.dateNum;
@@ -406,7 +431,6 @@ export default function Page() {
             return 0; 
         });
 
-        // 6. 批量插入
         const basePos = new Date().getTime();
         for (let i = 0; i < parsedItems.length; i++) {
             const item = parsedItems[i];
@@ -418,7 +442,6 @@ export default function Page() {
             });
         }
 
-        // 刷新
         const { data: newItemData } = await supabase.from("board_items").select("*").order("position", { ascending: true });
         if (newItemData) setBoardItems(newItemData as BoardItem[]);
 
@@ -433,7 +456,10 @@ export default function Page() {
         if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
-
+  const triggerImageUpload = (colId: string) => {
+    setActiveUploadColId(colId);
+    fileInputRef.current?.click();
+  };
 
   // --- Unified Editing Logic ---
   const startEdit = (id: string, text: string, type: EditTarget['type']) => { setEditTarget({ id, type }); setEditText(text); };
@@ -540,10 +566,67 @@ export default function Page() {
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-    <main className="min-h-screen p-4 md:p-8 bg-gradient-to-br from-[#F4F7FE] via-[#F0F3FA] to-[#E6EEFA] text-slate-800 font-sans flex flex-col gap-8">
-      
-      {/* Hidden File Input for OCR */}
+    <main className="min-h-screen p-4 md:p-8 bg-gradient-to-br from-[#F4F7FE] via-[#F0F3FA] to-[#E6EEFA] text-slate-800 font-sans flex flex-col gap-8 relative">
       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
+
+      {/* === 4. 新增：AI Copilot 悬浮组件 === */}
+      <div className={`fixed top-4 right-4 z-50 transition-all duration-300 ${showChat ? "w-[350px]" : "w-auto"}`}>
+        {/* Toggle Button (Avatar) */}
+        {!showChat && (
+            <div onClick={() => setShowChat(true)} className="w-14 h-14 rounded-full bg-slate-800 shadow-2xl border-4 border-white cursor-pointer hover:scale-110 transition-transform flex items-center justify-center overflow-hidden relative group">
+                <span className="text-3xl">👩‍🏫</span>
+                <div className="absolute -bottom-1 w-full text-[8px] text-center bg-blue-500 text-white font-bold">小雅</div>
+            </div>
+        )}
+
+        {/* Chat Window */}
+        {showChat && (
+            <div className="bg-white/90 backdrop-blur-xl border border-white rounded-3xl shadow-2xl flex flex-col h-[500px] overflow-hidden animate-in slide-in-from-right-10 fade-in duration-300">
+                {/* Header */}
+                <div className="p-4 bg-slate-800 text-white flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        <span className="text-2xl">👩‍🏫</span>
+                        <div>
+                            <div className="font-bold text-sm">小雅老师</div>
+                            <div className="text-[10px] text-blue-200">Online • 记忆已同步</div>
+                        </div>
+                    </div>
+                    <button onClick={() => setShowChat(false)} className="text-slate-400 hover:text-white">×</button>
+                </div>
+                
+                {/* Messages Area */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar bg-slate-50">
+                    {messages.map(m => (
+                        <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                            {/* 隐藏 [系统事件] 开头的消息，只让 AI 看，不让用户觉得烦 */}
+                            {m.role === 'user' ? (
+                                !m.content.startsWith('[系统事件]') && (
+                                    <div className="bg-blue-500 text-white px-4 py-2 rounded-2xl rounded-tr-sm text-sm max-w-[80%] shadow-md">{m.content}</div>
+                                )
+                            ) : (
+                                <div className="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-2xl rounded-tl-sm text-sm max-w-[80%] shadow-sm">
+                                    {m.content}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+
+                {/* Input Area */}
+                <form onSubmit={handleSubmit} className="p-3 bg-white border-t border-slate-100 flex gap-2">
+                    <input 
+                        className="flex-1 bg-slate-100 border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                        value={input} 
+                        onChange={handleInputChange} 
+                        placeholder="说点什么..." 
+                    />
+                    <button type="submit" className="w-9 h-9 bg-slate-800 text-white rounded-xl flex items-center justify-center hover:bg-black transition-colors">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
+                    </button>
+                </form>
+            </div>
+        )}
+      </div>
 
       <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 md:gap-8 w-full">
         {/* Left: Calendar */}
@@ -597,7 +680,11 @@ export default function Page() {
                                         {(provided, snapshot) => (
                                             <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center justify-between p-3 bg-white rounded-2xl border ${snapshot.isDragging ? "shadow-2xl border-blue-400 rotate-1" : "border-slate-100 hover:border-blue-200 hover:shadow-md"} transition-all duration-200`}>
                                                 <div {...provided.dragHandleProps} className="mr-2 text-slate-300 cursor-grab hover:text-slate-500"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
-                                                <div className="flex items-center gap-4 flex-1"><div className="w-6 h-6 rounded-full border-2 border-blue-400 hover:bg-blue-50 cursor-pointer flex-shrink-0" onClick={() => toggleTodo(t)} />{editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-base font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}</div>
+                                                <div className="flex items-center gap-4 flex-1">
+                                                    {/* 关键修改：点击圆圈时，改为调用 handleToggleTodoWithAI 以触发 AI 互动 */}
+                                                    <div className="w-6 h-6 rounded-full border-2 border-blue-400 hover:bg-blue-50 cursor-pointer flex-shrink-0" onClick={() => handleToggleTodoWithAI(t)} />
+                                                    {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-base font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}
+                                                </div>
                                                 <button onClick={() => deleteTodo(t)} className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-300 hover:bg-red-50 hover:text-red-50 transition-all opacity-0 group-hover:opacity-100"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                             </div>
                                         )}
@@ -614,20 +701,14 @@ export default function Page() {
         </div>
         {/* Right Sidebar */}
         <aside className="space-y-6 flex flex-col">
-            <div className="bg-[#1E293B] rounded-[2rem] p-8 shadow-xl text-white relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl -mr-10 -mt-10"></div>
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-purple-500/20 rounded-full blur-2xl -ml-10 -mb-10"></div>
-                <div className="relative z-10">
-                    <div className="flex items-center gap-2 mb-4 text-blue-300 text-xs font-bold tracking-widest uppercase"><span>💡 Daily Inspiration</span></div>
-                    <blockquote className="font-serif text-lg leading-relaxed text-slate-100">“{dailyQuote}”</blockquote>
-                    <div className="mt-4 flex justify-end"><span className="text-4xl opacity-80 group-hover:scale-110 transition-transform">🧑‍🚀</span></div>
-                </div>
-            </div>
+            {/* ⚠️ 旧的 Daily Inspiration 已被移除，取而代之的是右上角的悬浮 AI */}
+            
             {/* Countdowns */}
             <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
-                    <div className="flex gap-2"><input className="w-24 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none" placeholder="Title" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} /><input type="date" className="w-6 bg-slate-50 rounded-lg text-xs outline-none" value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} /><button onClick={addCountdown} className="w-6 h-6 bg-blue-500 text-white rounded-lg flex items-center justify-center text-xs font-bold hover:bg-blue-600">+</button></div>
+                    {/* 关键修改：添加倒数日时，调用 handleAddCountdownWithAI */}
+                    <div className="flex gap-2"><input className="w-24 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none" placeholder="Title" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} /><input type="date" className="w-6 bg-slate-50 rounded-lg text-xs outline-none" value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} /><button onClick={handleAddCountdownWithAI} className="w-6 h-6 bg-blue-500 text-white rounded-lg flex items-center justify-center text-xs font-bold hover:bg-blue-600">+</button></div>
                 </div>
                 {isBrowser && (
                     <Droppable droppableId="countdowns" type="COUNTDOWN">
@@ -727,12 +808,7 @@ export default function Page() {
                                             </Droppable>
                                             <div className="p-3 pt-0 flex gap-2">
                                                 <input className="flex-1 bg-white/50 border border-white/50 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all placeholder-slate-400" placeholder="+ Add task" value={newItemText[col.id] || ""} onChange={e => setNewItemText({...newItemText, [col.id]: e.target.value})} onKeyDown={e => e.key === "Enter" && addBoardItem(col.id)} />
-                                                <button 
-                                                    onClick={() => triggerImageUpload(col.id)} 
-                                                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:bg-blue-50 hover:text-blue-500 transition-all ${isRecognizing[col.id] ? "animate-pulse bg-blue-50" : "bg-white/50"}`} 
-                                                    title="从图片识别任务"
-                                                    disabled={isRecognizing[col.id]}
-                                                >
+                                                <button onClick={() => triggerImageUpload(col.id)} className={`w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:bg-blue-50 hover:text-blue-500 transition-all ${isRecognizing[col.id] ? "animate-pulse bg-blue-50" : "bg-white/50"}`} title="从图片识别任务" disabled={isRecognizing[col.id]}>
                                                     {isRecognizing[col.id] ? (
                                                         <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                                                     ) : (
