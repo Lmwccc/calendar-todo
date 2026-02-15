@@ -27,7 +27,7 @@ type Todo = {
   text: string;
   completed: boolean;
   inserted_at: string;
-  position: number; // 新增排序字段
+  position: number;
 };
 
 type Countdown = {
@@ -87,7 +87,7 @@ export default function Page() {
   const [memos, setMemos] = useState<Memo[]>([]);
   const [newMemoContent, setNewMemoContent] = useState("");
 
-  // 解决 Next.js Hydration 问题（拖拽库需要）
+  // 解决 Next.js Hydration 问题
   const [isBrowser, setIsBrowser] = useState(false);
   useEffect(() => setIsBrowser(true), []);
 
@@ -145,13 +145,13 @@ export default function Page() {
     const end = format(endObj, "yyyy-MM-dd");
 
     const run = async () => {
-      // 获取 Todos，按 position 排序
+      // 获取 Todos，按 position 排序 (这是默认顺序)
       const { data: todoData } = await supabase
         .from("todos")
         .select("*")
         .gte("day", start)
         .lte("day", end)
-        .order('position', { ascending: true }); // 按位置排序
+        .order('position', { ascending: true });
         
       if (todoData) setTodos(todoData as Todo[]);
 
@@ -184,6 +184,7 @@ export default function Page() {
       return monthCursor ? format(monthCursor, "yyyy年 M月") : "...";
   }, [monthCursor]);
 
+  // ★★★ 关键修改：在这里进行排序，确保日历格子里显示的顺序也是“未完成在前，已完成在后” ★★★
   const todosByDay = useMemo(() => {
     const map = new Map<string, Todo[]>();
     for (const t of todos) {
@@ -191,7 +192,19 @@ export default function Page() {
       arr.push(t);
       map.set(t.day, arr);
     }
-    // 这里不需要额外排序，因为 fetch 时已经按 position 排了，且后续我们会在组件里分层
+    
+    // 遍历每一天，强制排序：未完成优先，position 其次
+    for (const [day, list] of Array.from(map.entries())) {
+        list.sort((a, b) => {
+            // 1. 先比较完成状态：未完成(false)排在前面，已完成(true)排在后面
+            if (a.completed !== b.completed) {
+                return a.completed ? 1 : -1;
+            }
+            // 2. 如果状态相同，按 position 排序
+            return a.position - b.position;
+        });
+        map.set(day, list);
+    }
     return map;
   }, [todos]);
 
@@ -200,8 +213,8 @@ export default function Page() {
      return todosByDay.get(selectedDay) || [];
   }, [todosByDay, selectedDay]);
 
-  const activeTodos = useMemo(() => currentDayTodos.filter(t => !t.completed).sort((a,b) => a.position - b.position), [currentDayTodos]);
-  const completedTodos = useMemo(() => currentDayTodos.filter(t => t.completed).sort((a,b) => a.position - b.position), [currentDayTodos]);
+  const activeTodos = useMemo(() => currentDayTodos.filter(t => !t.completed), [currentDayTodos]);
+  const completedTodos = useMemo(() => currentDayTodos.filter(t => t.completed), [currentDayTodos]);
 
   // --- Actions ---
   async function handleAuth() {
@@ -223,7 +236,6 @@ export default function Page() {
 
   async function addTodo() {
     if (!newTodoText.trim()) return;
-    // 新任务默认放在最后，position 设为当前时间戳或最大值+1000，简单起见用时间戳
     const newPos = new Date().getTime(); 
     const { data, error } = await supabase.from("todos").insert({ 
         day: selectedDay, 
@@ -272,23 +284,17 @@ export default function Page() {
   const onDragEnd = async (result: DropResult) => {
     if (!result.destination) return;
     
-    // 只能在 Active 列表里拖拽
     const items = Array.from(activeTodos);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
 
-    // 1. 乐观更新前端状态 (Optimistic UI)
-    // 为了不破坏原有的 todos 数组结构，我们需要重新组合
-    const newOrderActive = items.map((item, index) => ({...item, position: index * 1000 + 1000})); // 重新分配 position
-    const otherTodos = todos.filter(t => t.day !== selectedDay || t.completed); // 其他天 或 已完成的
+    // 1. 乐观更新
+    const newOrderActive = items.map((item, index) => ({...item, position: index * 1000 + 1000}));
+    const otherTodos = todos.filter(t => t.day !== selectedDay || t.completed);
     setTodos([...otherTodos, ...newOrderActive]);
 
-    // 2. 更新数据库
-    // 简单的策略：更新列表中所有受影响的 item 的 position
-    // 为了性能，通常只更新改动项。但为了简单保证顺序，我们这里批量更新当前 Active 列表的 position
+    // 2. 数据库更新
     const updates = newOrderActive.map(t => ({ id: t.id, position: t.position }));
-    
-    // 逐个更新 (Supabase JS 客户端没有完美的 upsert 支持批量部分更新，循环最简单安全)
     for (const update of updates) {
         await supabase.from("todos").update({ position: update.position }).eq("id", update.id);
     }
