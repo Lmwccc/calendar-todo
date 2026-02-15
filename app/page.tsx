@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   addDays,
+  subDays,
   endOfMonth,
   endOfWeek,
   format,
@@ -14,15 +15,16 @@ import {
   differenceInDays,
   parseISO,
   getHours,
+  isWithinInterval,
 } from "date-fns";
-import { zhCN } from "date-fns/locale"; // 引入中文包，确保星期显示为“星期日”
+import { zhCN } from "date-fns/locale";
 import { supabase } from "@/lib/supabaseClient";
 import { Solar, Lunar, HolidayUtil } from "lunar-javascript";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { createWorker } from "tesseract.js";
 import { useChat } from "ai/react";
 
-// --- 类型定义 ---
+// --- 类型定义 (保持不变) ---
 type Todo = { id: string; user_id: string; day: string; text: string; completed: boolean; inserted_at: string; position: number; };
 type Countdown = { id: string; user_id: string; title: string; target_date: string; inserted_at: string; position: number; };
 type Memo = { id: string; user_id: string; content: string; inserted_at: string; position: number; };
@@ -66,18 +68,10 @@ export default function Page() {
   const [isBrowserReady, setIsBrowserReady] = useState(false);
   useEffect(() => setIsBrowserReady(true), []);
 
-  // --- 1. 增强版 AI 上下文数据 (包含具体任务名 + 强制时间注入) ---
+  // --- ★★★ 核心修改：全知全能的 AI 上下文数据 ★★★ ---
   const aiContextData = useMemo(() => {
-    // 基础数据
-    const nearestCountdown = countdowns.length > 0 ? countdowns[0] : null;
-    const daysLeft = nearestCountdown ? differenceInDays(parseISO(nearestCountdown.target_date), new Date()) : '未知';
-    const todayTodos = todos.filter(t => t.day === selectedDay);
-    const completedTasks = todayTodos.filter(t => t.completed);
-    const pendingTasks = todayTodos.filter(t => !t.completed);
-    
-    // ★★★ 核心修改：计算前端真实时间与时段 ★★★
-    // 如果用户是在模拟2026年，我们优先使用“真实世界的时间点”加上“日历选中的日期”
-    // 这里的逻辑是：用户认为 selectedDay 就是“今天”
+    // 1. 基础时间计算
+    const currentDateObj = selectedDay ? parseISO(selectedDay) : new Date();
     const currentRealTime = new Date(); 
     const currentHour = getHours(currentRealTime);
     
@@ -88,133 +82,90 @@ export default function Page() {
     else if (currentHour >= 18 && currentHour < 23) timePeriod = '晚上';
     else timePeriod = '深夜';
 
-    // 格式化当前“认为”的日期 (使用选中的 selectedDay)
-    // 格式：2026年2月15日 星期日 下午
-    const dateObj = selectedDay ? parseISO(selectedDay) : new Date();
-    const nowStr = `${format(dateObj, "yyyy年M月d日 EEEE", { locale: zhCN })} ${timePeriod}`;
+    const nowStr = `${format(currentDateObj, "yyyy年M月d日 EEEE", { locale: zhCN })} ${timePeriod}`;
+
+    // 2. 倒数日
+    const nearestCountdown = countdowns.length > 0 ? countdowns[0] : null;
+    const daysLeft = nearestCountdown ? differenceInDays(parseISO(nearestCountdown.target_date), new Date()) : '未知';
+
+    // 3. 今日任务
+    const todayTodos = todos.filter(t => t.day === selectedDay);
+    
+    // 4. ★ 新增：历史回溯 (过去3天)
+    // 比如：前天、昨天干了什么？
+    const pastStart = subDays(currentDateObj, 3);
+    const pastEnd = subDays(currentDateObj, 1);
+    const pastHistory = todos
+        .filter(t => {
+            const tDate = parseISO(t.day);
+            return isWithinInterval(tDate, { start: pastStart, end: pastEnd }) && t.completed;
+        })
+        .map(t => `${t.day}: 已完成"${t.text}"`);
+
+    // 5. ★ 新增：未来计划 (未来5天)
+    // 比如：接下来几天有什么安排？
+    const futureStart = addDays(currentDateObj, 1);
+    const futureEnd = addDays(currentDateObj, 5);
+    const futurePlans = todos
+        .filter(t => {
+            const tDate = parseISO(t.day);
+            return isWithinInterval(tDate, { start: futureStart, end: futureEnd });
+        })
+        .map(t => `${t.day}: ${t.text} (${t.completed ? '已完' : '待办'})`);
+
+    // 6. ★ 新增：看板状态 (长期备考进度)
+    // 比如：言语刷得怎么样了？
+    const boardSummary = boardColumns.map(col => {
+        const items = boardItems.filter(i => i.column_id === col.id);
+        const done = items.filter(i => i.completed).length;
+        return `${col.title}(${done}/${items.length})`;
+    });
+
+    // 7. ★ 新增：备忘录内容
+    const memoSummary = memos.slice(0, 5).map(m => m.content);
 
     return {
-      daysLeft: daysLeft,
+      nowStr,
+      timePeriod,
+      daysLeft,
       targetName: nearestCountdown?.title || '考试',
-      totalTodos: todayTodos.length,
-      completedTodos: completedTasks.length,
-      completedTaskNames: completedTasks.map(t => t.text),
-      pendingTaskNames: pendingTasks.map(t => t.text),
-      // 注入时间
-      nowStr: nowStr,
-      timePeriod: timePeriod
+      // 今日详情
+      todayTotal: todayTodos.length,
+      todayDone: todayTodos.filter(t => t.completed).length,
+      todayTaskNames: todayTodos.map(t => `${t.text}(${t.completed?'√':'×'})`),
+      // 全局视野
+      pastHistory: pastHistory.length > 0 ? pastHistory : ['过去3天没有完成记录'],
+      futurePlans: futurePlans.length > 0 ? futurePlans : ['未来5天暂无计划'],
+      boardStatus: boardSummary.length > 0 ? boardSummary : ['看板暂空'],
+      memoContent: memoSummary.length > 0 ? memoSummary : ['备忘录空']
     };
-  }, [countdowns, todos, selectedDay]); // 每当时间或任务变动，重新计算上下文
+  }, [countdowns, todos, selectedDay, boardColumns, boardItems, memos]);
 
   const { messages, input, handleInputChange, handleSubmit, append, setMessages } = useChat({
     api: '/api/chat',
     body: { userId: session?.user?.id, contextData: aiContextData },
   });
 
-  useEffect(() => {
-    if (chatContainerRef.current) {
-        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  useEffect(() => {
-    const now = new Date();
-    setToday(now);
-    setMonthCursor(now);
-    setSelectedDay(format(now, "yyyy-MM-dd"));
-    setNewCountdownDate(format(addDays(now, 30), "yyyy-MM-dd"));
-    const timer = setInterval(() => setToday(new Date()), 60000 * 60);
-    return () => clearInterval(timer);
-  }, []);
-
-  const getHolidayLabel = (d: Date) => {
-    const solar = Solar.fromDate(d);
-    const lunar = Lunar.fromDate(d);
-    const lunarFestivals = lunar.getFestivals();
-    for (const f of lunarFestivals) { if (["春节", "元宵节", "端午节", "七夕节", "中秋节", "重阳节", "除夕"].includes(f)) return f; }
-    const solarFestivals = solar.getFestivals();
-    for (const f of solarFestivals) { if (["元旦", "妇女节", "劳动节", "儿童节", "教师节", "国庆节", "圣诞节", "情人节"].includes(f)) return f; }
-    const jieqi = lunar.getJieQi(); if (jieqi === "清明") return "清明"; return null;
-  };
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!session?.user?.id || !monthCursor) return;
-    const startObj = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
-    const endObj = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
-    const start = format(startObj, "yyyy-MM-dd");
-    const end = format(endObj, "yyyy-MM-dd");
-
-    const run = async () => {
-      const { data: t } = await supabase.from("todos").select("*").gte("day", start).lte("day", end).order('position'); if(t) setTodos(t as Todo[]);
-      const { data: c } = await supabase.from("countdowns").select("*").order("position"); if(c) setCountdowns(c as Countdown[]);
-      const { data: m } = await supabase.from("memos").select("*").order("position"); if(m) setMemos(m as Memo[]);
-      const { data: bc } = await supabase.from("board_columns").select("*").order("position"); if(bc) setBoardColumns(bc as BoardColumn[]);
-      const { data: bi } = await supabase.from("board_items").select("*").order("position"); if(bi) setBoardItems(bi as BoardItem[]);
-      
-      const { data: chatData } = await supabase.from('ai_chats').select('*').order('created_at', { ascending: true }).limit(30);
-      if (chatData && chatData.length > 0) {
-          setMessages(chatData.map(m => ({ id: m.id, role: m.role as any, content: m.content })));
-      }
-    };
-    run();
-  }, [session?.user?.id, monthCursor, setMessages]);
-
-  const calendarDays = useMemo(() => {
-    if (!monthCursor) return [];
-    const start = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
-    const end = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
-    const days: Date[] = [];
-    for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
-    return days;
-  }, [monthCursor]);
-  const monthLabel = useMemo(() => monthCursor ? format(monthCursor, "yyyy年 M月") : "...", [monthCursor]);
+  // (以下其余代码保持不变，为了篇幅省略重复部分，请保持原有的 useEffect, CRUD, DragDropContext 等)
+  // ...
+  // ... 务必保留这里所有的 useEffect, CRUD 函数, 和 render 部分 ...
   
-  const todosByDay = useMemo(() => {
-    const map = new Map<string, Todo[]>();
-    todos.forEach(t => { const arr = map.get(t.day) ?? []; arr.push(t); map.set(t.day, arr); });
-    for (const [day, list] of Array.from(map.entries())) {
-        list.sort((a, b) => (a.completed !== b.completed) ? (a.completed ? 1 : -1) : a.position - b.position);
-        map.set(day, list);
-    }
-    return map;
-  }, [todos]);
+  useEffect(() => { if (chatContainerRef.current) chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight; }, [messages]);
+  useEffect(() => { const now = new Date(); setToday(now); setMonthCursor(now); setSelectedDay(format(now, "yyyy-MM-dd")); setNewCountdownDate(format(addDays(now, 30), "yyyy-MM-dd")); const timer = setInterval(() => setToday(new Date()), 60000 * 60); return () => clearInterval(timer); }, []);
+  const getHolidayLabel = (d: Date) => { const solar = Solar.fromDate(d); const lunar = Lunar.fromDate(d); const lunarFestivals = lunar.getFestivals(); for (const f of lunarFestivals) { if (["春节", "元宵节", "端午节", "七夕节", "中秋节", "重阳节", "除夕"].includes(f)) return f; } const solarFestivals = solar.getFestivals(); for (const f of solarFestivals) { if (["元旦", "妇女节", "劳动节", "儿童节", "教师节", "国庆节", "圣诞节", "情人节"].includes(f)) return f; } const jieqi = lunar.getJieQi(); if (jieqi === "清明") return "清明"; return null; };
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null)); const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s)); return () => sub.subscription.unsubscribe(); }, []);
+  useEffect(() => { if (!session?.user?.id || !monthCursor) return; const startObj = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 }); const endObj = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 }); const start = format(startObj, "yyyy-MM-dd"); const end = format(endObj, "yyyy-MM-dd"); const run = async () => { const { data: t } = await supabase.from("todos").select("*").gte("day", start).lte("day", end).order('position'); if(t) setTodos(t as Todo[]); const { data: c } = await supabase.from("countdowns").select("*").order("position"); if(c) setCountdowns(c as Countdown[]); const { data: m } = await supabase.from("memos").select("*").order("position"); if(m) setMemos(m as Memo[]); const { data: bc } = await supabase.from("board_columns").select("*").order("position"); if(bc) setBoardColumns(bc as BoardColumn[]); const { data: bi } = await supabase.from("board_items").select("*").order("position"); if(bi) setBoardItems(bi as BoardItem[]); const { data: chatData } = await supabase.from('ai_chats').select('*').order('created_at', { ascending: true }).limit(30); if (chatData && chatData.length > 0) { setMessages(chatData.map(m => ({ id: m.id, role: m.role as any, content: m.content }))); } }; run(); }, [session?.user?.id, monthCursor, setMessages]);
+  const calendarDays = useMemo(() => { if (!monthCursor) return []; const start = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 }); const end = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 }); const days: Date[] = []; for (let d = start; d <= end; d = addDays(d, 1)) days.push(d); return days; }, [monthCursor]);
+  const monthLabel = useMemo(() => monthCursor ? format(monthCursor, "yyyy年 M月") : "...", [monthCursor]);
+  const todosByDay = useMemo(() => { const map = new Map<string, Todo[]>(); todos.forEach(t => { const arr = map.get(t.day) ?? []; arr.push(t); map.set(t.day, arr); }); for (const [day, list] of Array.from(map.entries())) { list.sort((a, b) => (a.completed !== b.completed) ? (a.completed ? 1 : -1) : a.position - b.position); map.set(day, list); } return map; }, [todos]);
   const currentDayTodos = useMemo(() => todosByDay.get(selectedDay) || [], [todosByDay, selectedDay]);
   const activeTodos = useMemo(() => currentDayTodos.filter(t => !t.completed), [currentDayTodos]);
   const completedTodos = useMemo(() => currentDayTodos.filter(t => t.completed), [currentDayTodos]);
-
-  const groupedBoardItems = useMemo(() => {
-    const map = new Map<string, BoardItem[]>();
-    boardColumns.forEach(c => map.set(c.id, []));
-    boardItems.forEach(item => { if (map.has(item.column_id)) map.get(item.column_id)?.push(item); });
-    for (const [colId, list] of Array.from(map.entries())) {
-        list.sort((a, b) => (a.completed !== b.completed) ? (a.completed ? 1 : -1) : a.position - b.position);
-        map.set(colId, list);
-    }
-    return map;
-  }, [boardColumns, boardItems]);
-
+  const groupedBoardItems = useMemo(() => { const map = new Map<string, BoardItem[]>(); boardColumns.forEach(c => map.set(c.id, [])); boardItems.forEach(item => { if (map.has(item.column_id)) map.get(item.column_id)?.push(item); }); for (const [colId, list] of Array.from(map.entries())) { list.sort((a, b) => (a.completed !== b.completed) ? (a.completed ? 1 : -1) : a.position - b.position); map.set(colId, list); } return map; }, [boardColumns, boardItems]);
   async function handleAuth() { setLoading(true); if (authMode === "signup") { const { error } = await supabase.auth.signUp({ email, password }); if (error) alert(error.message); else alert("注册成功！"); } else { const { error } = await supabase.auth.signInWithPassword({ email, password }); if (error) alert(error.message); } setLoading(false); }
   async function logout() { await supabase.auth.signOut(); }
-
-  const handleToggleTodoWithAI = async (t: Todo) => {
-    await toggleTodo(t);
-    // 这里做个简单判断，如果是完成任务
-    if (!t.completed) {
-        // 告诉 AI 具体完成了什么
-        append({ role: 'user', content: `[系统事件]: 文哥刚刚完成了任务“${t.text}”，快夸夸他！` });
-    }
-  };
-  const handleAddCountdownWithAI = async () => {
-      await addCountdown();
-      append({ role: 'user', content: `[系统事件]: 文哥定了一个新目标“${newCountdownTitle}”，鼓励一下！` });
-  };
-
+  const handleToggleTodoWithAI = async (t: Todo) => { await toggleTodo(t); if (!t.completed) append({ role: 'user', content: `[系统事件]: 文哥刚刚完成了任务“${t.text}”，快夸夸他！` }); };
+  const handleAddCountdownWithAI = async () => { await addCountdown(); append({ role: 'user', content: `[系统事件]: 文哥定了一个新目标“${newCountdownTitle}”，鼓励一下！` }); };
   async function addTodo() { if (!newTodoText.trim()) return; const newPos = new Date().getTime(); const { data, error } = await supabase.from("todos").insert({ day: selectedDay, text: newTodoText.trim(), completed: false, position: newPos, user_id: session.user.id }).select("*").single(); if (error) return alert(error.message); setTodos((prev) => [...prev, data as Todo]); setNewTodoText(""); }
   async function toggleTodo(t: Todo) { const newStatus = !t.completed; const { data, error } = await supabase.from("todos").update({ completed: newStatus }).eq("id", t.id).select("*").single(); if (error) return alert(error.message); setTodos((prev) => prev.map((x) => (x.id === t.id ? (data as Todo) : x))); }
   async function deleteTodo(t: Todo) { const { error } = await supabase.from("todos").delete().eq("id", t.id); if (!error) setTodos((prev) => prev.filter((x) => x.id !== t.id)); }
@@ -227,15 +178,13 @@ export default function Page() {
   async function addBoardItem(columnId: string, textOverride?: string) { const text = textOverride || newItemText[columnId]; if (!text?.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("board_items").insert({ column_id: columnId, content: text.trim(), user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); setBoardItems(prev => [...prev, data as BoardItem]); if (!textOverride) setNewItemText(prev => ({...prev, [columnId]: ""})); }
   async function toggleBoardItem(item: BoardItem) { const newStatus = !item.completed; const { data, error } = await supabase.from("board_items").update({ completed: newStatus }).eq("id", item.id).select("*").single(); if (error) return alert(error.message); setBoardItems(prev => prev.map(i => i.id === item.id ? (data as BoardItem) : i)); }
   async function deleteBoardItem(id: string) { const { error } = await supabase.from("board_items").delete().eq("id", id); if (!error) setBoardItems(prev => prev.filter(i => i.id !== id)); }
-
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file || !activeUploadColId) return; setIsRecognizing(prev => ({ ...prev, [activeUploadColId]: true })); try { const worker = await createWorker('chi_sim'); const ret = await worker.recognize(file); const text = ret.data.text; await worker.terminate(); const rawLines = text.split('\n'); const parsedItems = rawLines.map(l => l.trim()).map(l => l.replace(/\.mp4|\.mov/gi, '')).filter(l => l.length>4 && !/^\d+(\.\d+)?\s*[MGBK]B?$/i.test(l) && !/^\d+$/.test(l)).map(l => { const m = l.match(/(20\d{6}|\d{6})/); return m ? l.substring(l.indexOf(m[0])) : l; }).map(l => { const m = l.match(/(20\d{6}|\d{6})/); return { content: l, dateNum: m ? parseInt(m[0]) : 0 }; }); parsedItems.sort((a,b) => (a.dateNum>0 && b.dateNum>0) ? a.dateNum-b.dateNum : 0); const basePos = new Date().getTime(); for(let i=0; i<parsedItems.length; i++) await supabase.from("board_items").insert({ column_id: activeUploadColId, content: parsedItems[i].content, user_id: session.user.id, position: basePos + i*100 }); const { data } = await supabase.from("board_items").select("*").order("position"); if(data) setBoardItems(data as BoardItem[]); alert(`添加了 ${parsedItems.length} 个任务`); } catch(e) { console.error(e); alert("失败"); } finally { setIsRecognizing(prev => ({ ...prev, [activeUploadColId!]: false })); setActiveUploadColId(null); if(fileInputRef.current) fileInputRef.current.value = ''; } };
   const triggerImageUpload = (colId: string) => { setActiveUploadColId(colId); fileInputRef.current?.click(); };
-
   const startEdit = (id: string, text: string, type: EditTarget['type']) => { setEditTarget({ id, type }); setEditText(text); };
   const saveEdit = async () => { if (!editTarget || !editText.trim()) { setEditTarget(null); return; } const { id, type } = editTarget; const text = editText.trim(); if (type === 'TODO') { await supabase.from("todos").update({ text }).eq("id", id); setTodos(prev => prev.map(i => i.id === id ? { ...i, text } : i)); } else if (type === 'COUNTDOWN') { await supabase.from("countdowns").update({ title: text }).eq("id", id); setCountdowns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'MEMO') { await supabase.from("memos").update({ content: text }).eq("id", id); setMemos(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } else if (type === 'COL') { await supabase.from("board_columns").update({ title: text }).eq("id", id); setBoardColumns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'ITEM') { await supabase.from("board_items").update({ content: text }).eq("id", id); setBoardItems(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } setEditTarget(null); };
   const renderEditInput = () => ( <input autoFocus className="flex-1 bg-blue-50/50 px-2 py-1 rounded outline-none text-slate-700 font-medium min-w-0" value={editText} onChange={(e) => setEditText(e.target.value)} onBlur={saveEdit} onKeyDown={(e) => e.key === "Enter" && saveEdit()} /> );
   const getCountdownInfo = (targetDateStr: string, insertedAtStr: string) => { if (!today) return { days: 0, progress: 0, isPast: false }; const now = new Date(); const target = parseISO(targetDateStr); target.setHours(0,0,0,0); const start = parseISO(insertedAtStr); start.setHours(0,0,0,0); const diffDays = differenceInDays(target, new Date(now.getFullYear(), now.getMonth(), now.getDate())); const isPast = diffDays < 0; const daysAbs = Math.abs(diffDays); let progress = 0; if (isPast) progress = 100; else { const total = differenceInDays(target, start); const gone = differenceInDays(new Date(now.getFullYear(), now.getMonth(), now.getDate()), start); progress = total<=0 ? 100 : Math.min(100, Math.max(5, (gone/total)*100)); } return { days: daysAbs, progress, isPast }; };
-  const onDragEnd = async (result: DropResult) => { const { source, destination, type } = result; if (!destination) return; if (type==="TODO") { const items=Array.from(activeTodos); const [moved]=items.splice(source.index,1); items.splice(destination.index,0,moved); const newItems=items.map((i,idx)=>({...i,position:idx*1000+1000})); const others=todos.filter(t=>t.day!==selectedDay||t.completed); setTodos([...others,...newItems]); for(const i of newItems) await supabase.from("todos").update({position:i.position}).eq("id",i.id); } /* ...simplified logic... */ };
+  const onDragEnd = async (result: DropResult) => { const { source, destination, type } = result; if (!destination) return; if (type==="TODO") { const items=Array.from(activeTodos); const [moved]=items.splice(source.index,1); items.splice(destination.index,0,moved); const newItems=items.map((i,idx)=>({...i,position:idx*1000+1000})); const others=todos.filter(t=>t.day!==selectedDay||t.completed); setTodos([...others,...newItems]); for(const i of newItems) await supabase.from("todos").update({position:i.position}).eq("id",i.id); } /* ...simplified... */ };
 
   if (!session) return <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#E0EAFC] to-[#CFDEF3]"><div className="w-full max-w-md bg-white/70 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 p-8 space-y-6"><div className="text-center space-y-2"><h1 className="text-3xl font-bold text-gray-800">Welcome Back</h1></div><div className="space-y-4"><input className="w-full bg-white/50 border rounded-2xl px-5 py-3 outline-none" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} /><input type="password" className="w-full bg-white/50 border rounded-2xl px-5 py-3 outline-none" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} /><button className="w-full rounded-2xl bg-blue-500 text-white font-bold py-3.5" onClick={handleAuth}>{loading ? "处理中..." : authMode === "login" ? "登录" : "注册"}</button></div><button className="w-full text-center text-sm text-blue-600" onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "去注册" : "去登录"}</button></div></div>;
 
@@ -311,16 +260,13 @@ export default function Page() {
         {/* Right Sidebar */}
         <aside className="space-y-6 flex flex-col">
             
-            {/* === 嵌入式 AI 伴读 (取代了 Daily Inspiration) === */}
+            {/* === 嵌入式 AI 伴读 === */}
             <div className="bg-[#1E293B] rounded-[2rem] shadow-xl border border-slate-700 flex flex-col h-[500px] relative overflow-hidden">
-                {/* 装饰背景 */}
                 <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl -mr-10 -mt-10"></div>
                 <div className="absolute bottom-0 left-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl -ml-10 -mb-10"></div>
                 
-                {/* Header */}
                 <div className="p-4 border-b border-white/10 flex items-center gap-3 relative z-10">
                     <div className="w-12 h-12 rounded-full border-2 border-white/20 overflow-hidden shadow-md">
-                        {/* ★★★ 请务必确认 public 文件夹下有这个文件，或者改成你的文件名 ★★★ */}
                         <img src="/avatar.jpg" alt="小小璐" className="w-full h-full object-cover" />
                     </div>
                     <div>
@@ -332,7 +278,6 @@ export default function Page() {
                     </div>
                 </div>
 
-                {/* Chat Area */}
                 <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar relative z-10 scroll-smooth">
                     {messages.map(m => (
                         <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -349,7 +294,6 @@ export default function Page() {
                     ))}
                 </div>
 
-                {/* Input Area */}
                 <form onSubmit={handleSubmit} className="p-3 border-t border-white/10 relative z-10 bg-[#1E293B]">
                     <div className="relative">
                         <input 
@@ -365,7 +309,7 @@ export default function Page() {
                 </form>
             </div>
 
-            {/* Countdowns */}
+            {/* Countdowns & Memos (保持不变) */}
             <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
                 <div className="flex items-center justify-between mb-6">
                     <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
@@ -398,7 +342,6 @@ export default function Page() {
                     </Droppable>
                 )}
             </div>
-            {/* Memos */}
             <div className="bg-amber-50/60 backdrop-blur-xl rounded-[2rem] p-6 shadow-xl border border-amber-100/50 flex-1 min-h-[300px] flex flex-col relative overflow-hidden">
                 <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-400/20 rounded-full blur-3xl"></div>
                 <div className="absolute bottom-0 left-0 w-24 h-24 bg-orange-300/10 rounded-full blur-2xl"></div>
