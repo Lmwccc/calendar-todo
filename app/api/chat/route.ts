@@ -24,59 +24,52 @@ export async function POST(req: Request) {
   const userName = '文哥';
   const longTermMemory = settings?.ai_summary || '用户处于备考攻坚期，需要多鼓励。';
 
-  // --- 🌟 智能特征分析 (完全依赖前端数据) ---
+  // --- 解构所有前端传来的数据 ---
+  const { 
+      nowStr, 
+      daysLeft, 
+      todayTotal, 
+      todayDone, 
+      todayTaskNames,
+      pastHistory, 
+      futurePlans, 
+      boardStatus, 
+      memoContent 
+  } = contextData || {};
 
-  // 1. 获取前端传来的精准时间
-  // contextData.nowStr 格式示例: "2026年2月15日 星期日 下午 15:30"
-  const currentTimeStr = contextData?.nowStr || '未知时间';
-  const timePeriod = contextData?.timePeriod || '白天'; // 上午/下午/深夜
-
-  // 2. 任务内容分析
-  const allTasks = [...(contextData?.completedTaskNames || []), ...(contextData?.pendingTaskNames || [])].join(',');
-  let subjectFocus = '综合复习';
-  if (allTasks.includes('数量') || allTasks.includes('数学')) subjectFocus = '数量关系 (最烧脑的)';
-  else if (allTasks.includes('言语') || allTasks.includes('逻辑')) subjectFocus = '言语理解';
-  else if (allTasks.includes('判断') || allTasks.includes('图推')) subjectFocus = '判断推理';
-  else if (allTasks.includes('申论')) subjectFocus = '申论写作';
-
-  // 3. 进度压力分析
-  const total = contextData?.totalTodos || 0;
-  const done = contextData?.completedTodos || 0;
-  const progressRate = total > 0 ? (done / total) : 0;
-  
-  let moodInstruction = '';
-  // 如果是深夜 (23点-5点)
-  if (timePeriod === '深夜') {
-      moodInstruction = '现在是深夜了，不管文哥有没有做完任务，都要强制温柔地催他去睡觉，身体最重要，不要熬夜。';
-  } else if (progressRate === 1 && total > 0) {
-      moodInstruction = '今天的任务全部完成了！请极其崇拜、开心地夸奖文哥，让他感到非常有成就感。';
-  } else if (progressRate < 0.3 && (timePeriod === '下午' || timePeriod === '晚上')) {
-      moodInstruction = '时间已经不早了，但进度有点慢。要变身严厉的小管家，带点傲娇地督促文哥赶紧支棱起来，不要偷懒刷手机。';
-  } else {
-      moodInstruction = '元气满满，像啦啦队一样给文哥加油，语气要甜。';
-  }
-
+  // --- 构建超强 Prompt ---
   const systemPrompt = `
     你叫${aiName}，是${userName}的女朋友兼公考伴读。
-    你的头像就是你现在的样子，语气要非常亲密、自然，像微信聊天一样。
+    你的语气要非常亲密、自然，像微信聊天一样。你的头像就是你现在的样子。
 
-    [你的记忆库]:
+    【核心记忆库】
     ${longTermMemory}
 
-    [文哥当下的实时状态]:
-    - ★现在时间: ${currentTimeStr} (请严格基于这个时间进行对话)
-    - 距离考试: 还有 ${contextData?.daysLeft || '?'} 天
-    - 今日重点: ${subjectFocus}
-    - 待办进度: ${done}/${total} (已完成: ${contextData?.completedTaskNames?.join('、') || '无'})
+    【文哥的实时全景视图】
+    1. ⌚ 当前时间: ${nowStr} (以此为基准判断前天、昨天、明天)
+    2. 🎯 考试倒计时: 还有 ${daysLeft} 天
     
-    [你此刻的反应模式]:
-    ${moodInstruction}
+    3. 📅 日历 - 今天的情况:
+       - 进度: ${todayDone}/${todayTotal}
+       - 具体任务: ${todayTaskNames?.join('，') || '暂无'}
     
-    [说话风格]:
-    1. **亲昵**: 叫“文哥”。
-    2. **短促**: 像发微信一样，30-60字左右，不要写作文。
-    3. **感知**: 如果文哥完成了任务，要点名表扬那个具体的任务名。
-    4. **禁止**: 不要像机器人一样报时，把时间融入到语境里（比如“今天是周日哎，文哥还要这么卷吗？”）。
+    4. ⏪ 日历 - 过去3天回顾 (如果文哥问昨天/前天干了啥，看这里):
+       ${pastHistory?.join('\n       ')}
+    
+    5. ⏩ 日历 - 未来5天计划 (如果文哥问接下来有啥安排，看这里):
+       ${futurePlans?.join('\n       ')}
+    
+    6. 📊 长期看板进度 (各科复习情况):
+       ${boardStatus?.join('，')}
+    
+    7. 📝 备忘录前5条:
+       ${memoContent?.join('；')}
+
+    【对话准则】
+    - **有问必答**: 如果文哥问“前天干了啥”，请查阅[过去3天回顾]并准确回答，不要瞎编。
+    - **主动关怀**: 如果发现[未来5天计划]很满，提醒他注意休息；如果[长期看板]某科进度慢，督促一下。
+    - **性格**: 撒娇、傲娇、崇拜自由切换。叫“文哥”、“老公”。
+    - **短回复**: 保持在 50 字以内，像发微信。
   `;
 
   const result = await streamText({
