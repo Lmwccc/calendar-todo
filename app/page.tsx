@@ -347,65 +347,82 @@ export default function Page() {
     fileInputRef.current?.click();
   };
 
+  // --- OCR / Image Upload Logic (Optimized) ---
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeUploadColId) return;
     
-    // 1. 设置 loading 状态
     setIsRecognizing(prev => ({ ...prev, [activeUploadColId]: true }));
 
     try {
-        // 2. 启动 OCR Worker (识别中文)
         const worker = await createWorker('chi_sim');
         const ret = await worker.recognize(file);
         const text = ret.data.text;
         await worker.terminate();
 
-        // 3. 解析文本
         const rawLines = text.split('\n');
-        // 过滤空行，并简单清洗
+        
         const parsedItems = rawLines
             .map(line => line.trim())
-            .filter(line => line.length > 2) // 太短的忽略
+            // 1. 初步清洗：去掉 .mp4 等后缀
+            .map(line => line.replace(/\.mp4/gi, '').replace(/\.mov/gi, ''))
+            // 2. 核心过滤逻辑：剔除垃圾行
+            .filter(line => {
+                // 太短的行直接丢弃
+                if (line.length < 4) return false;
+                
+                // 剔除纯文件大小 (例如: "259M", "323 M", "1.2GB")
+                // 正则含义：以数字开头，可能包含小数点，以 M/G/B/K 结尾，忽略大小写
+                if (/^\d+(\.\d+)?\s*[MGBK]B?$/i.test(line)) return false;
+                
+                // 剔除纯数字行
+                if (/^\d+$/.test(line)) return false;
+
+                return true;
+            })
+            // 3. 深度清洗：去掉日期前面的乱码 (如 "D 2025..." -> "2025...")
             .map(line => {
-                // 尝试提取日期用于排序
-                // 匹配 20240101, 250819 这种格式
+                // 尝试匹配 8位日期 (20250820) 或 6位日期 (250820)
+                const dateMatch = line.match(/(20\d{6}|\d{6})/);
+                if (dateMatch) {
+                    // 如果找到了日期，把日期出现位置之前的所有字符都删掉
+                    const idx = line.indexOf(dateMatch[0]);
+                    return line.substring(idx);
+                }
+                return line;
+            })
+            // 4. 提取日期用于排序
+            .map(line => {
                 const dateMatch = line.match(/(20\d{6}|\d{6})/);
                 const dateNum = dateMatch ? parseInt(dateMatch[0]) : 0;
                 return { content: line, dateNum };
             });
 
-        // 4. 排序逻辑：日期越小(越早) -> 排在越前面(列表顶部)
-        // 用户要求：视频课“时间在前的先看”，所以我们要按日期升序排列
-        // 如果没有日期，则保持 OCR 识别的顺序
+        // 5. 排序：按日期升序 (旧课在前，新课在后)
         parsedItems.sort((a, b) => {
             if (a.dateNum > 0 && b.dateNum > 0) {
                 return a.dateNum - b.dateNum;
             }
-            return 0; // 保持原序
+            return 0; 
         });
 
-        // 5. 批量插入数据库
-        // 注意：为了保证顺序，我们需要按顺序 await 插入，或者给 position 设置间隔
+        // 6. 批量插入
         const basePos = new Date().getTime();
         for (let i = 0; i < parsedItems.length; i++) {
             const item = parsedItems[i];
-            // 清洗内容：去掉 .mp4 后缀，去掉可能识别出的杂质
-            let cleanContent = item.content.replace(/\.mp4/gi, '').replace(/\.mov/gi, '');
-            // 插入
             await supabase.from("board_items").insert({
                 column_id: activeUploadColId,
-                content: cleanContent,
+                content: item.content,
                 user_id: session.user.id,
-                position: basePos + i * 100 // 确保 position 递增
+                position: basePos + i * 100 
             });
         }
 
-        // 6. 刷新本地数据
+        // 刷新
         const { data: newItemData } = await supabase.from("board_items").select("*").order("position", { ascending: true });
         if (newItemData) setBoardItems(newItemData as BoardItem[]);
 
-        alert(`成功识别并添加了 ${parsedItems.length} 个任务！`);
+        alert(`识别完成！已过滤杂质，添加了 ${parsedItems.length} 个任务。`);
 
     } catch (err) {
         console.error(err);
