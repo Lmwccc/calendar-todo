@@ -12,8 +12,11 @@ import {
   isSameDay,
   getDate,
   differenceInDays,
+  parseISO,
 } from "date-fns";
 import { supabase } from "@/lib/supabaseClient";
+// 引入农历库，解决节假日维护灾难
+import { Solar, Lunar, HolidayUtil } from "lunar-javascript";
 
 // --- 类型定义 ---
 type Todo = {
@@ -30,7 +33,7 @@ type Countdown = {
   user_id: string;
   title: string;
   target_date: string;
-  inserted_at: string;
+  inserted_at: string; // 必须确保数据库查出了这个字段
 };
 
 type Memo = {
@@ -54,17 +57,6 @@ const QUOTES = [
   "既然选择了远方，便只顾风雨兼程。",
 ];
 
-// --- 节日数据配置 ---
-const HOLIDAYS: Record<string, string> = {
-  "01-01": "元旦", "02-14": "情人节", "03-08": "妇女节", "03-12": "植树节",
-  "04-01": "愚人节", "05-01": "劳动节", "05-04": "青年节", "06-01": "儿童节",
-  "07-01": "建党节", "08-01": "建军节", "09-10": "教师节", "10-01": "国庆节",
-  "12-25": "圣诞节",
-  "2025-01-28": "除夕", "2025-01-29": "春节", "2025-02-12": "元宵", "2025-04-04": "清明", "2025-05-31": "端午", "2025-10-06": "中秋",
-  "2026-02-16": "除夕", "2026-02-17": "春节", "2026-03-03": "元宵", "2026-04-05": "清明", "2026-06-19": "端午", "2026-09-25": "中秋",
-  "2027-02-05": "除夕", "2027-02-06": "春节", "2027-02-20": "元宵", "2027-04-05": "清明", "2027-06-09": "端午", "2027-09-15": "中秋",
-};
-
 export default function Page() {
   // --- Auth State ---
   const [session, setSession] = useState<any>(null);
@@ -74,7 +66,6 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
 
   // --- Calendar State ---
-  // 关键修改：初始化时不直接计算 Date，防止 SSR 造成时间冻结
   const [today, setToday] = useState<Date | null>(null);
   const [monthCursor, setMonthCursor] = useState<Date | null>(null);
   const [selectedDay, setSelectedDay] = useState("");
@@ -92,29 +83,52 @@ export default function Page() {
   const [memos, setMemos] = useState<Memo[]>([]);
   const [newMemoContent, setNewMemoContent] = useState("");
 
-  // --- 关键修改：在组件加载后，获取浏览器真实时间 ---
+  // --- 初始化时间与定时刷新 ---
   useEffect(() => {
-    // 1. 获取当前时间
     const now = new Date();
     setToday(now);
     setMonthCursor(now);
     setSelectedDay(format(now, "yyyy-MM-dd"));
     setNewCountdownDate(format(addDays(now, 30), "yyyy-MM-dd"));
 
-    // 2. 每天凌晨自动刷新 (可选，防止长时间挂机日期不更新)
     const timer = setInterval(() => {
         setToday(new Date());
-    }, 60000 * 60); // 每小时检查一次即可
+    }, 60000 * 60);
 
     return () => clearInterval(timer);
   }, []);
 
-  // --- Utility ---
+  // --- Utility: 每日一句 ---
   const dailyQuote = useMemo(() => {
     if (!today) return QUOTES[0];
     const dayIndex = getDate(today) + today.getMonth() * 30; 
     return QUOTES[dayIndex % QUOTES.length];
   }, [today]);
+
+  // --- Utility: 动态获取节假日 (解决痛点3) ---
+  const getHolidayLabel = (d: Date) => {
+    const solar = Solar.fromDate(d);
+    const lunar = Lunar.fromDate(d);
+    
+    // 1. 优先显示农历节日 (春节、端午、中秋等)
+    const lunarFestivals = lunar.getFestivals();
+    for (const f of lunarFestivals) {
+        // 过滤掉一些不常用的
+        if (["春节", "元宵节", "端午节", "七夕节", "中秋节", "重阳节", "除夕"].includes(f)) return f;
+    }
+    
+    // 2. 其次显示公历节日 (元旦、国庆等)
+    const solarFestivals = solar.getFestivals();
+    for (const f of solarFestivals) {
+        if (["元旦", "妇女节", "劳动节", "儿童节", "教师节", "国庆节", "圣诞节", "情人节"].includes(f)) return f;
+    }
+
+    // 3. 最后显示节气 (清明等)
+    const jieqi = lunar.getJieQi();
+    if (jieqi === "清明") return "清明"; // 清明既是节气也是节日
+
+    return null;
+  };
 
   // --- Auth Effect ---
   useEffect(() => {
@@ -127,13 +141,13 @@ export default function Page() {
   useEffect(() => {
     if (!session?.user?.id || !monthCursor) return;
     
-    // 重新计算日历范围
     const startObj = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
     const endObj = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
     const start = format(startObj, "yyyy-MM-dd");
     const end = format(endObj, "yyyy-MM-dd");
 
     const run = async () => {
+      // Fetch Todos
       const { data: todoData } = await supabase
         .from("todos")
         .select("*")
@@ -141,12 +155,14 @@ export default function Page() {
         .lte("day", end);
       if (todoData) setTodos(todoData as Todo[]);
 
+      // Fetch Countdowns
       const { data: cdData } = await supabase
         .from("countdowns")
         .select("*")
         .order("target_date", { ascending: true });
       if (cdData) setCountdowns(cdData as Countdown[]);
 
+      // Fetch Memos
       const { data: memoData } = await supabase
         .from("memos")
         .select("*")
@@ -221,6 +237,7 @@ export default function Page() {
   }
   async function addCountdown() {
     if (!newCountdownTitle.trim()) return;
+    // Supabase 会自动生成 inserted_at，但为了前端立即更新，后端返回的 data 必须包含它
     const { data, error } = await supabase.from("countdowns").insert({ title: newCountdownTitle.trim(), target_date: newCountdownDate }).select("*").single();
     if (error) return alert(error.message);
     setCountdowns((prev) => [...prev, data as Countdown].sort((a, b) => a.target_date.localeCompare(b.target_date)));
@@ -242,20 +259,48 @@ export default function Page() {
     if (!error) setMemos((prev) => prev.filter((x) => x.id !== id));
   }
 
-  function getDaysDiff(target: string) {
-    if (!today) return 0;
-    const t = new Date(target + "T00:00:00");
-    // 使用 today 状态，而不是 new Date()，确保一致性
-    const ms = t.getTime() - new Date(format(today, "yyyy-MM-dd") + "T00:00:00").getTime();
-    return Math.round(ms / (1000 * 60 * 60 * 24));
-  }
-  function getHolidayLabel(d: Date) {
-    const keyShort = format(d, "MM-dd");
-    const keyLong = format(d, "yyyy-MM-dd");
-    return HOLIDAYS[keyLong] || HOLIDAYS[keyShort] || null;
+  // --- Helper: 计算倒数日/正数日逻辑 (解决痛点1 & 4) ---
+  function getCountdownInfo(targetDateStr: string, insertedAtStr: string) {
+    if (!today) return { days: 0, progress: 0, isPast: false };
+    
+    const now = new Date();
+    // 目标日期
+    const target = parseISO(targetDateStr);
+    target.setHours(0,0,0,0);
+    const todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    // 创建日期 (起始日)
+    const start = parseISO(insertedAtStr);
+    start.setHours(0,0,0,0);
+
+    // 计算差值
+    const diffDays = differenceInDays(target, todayZero);
+    const isPast = diffDays < 0; // 如果目标日期小于今天，就是纪念日（正数日）
+    const daysAbs = Math.abs(diffDays);
+
+    let progress = 0;
+
+    if (isPast) {
+        // 纪念日模式：进度条可以是 100%，或者为了好看显示一个固定高亮
+        progress = 100; 
+    } else {
+        // 倒数日模式：计算 (今天-开始) / (目标-开始)
+        const totalDuration = differenceInDays(target, start);
+        const daysGone = differenceInDays(todayZero, start);
+        
+        if (totalDuration <= 0) {
+             progress = 100; // 防止除以0，如果在同一天创建并截止
+        } else {
+             progress = (daysGone / totalDuration) * 100;
+             // 限制在 5% 到 100% 之间，太小了不好看
+             progress = Math.min(100, Math.max(5, progress));
+        }
+    }
+
+    return { days: daysAbs, progress, isPast };
   }
 
-  // --- Loading State (防止闪烁) ---
+  // --- Loading State ---
   if (!today || !monthCursor) {
       return <div className="min-h-screen flex items-center justify-center bg-[#F0F3FA]"><div className="text-slate-400">Loading calendar...</div></div>;
   }
@@ -304,13 +349,11 @@ export default function Page() {
               <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white transition-all text-slate-500 hover:text-blue-600">›</button>
             </div>
 
-            {/* 2. 中间：当前日期 (新增部分) */}
-            {/* 使用 absolute 绝对定位确保它永远处于正中间，不受左右按钮宽度影响 */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex flex-col items-center">
+            {/* 2. 中间：当前日期 */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex flex-col items-center pointer-events-none">
                 <div className="text-3xl font-black text-slate-800 tracking-tight flex items-center gap-2">
                     {today ? format(today, "M月d日") : "..."}
                 </div>
-                {/* 加上星期几会更实用，或者只显示 TODAY */}
                 <div className="text-[10px] font-bold text-blue-400 tracking-[0.2em] uppercase mt-0.5">
                     TODAY
                 </div>
@@ -336,7 +379,12 @@ export default function Page() {
                 const key = format(d, "yyyy-MM-dd");
                 const isCurrentMonth = isSameMonth(d, monthCursor);
                 
-                if (!isCurrentMonth) return <div key={key} className="min-h-[60px] md:min-h-[100px]" />;
+                // 优化：非本月日期显示为灰色，保持网格完整性
+                if (!isCurrentMonth) return (
+                    <div key={key} className="min-h-[60px] md:min-h-[100px] opacity-30 grayscale pointer-events-none p-2 border border-transparent">
+                        <span className="text-sm font-bold text-slate-400">{format(d, "d")}</span>
+                    </div>
+                );
                 
                 const isToday = isSameDay(d, today);
                 const isSelected = key === selectedDay;
@@ -360,7 +408,7 @@ export default function Page() {
                       <span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full transition-colors ${isToday ? "bg-blue-500 text-white shadow-md shadow-blue-500/30" : "text-slate-600 group-hover:bg-slate-100"}`}>
                         {format(d, "d")}
                       </span>
-                      {holiday && <span className="text-[10px] font-bold text-red-400 bg-red-50/80 px-1.5 py-0.5 rounded-md">{holiday}</span>}
+                      {holiday && <span className="text-[10px] font-bold text-red-500 bg-red-100/80 px-1.5 py-0.5 rounded-md scale-90 origin-top-right">{holiday}</span>}
                     </div>
 
                     <div className="hidden md:flex flex-col gap-1 mt-1">
@@ -373,8 +421,8 @@ export default function Page() {
                     </div>
 
                     <div className="md:hidden flex gap-1 justify-center mt-2">
-                         {dayTodos.slice(0, 3).map(t => <div key={t.id} className={`w-1.5 h-1.5 rounded-full ${t.completed ? "bg-slate-300" : "bg-blue-500"}`} />)}
-                         {dayTodos.length > 3 && <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />}
+                          {dayTodos.slice(0, 3).map(t => <div key={t.id} className={`w-1.5 h-1.5 rounded-full ${t.completed ? "bg-slate-300" : "bg-blue-500"}`} />)}
+                          {dayTodos.length > 3 && <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />}
                     </div>
                   </div>
                 );
@@ -421,7 +469,7 @@ export default function Page() {
                 {(todosByDay.get(selectedDay) || []).length === 0 && (
                     <div className="flex flex-col items-center justify-center py-12 text-slate-300">
                         <div className="text-4xl mb-2">☕️</div>
-                        <p className="text-sm font-medium">Enjoy your free time!</p>
+                        <p className="text-sm font-medium">今天任务已清空，去享受生活吧！</p>
                     </div>
                 )}
              </div>
@@ -431,7 +479,7 @@ export default function Page() {
         {/* === 右侧区域：功能面板 === */}
         <aside className="space-y-6 flex flex-col">
             
-            {/* 1. 每日一句 (深色夜空卡片) */}
+            {/* 1. 每日一句 */}
             <div className="bg-[#1E293B] rounded-[2rem] p-8 shadow-xl text-white relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl -mr-10 -mt-10"></div>
                 <div className="absolute bottom-0 left-0 w-24 h-24 bg-purple-500/20 rounded-full blur-2xl -ml-10 -mb-10"></div>
@@ -449,10 +497,10 @@ export default function Page() {
                 </div>
             </div>
 
-            {/* 2. 倒数日 (仿圆环进度条风格) */}
+            {/* 2. 倒数日 / 纪念日 (解决痛点1 & 4) */}
             <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
                 <div className="flex items-center justify-between mb-6">
-                    <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 倒数日</h3>
+                    <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
                     <div className="flex gap-2">
                         <input className="w-24 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none" placeholder="Title" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} />
                         <input type="date" className="w-6 bg-slate-50 rounded-lg text-xs outline-none" value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} />
@@ -460,28 +508,30 @@ export default function Page() {
                     </div>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
                     {countdowns.map(c => {
-                        const days = getDaysDiff(c.target_date);
-                        const isPast = days < 0;
-                        const daysAbs = Math.abs(days);
-                        const progress = Math.min(100, Math.max(5, (daysAbs / 365) * 100)); 
+                        const { days, progress, isPast } = getCountdownInfo(c.target_date, c.inserted_at);
                         
                         return (
                             <div key={c.id} className="group relative bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-all">
                                 <div className="flex justify-between items-end mb-2">
                                     <div>
                                         <div className="font-bold text-slate-700 text-base">{c.title}</div>
-                                        <div className="text-xs text-slate-400 font-medium">{c.target_date}</div>
+                                        <div className="text-xs text-slate-400 font-medium">
+                                            {isPast ? "Since " : "Target: "}{c.target_date}
+                                        </div>
                                     </div>
                                     <div className="text-right">
-                                        <div className={`text-2xl font-black ${isPast ? "text-slate-400" : "text-blue-500"}`}>
-                                            {daysAbs}<span className="text-xs font-bold text-slate-400 ml-1">{isPast ? "DAYS AGO" : "DAYS LEFT"}</span>
+                                        <div className={`text-2xl font-black ${isPast ? "text-orange-500" : "text-blue-500"}`}>
+                                            {days}<span className="text-xs font-bold text-slate-400 ml-1">{isPast ? "DAYS SINCE" : "DAYS LEFT"}</span>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                                    <div className={`h-full rounded-full ${isPast ? "bg-slate-300" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} style={{width: `${100 - progress}%`}}></div>
+                                    <div 
+                                        className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-orange-400" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} 
+                                        style={{width: `${progress}%`}}
+                                    ></div>
                                 </div>
                                 <button onClick={() => deleteCountdown(c.id)} className="absolute top-2 right-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -489,31 +539,33 @@ export default function Page() {
                             </div>
                         )
                     })}
-                    {countdowns.length === 0 && <div className="text-center py-4 text-slate-300 text-xs font-medium">Nothing to look forward to? Add one!</div>}
+                    {countdowns.length === 0 && <div className="text-center py-4 text-slate-300 text-xs font-medium">Add a countdown or anniversary!</div>}
                 </div>
             </div>
 
-            {/* 3. 备忘录 (深蓝便签风格) */}
-            <div className="bg-[#2c3e50] rounded-[2rem] p-6 shadow-xl text-white relative overflow-hidden flex-1 min-h-[300px] flex flex-col">
-                <div className="absolute top-0 right-0 w-20 h-20 bg-yellow-400/10 rounded-full blur-2xl -mr-5 -mt-5"></div>
+            {/* 3. 备忘录 (解决痛点2：视觉一致性 - 改为磨砂暖色) */}
+            <div className="bg-amber-50/60 backdrop-blur-xl rounded-[2rem] p-6 shadow-xl border border-amber-100/50 flex-1 min-h-[300px] flex flex-col relative overflow-hidden">
+                {/* 装饰性背景 */}
+                <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-400/20 rounded-full blur-3xl"></div>
+                <div className="absolute bottom-0 left-0 w-24 h-24 bg-orange-300/10 rounded-full blur-2xl"></div>
                 
-                <h3 className="font-bold text-lg mb-4 flex items-center gap-2 relative z-10 text-slate-200">
+                <h3 className="font-bold text-lg mb-4 flex items-center gap-2 relative z-10 text-slate-700">
                     <span>📌 备忘录</span>
                 </h3>
                 
                 <div className="flex gap-2 mb-4 relative z-10">
-                    <input className="flex-1 bg-white/10 border border-white/10 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white/20 transition-all placeholder-slate-400 text-white" placeholder="Type a note..." value={newMemoContent} onChange={e => setNewMemoContent(e.target.value)} onKeyDown={e => e.key === "Enter" && addMemo()} />
-                    <button onClick={addMemo} className="bg-yellow-500 hover:bg-yellow-400 text-slate-900 px-3 rounded-xl text-lg font-bold transition-colors">+</button>
+                    <input className="flex-1 bg-white/50 border border-amber-200/50 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-amber-200 transition-all placeholder-slate-400 text-slate-700" placeholder="记点什么..." value={newMemoContent} onChange={e => setNewMemoContent(e.target.value)} onKeyDown={e => e.key === "Enter" && addMemo()} />
+                    <button onClick={addMemo} className="bg-amber-400 hover:bg-amber-500 text-white px-3 rounded-xl text-lg font-bold transition-colors shadow-sm">+</button>
                 </div>
 
                 <div className="space-y-2 overflow-y-auto custom-scrollbar flex-1 relative z-10 pr-1">
                     {memos.map(m => (
-                        <div key={m.id} className="group flex justify-between items-start gap-3 text-sm text-slate-300 bg-white/5 p-3 rounded-xl border border-white/5 hover:bg-white/10 transition-colors">
+                        <div key={m.id} className="group flex justify-between items-start gap-3 text-sm text-slate-600 bg-white/40 p-3 rounded-xl border border-amber-100/50 hover:bg-white/80 transition-all shadow-sm">
                             <span className="leading-relaxed break-all font-medium">{m.content}</span>
-                            <button onClick={() => deleteMemo(m.id)} className="text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">×</button>
+                            <button onClick={() => deleteMemo(m.id)} className="text-slate-400 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">×</button>
                         </div>
                     ))}
-                    {memos.length === 0 && <div className="text-center text-slate-500 text-xs py-10">Empty notes</div>}
+                    {memos.length === 0 && <div className="text-center text-slate-400 text-xs py-10">Empty notes</div>}
                 </div>
             </div>
 
