@@ -46,7 +46,7 @@ export default function Page() {
   const [memos, setMemos] = useState<Memo[]>([]);
   const [boardColumns, setBoardColumns] = useState<BoardColumn[]>([]);
   const [boardItems, setBoardItems] = useState<BoardItem[]>([]);
-  
+   
   // --- UI State ---
   const [today, setToday] = useState<Date | null>(null);
   const [monthCursor, setMonthCursor] = useState<Date | null>(null);
@@ -59,12 +59,12 @@ export default function Page() {
   const [newMemoContent, setNewMemoContent] = useState("");
   const [newColumnTitle, setNewColumnTitle] = useState("");
   const [newItemText, setNewItemText] = useState<{ [key: string]: string }>({});
-  
+   
   // --- Refs ---
   const todayCellRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
-  
+   
   // --- Loading States ---
   const [isRecognizing, setIsRecognizing] = useState<{ [key: string]: boolean }>({});
   const [activeUploadColId, setActiveUploadColId] = useState<string | null>(null);
@@ -320,7 +320,7 @@ export default function Page() {
       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
 
       <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 md:gap-8 w-full">
-        {/* Left: Calendar */}
+        {/* Left: Calendar & Countdowns (Now Here) */}
         <div className="space-y-6 flex flex-col">
           <div className="bg-white/60 backdrop-blur-xl rounded-[2rem] shadow-xl border border-white/60 p-6 md:p-8 flex-1 flex flex-col">
             <header className="flex items-center justify-between mb-8 relative">
@@ -348,42 +348,43 @@ export default function Page() {
               })}
             </div>
           </div>
-          {/* Bottom: Todos */}
-          <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-6 md:p-8 shadow-lg border border-white/60">
-             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                 <div className="flex items-center gap-3"><div className="bg-blue-100 text-blue-600 p-3 rounded-2xl"><svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></div><div><h3 className="font-bold text-xl text-slate-800 flex items-center gap-2">{format(new Date(selectedDay), "M月d日", { locale: zhCN })} 待办</h3><p className="text-xs text-slate-400 mt-0.5">{activeTodos.length} remaining</p></div></div>
-                 <div className="flex gap-2"><input className="flex-1 min-w-[200px] bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-blue-400/50 transition-all text-sm shadow-sm" placeholder="添加新计划..." value={newTodoText} onChange={e => setNewTodoText(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddTodoWithAI()} /><button onClick={handleAddTodoWithAI} className="bg-slate-800 hover:bg-black text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg active:scale-95">添加</button></div>
-             </div>
-             <div className="space-y-3">
+          
+          {/* Bottom: Countdowns (Moved Here) */}
+          <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
+                <div className="flex items-center justify-between mb-6">
+                    <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
+                    <div className="flex gap-2"><input className="w-24 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none" placeholder="Title" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} /><input type="date" className="w-6 bg-slate-50 rounded-lg text-xs outline-none" value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} /><button onClick={handleAddCountdownWithAI} className="w-6 h-6 bg-blue-500 text-white rounded-lg flex items-center justify-center text-xs font-bold hover:bg-blue-600">+</button></div>
+                </div>
                 {isBrowserReady && (
-                    <Droppable droppableId="active-todos" type="TODO">
+                    <Droppable droppableId="countdowns" type="COUNTDOWN">
                         {(provided) => (
-                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-3">
-                                {activeTodos.map((t, index) => (
-                                    <Draggable key={t.id} draggableId={t.id} index={index}>
-                                        {(provided, snapshot) => (
-                                            <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center justify-between p-3 bg-white rounded-2xl border ${snapshot.isDragging ? "shadow-2xl border-blue-400 rotate-1" : "border-slate-100 hover:border-blue-200 hover:shadow-md"} transition-all duration-200`}>
-                                                <div {...provided.dragHandleProps} className="mr-2 text-slate-300 cursor-grab hover:text-slate-500"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
-                                                <div className="flex items-center gap-4 flex-1">
-                                                    <div className="w-6 h-6 rounded-full border-2 border-blue-400 hover:bg-blue-50 cursor-pointer flex-shrink-0" onClick={() => handleToggleTodoWithAI(t)} />
-                                                    {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-base font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}
+                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-4 pr-2">
+                                {countdowns.map((c, index) => {
+                                    const { days, progress, isPast } = getCountdownInfo(c.target_date, c.inserted_at);
+                                    return (
+                                        <Draggable key={c.id} draggableId={c.id} index={index}>
+                                            {(provided) => (
+                                                <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group relative bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing">
+                                                    <div className="flex justify-between items-end mb-2">
+                                                        <div className="flex-1 min-w-0"><div className="font-bold text-slate-700 text-base">{editTarget?.id === c.id && editTarget?.type === 'COUNTDOWN' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(c.id, c.title, 'COUNTDOWN')} className="cursor-text">{c.title}</span> )}</div><div className="text-xs text-slate-400 font-medium">{isPast ? "Since " : "Target: "}{c.target_date}</div></div>
+                                                        <div className="text-right pl-2"><div className={`text-2xl font-black ${isPast ? "text-orange-500" : "text-blue-500"}`}>{days}<span className="text-xs font-bold text-slate-400 ml-1">{isPast ? "DAYS" : "LEFT"}</span></div></div>
+                                                    </div>
+                                                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-orange-400" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} style={{width: `${progress}%`}}></div></div>
+                                                    <button onClick={(e) => {e.stopPropagation(); deleteCountdown(c.id)}} className="absolute top-2 right-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onPointerDown={e => e.stopPropagation()}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                                 </div>
-                                                <button onClick={() => deleteTodo(t)} className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-300 hover:bg-red-50 hover:text-red-50 transition-all opacity-0 group-hover:opacity-100"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                                            </div>
-                                        )}
-                                    </Draggable>
-                                ))}
+                                            )}
+                                        </Draggable>
+                                    )
+                                })}
                                 {provided.placeholder}
                             </div>
                         )}
                     </Droppable>
                 )}
-                {completedTodos.length > 0 && <div className="pt-4 border-t border-slate-100/50"><div className="text-xs font-bold text-slate-300 mb-2 uppercase tracking-wider">Completed</div><div className="space-y-3 opacity-60">{completedTodos.map(t => (<div key={t.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-transparent"><div className="flex items-center gap-4 flex-1"><div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center cursor-pointer" onClick={() => toggleTodo(t)}><svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></div><span className="text-base font-medium text-slate-300 line-through decoration-2">{t.text}</span></div><button onClick={() => deleteTodo(t)} className="text-slate-300 hover:text-red-400"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div>))}</div></div>}
-             </div>
-          </div>
+            </div>
         </div>
 
-        {/* Right Sidebar */}
+        {/* Right Sidebar: AI Chat & Todos & Memos */}
         <aside className="space-y-6 flex flex-col">
             
             {/* === 嵌入式 AI 伴读 === */}
@@ -435,39 +436,41 @@ export default function Page() {
                 </form>
             </div>
 
-            {/* Countdowns & Memos */}
-            <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
-                    <div className="flex gap-2"><input className="w-24 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none" placeholder="Title" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} /><input type="date" className="w-6 bg-slate-50 rounded-lg text-xs outline-none" value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} /><button onClick={handleAddCountdownWithAI} className="w-6 h-6 bg-blue-500 text-white rounded-lg flex items-center justify-center text-xs font-bold hover:bg-blue-600">+</button></div>
+            {/* Todos (Moved Here) */}
+            <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
+                <div className="flex flex-col gap-4 mb-6">
+                    <div className="flex items-center gap-3"><div className="bg-blue-100 text-blue-600 p-3 rounded-2xl"><svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></div><div><h3 className="font-bold text-xl text-slate-800 flex items-center gap-2">{format(new Date(selectedDay), "M月d日", { locale: zhCN })} 待办</h3><p className="text-xs text-slate-400 mt-0.5">{activeTodos.length} remaining</p></div></div>
+                    <div className="flex gap-2"><input className="flex-1 min-w-[150px] bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-blue-400/50 transition-all text-sm shadow-sm" placeholder="添加新计划..." value={newTodoText} onChange={e => setNewTodoText(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddTodoWithAI()} /><button onClick={handleAddTodoWithAI} className="bg-slate-800 hover:bg-black text-white px-4 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg active:scale-95">添加</button></div>
                 </div>
-                {isBrowserReady && (
-                    <Droppable droppableId="countdowns" type="COUNTDOWN">
-                        {(provided) => (
-                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-                                {countdowns.map((c, index) => {
-                                    const { days, progress, isPast } = getCountdownInfo(c.target_date, c.inserted_at);
-                                    return (
-                                        <Draggable key={c.id} draggableId={c.id} index={index}>
-                                            {(provided) => (
-                                                <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group relative bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing">
-                                                    <div className="flex justify-between items-end mb-2">
-                                                        <div className="flex-1 min-w-0"><div className="font-bold text-slate-700 text-base">{editTarget?.id === c.id && editTarget?.type === 'COUNTDOWN' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(c.id, c.title, 'COUNTDOWN')} className="cursor-text">{c.title}</span> )}</div><div className="text-xs text-slate-400 font-medium">{isPast ? "Since " : "Target: "}{c.target_date}</div></div>
-                                                        <div className="text-right pl-2"><div className={`text-2xl font-black ${isPast ? "text-orange-500" : "text-blue-500"}`}>{days}<span className="text-xs font-bold text-slate-400 ml-1">{isPast ? "DAYS" : "LEFT"}</span></div></div>
+                <div className="space-y-3 max-h-[500px] overflow-y-auto custom-scrollbar pr-1">
+                    {isBrowserReady && (
+                        <Droppable droppableId="active-todos" type="TODO">
+                            {(provided) => (
+                                <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-3">
+                                    {activeTodos.map((t, index) => (
+                                        <Draggable key={t.id} draggableId={t.id} index={index}>
+                                            {(provided, snapshot) => (
+                                                <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center justify-between p-3 bg-white rounded-2xl border ${snapshot.isDragging ? "shadow-2xl border-blue-400 rotate-1" : "border-slate-100 hover:border-blue-200 hover:shadow-md"} transition-all duration-200`}>
+                                                    <div {...provided.dragHandleProps} className="mr-2 text-slate-300 cursor-grab hover:text-slate-500"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
+                                                    <div className="flex items-center gap-4 flex-1">
+                                                        <div className="w-6 h-6 rounded-full border-2 border-blue-400 hover:bg-blue-50 cursor-pointer flex-shrink-0" onClick={() => handleToggleTodoWithAI(t)} />
+                                                        {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-base font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}
                                                     </div>
-                                                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-orange-400" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} style={{width: `${progress}%`}}></div></div>
-                                                    <button onClick={(e) => {e.stopPropagation(); deleteCountdown(c.id)}} className="absolute top-2 right-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onPointerDown={e => e.stopPropagation()}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                                    <button onClick={() => deleteTodo(t)} className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-300 hover:bg-red-50 hover:text-red-50 transition-all opacity-0 group-hover:opacity-100"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                                 </div>
                                             )}
                                         </Draggable>
-                                    )
-                                })}
-                                {provided.placeholder}
-                            </div>
-                        )}
-                    </Droppable>
-                )}
+                                    ))}
+                                    {provided.placeholder}
+                                </div>
+                            )}
+                        </Droppable>
+                    )}
+                    {completedTodos.length > 0 && <div className="pt-4 border-t border-slate-100/50"><div className="text-xs font-bold text-slate-300 mb-2 uppercase tracking-wider">Completed</div><div className="space-y-3 opacity-60">{completedTodos.map(t => (<div key={t.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-transparent"><div className="flex items-center gap-4 flex-1"><div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center cursor-pointer" onClick={() => toggleTodo(t)}><svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></div><span className="text-base font-medium text-slate-300 line-through decoration-2">{t.text}</span></div><button onClick={() => deleteTodo(t)} className="text-slate-300 hover:text-red-400"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div>))}</div></div>}
+                </div>
             </div>
+
+            {/* Memos (Unchanged) */}
             <div className="bg-amber-50/60 backdrop-blur-xl rounded-[2rem] p-6 shadow-xl border border-amber-100/50 flex-1 min-h-[300px] flex flex-col relative overflow-hidden">
                 <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-400/20 rounded-full blur-3xl"></div>
                 <div className="absolute bottom-0 left-0 w-24 h-24 bg-orange-300/10 rounded-full blur-2xl"></div>
