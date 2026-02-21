@@ -28,7 +28,6 @@ export default function PromptsPage() {
   // 弹窗表单状态
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  // 优化：category 默认设为空字符串，方便点开下拉框时展示全部选项
   const [formData, setFormData] = useState({ title: "", content: "", category: "" });
 
   // 初始化与数据拉取
@@ -57,8 +56,11 @@ export default function PromptsPage() {
   // --- CRUD 操作 ---
   function openAddModal() {
     setEditingId(null);
-    // 每次新建时清空表单
-    setFormData({ title: "", content: "", category: "" });
+    // 🌟 核心修改：判断当前是否处于某个具体分类下
+    // 如果是“全部”，就留空（方便看下拉列表）；如果选择了具体分类，就默认填入该分类
+    const defaultCategory = activeCategory === "全部" ? "" : activeCategory;
+    
+    setFormData({ title: "", content: "", category: defaultCategory });
     setIsModalOpen(true);
   }
 
@@ -72,7 +74,6 @@ export default function PromptsPage() {
     if (!formData.title.trim() || !formData.content.trim()) return alert("标题和内容不能为空！");
     
     const now = new Date().toISOString();
-    // 优化：如果用户没有填分类，默认分配到 "通用"
     const finalCategory = formData.category.trim() || "通用";
     
     if (editingId) {
@@ -105,7 +106,7 @@ export default function PromptsPage() {
     try {
       await navigator.clipboard.writeText(content);
       setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000); // 2秒后恢复图标
+      setTimeout(() => setCopiedId(null), 2000); 
     } catch (err) {
       alert("复制失败，请手动复制");
     }
@@ -180,11 +181,9 @@ export default function PromptsPage() {
                   <div className="flex justify-between items-start mb-3">
                     <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md">{prompt.category}</span>
                     <div className="flex items-center gap-1">
-                      {/* 编辑按钮常驻显示 */}
                       <button onClick={() => openEditModal(prompt)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="编辑">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                       </button>
-                      {/* 删除按钮依然悬浮显示 */}
                       <button onClick={() => handleDelete(prompt.id)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" title="删除">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                       </button>
@@ -194,7 +193,7 @@ export default function PromptsPage() {
                   {/* 标题 */}
                   <h3 className="font-bold text-lg text-slate-800 mb-2 line-clamp-1" title={prompt.title}>{prompt.title}</h3>
                   
-                  {/* 内容区：改为可直接上下滚动，双击唤起编辑 */}
+                  {/* 内容区：可直接上下滚动，双击唤起编辑 */}
                   <div 
                     className="flex-1 bg-slate-50/80 hover:bg-slate-50 rounded-xl p-3 mb-4 overflow-y-auto custom-scrollbar border border-transparent hover:border-blue-100 transition-colors cursor-text"
                     onDoubleClick={() => openEditModal(prompt)}
@@ -243,7 +242,6 @@ export default function PromptsPage() {
                     value={formData.category} 
                     onChange={e => setFormData({...formData, category: e.target.value})} 
                   />
-                  {/* 优化：动态渲染数据库中已存在的分类，并剔除"全部" */}
                   <datalist id="category-list">
                     {categories.filter(c => c !== "全部").map(cat => (
                       <option key={cat} value={cat} />
