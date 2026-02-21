@@ -170,20 +170,36 @@ export default function PromptsPage() {
               <div className="col-span-full py-10 text-center text-slate-400">没有找到匹配的提示词</div>
             ) : (
               filteredPrompts.map(prompt => (
-                <div key={prompt.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-50 hover:shadow-md transition-all group flex flex-col h-[280px]">
+                <div key={prompt.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-50 hover:shadow-md transition-all group flex flex-col h-[340px]">
+                  
+                  {/* 卡片头部：分类标签与操作按钮 */}
                   <div className="flex justify-between items-start mb-3">
                     <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md">{prompt.category}</span>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => openEditModal(prompt)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg" title="编辑"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg></button>
-                      <button onClick={() => handleDelete(prompt.id)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg" title="删除"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                    <div className="flex items-center gap-1">
+                      {/* 编辑按钮常驻显示 */}
+                      <button onClick={() => openEditModal(prompt)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="编辑">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                      </button>
+                      {/* 删除按钮依然悬浮显示 */}
+                      <button onClick={() => handleDelete(prompt.id)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" title="删除">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      </button>
                     </div>
                   </div>
+
+                  {/* 标题 */}
                   <h3 className="font-bold text-lg text-slate-800 mb-2 line-clamp-1" title={prompt.title}>{prompt.title}</h3>
-                  <div className="flex-1 bg-slate-50 rounded-xl p-3 mb-4 overflow-hidden relative">
-                    <p className="text-sm text-slate-600 whitespace-pre-wrap line-clamp-5">{prompt.content}</p>
-                    {/* 渐变遮罩让被截断的文字看起来更自然 */}
-                    <div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-slate-50 to-transparent"></div>
+                  
+                  {/* 内容区：改为可直接上下滚动，双击唤起编辑 */}
+                  <div 
+                    className="flex-1 bg-slate-50/80 hover:bg-slate-50 rounded-xl p-3 mb-4 overflow-y-auto custom-scrollbar border border-transparent hover:border-blue-100 transition-colors cursor-text"
+                    onDoubleClick={() => openEditModal(prompt)}
+                    title="向下滚动阅读，双击可直接编辑"
+                  >
+                    <p className="text-sm text-slate-600 whitespace-pre-wrap">{prompt.content}</p>
                   </div>
+
+                  {/* 底部信息与复制按钮 */}
                   <div className="flex items-center justify-between border-t border-slate-100 pt-3">
                     <span className="text-[10px] text-slate-400 font-medium">更新于 {format(parseISO(prompt.updated_at), "yyyy-MM-dd HH:mm")}</span>
                     <button onClick={() => handleCopy(prompt.id, prompt.content)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${copiedId === prompt.id ? "bg-green-100 text-green-600" : "bg-black text-white hover:bg-slate-800"}`}>
