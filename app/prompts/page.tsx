@@ -119,8 +119,7 @@ export default function PromptsPage() {
     }
   }
 
-  // --- 🌟 核心拖拽逻辑 (修复闪烁问题) ---
-  // 注意：这里去掉了 async，确保 React 状态更新是绝对同步的
+  // --- 拖拽逻辑 ---
   const onDragEnd = (result: DropResult) => {
     if (!result.destination) return;
     
@@ -146,10 +145,8 @@ export default function PromptsPage() {
       newPosition = (prevPos + nextPos) / 2;
     }
 
-    // 1. 同步、立刻更新本地视图，彻底切断回弹的可能性
     setPrompts(prev => prev.map(p => p.id === movedItem.id ? { ...p, position: newPosition } : p));
 
-    // 2. 异步将结果推送到数据库 (后台静默执行)
     supabase.from("prompts").update({ position: newPosition }).eq("id", movedItem.id).then(({ error }) => {
       if (error) console.error("排序保存失败", error);
     });
@@ -211,15 +208,17 @@ export default function PromptsPage() {
 
           {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
+              {/* 这里保留 horizontal，但容器改为 flex-wrap */}
               <Droppable droppableId="prompts-grid" direction="horizontal">
                 {(provided) => (
                   <div 
                     {...provided.droppableProps} 
                     ref={provided.innerRef}
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-10"
+                    // 🌟 修复核心1：将原本的 grid 替换为弹性的 flex 换行布局
+                    className="flex flex-wrap gap-6 pb-10"
                   >
                     {filteredPrompts.length === 0 ? (
-                      <div className="col-span-full py-10 text-center text-slate-400">没有找到匹配的提示词</div>
+                      <div className="w-full py-10 text-center text-slate-400">没有找到匹配的提示词</div>
                     ) : (
                       filteredPrompts.map((prompt, index) => (
                         <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
@@ -227,8 +226,9 @@ export default function PromptsPage() {
                             <div 
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              // 🌟 核心修复点 2：移除了 transition-all 和 transform，改为专门针对色彩和阴影做过渡，彻底避免和拖拽引擎打架
-                              className={`bg-white rounded-3xl p-6 border flex flex-col h-[340px] group transition-shadow transition-colors duration-200 ${
+                              // 🌟 修复核心2：用精密的 css calc 计算出完美的宽，模拟三列网格的视觉效果
+                              // (100% / 3列 = 33.333%)，减去两边的 gap (24px * 2 / 3 = 16px)
+                              className={`w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] bg-white rounded-3xl p-6 border flex flex-col h-[340px] group transition-shadow transition-colors duration-200 ${
                                 snapshot.isDragging ? "border-blue-400 shadow-2xl z-50" : "border-slate-50 shadow-sm hover:shadow-md"
                               }`}
                             >
