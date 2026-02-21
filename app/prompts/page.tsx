@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import Sidebar from "@/components/Sidebar";
 import { format, parseISO } from "date-fns";
+import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 
 // --- 类型定义 ---
 type PromptItem = {
@@ -14,11 +15,13 @@ type PromptItem = {
   category: string;
   created_at: string;
   updated_at: string;
+  position: number; // 🌟 新增：用于全局排序的权重
 };
 
 export default function PromptsPage() {
   const [session, setSession] = useState<any>(null);
   const [prompts, setPrompts] = useState<PromptItem[]>([]);
+  const [isBrowserReady, setIsBrowserReady] = useState(false); // 避免 DND 在服务端渲染报错
   
   // UI 状态
   const [searchQuery, setSearchQuery] = useState("");
@@ -29,6 +32,8 @@ export default function PromptsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ title: "", content: "", category: "" });
+
+  useEffect(() => setIsBrowserReady(true), []);
 
   // 初始化与数据拉取
   useEffect(() => {
@@ -45,7 +50,7 @@ export default function PromptsPage() {
     const { data, error } = await supabase
       .from("prompts")
       .select("*")
-      .order("updated_at", { ascending: false }); 
+      .order("position", { ascending: false }); // 🌟 改为按拖拽的坐标排序（越大越靠前）
     if (error) {
       console.error(error);
     } else {
@@ -56,10 +61,7 @@ export default function PromptsPage() {
   // --- CRUD 操作 ---
   function openAddModal() {
     setEditingId(null);
-    // 🌟 核心修改：判断当前是否处于某个具体分类下
-    // 如果是“全部”，就留空（方便看下拉列表）；如果选择了具体分类，就默认填入该分类
     const defaultCategory = activeCategory === "全部" ? "" : activeCategory;
-    
     setFormData({ title: "", content: "", category: defaultCategory });
     setIsModalOpen(true);
   }
@@ -77,22 +79,28 @@ export default function PromptsPage() {
     const finalCategory = formData.category.trim() || "通用";
     
     if (editingId) {
-      // 更新现有提示词
       const { error } = await supabase
         .from("prompts")
         .update({ title: formData.title, content: formData.content, category: finalCategory, updated_at: now })
         .eq("id", editingId);
       if (error) alert(error.message);
     } else {
-      // 新增提示词
       const { error } = await supabase
         .from("prompts")
-        .insert({ title: formData.title, content: formData.content, category: finalCategory, user_id: session.user.id, created_at: now, updated_at: now });
+        .insert({ 
+          title: formData.title, 
+          content: formData.content, 
+          category: finalCategory, 
+          user_id: session.user.id, 
+          created_at: now, 
+          updated_at: now,
+          position: new Date().getTime() // 🌟 新建时默认放在最前面（时间戳最大）
+        });
       if (error) alert(error.message);
     }
     
     setIsModalOpen(false);
-    fetchPrompts(); // 刷新列表
+    fetchPrompts(); 
   }
 
   async function handleDelete(id: string) {
@@ -101,7 +109,6 @@ export default function PromptsPage() {
     if (!error) setPrompts(prev => prev.filter(p => p.id !== id));
   }
 
-  // --- 复制功能 ---
   async function handleCopy(id: string, content: string) {
     try {
       await navigator.clipboard.writeText(content);
@@ -112,9 +119,47 @@ export default function PromptsPage() {
     }
   }
 
+  // --- 🌟 核心拖拽逻辑 ---
+  const onDragEnd = async (result: DropResult) => {
+    if (!result.destination) return;
+    
+    const sourceIndex = result.source.index;
+    const destIndex = result.destination.index;
+    if (sourceIndex === destIndex) return;
+
+    // 因为用户可能在某个分类下拖拽，所以基于当前渲染的过滤列表来计算
+    const newFiltered = Array.from(filteredPrompts);
+    const [movedItem] = newFiltered.splice(sourceIndex, 1);
+    newFiltered.splice(destIndex, 0, movedItem);
+
+    // 计算新的中间坐标 (Position)
+    let newPosition = movedItem.position;
+    
+    if (newFiltered.length === 1) {
+      newPosition = new Date().getTime(); // 只有1个没啥好算的
+    } else if (destIndex === 0) {
+      // 拖到了最顶部：比现在的第一个还要大
+      newPosition = newFiltered[1].position + 1000;
+    } else if (destIndex === newFiltered.length - 1) {
+      // 拖到了最底部：比现在的最后一个还要小
+      newPosition = newFiltered[newFiltered.length - 2].position - 1000;
+    } else {
+      // 拖到了中间：取前后两个卡片的中间值
+      const prevPos = newFiltered[destIndex - 1].position;
+      const nextPos = newFiltered[destIndex + 1].position;
+      newPosition = (prevPos + nextPos) / 2;
+    }
+
+    // 1. 乐观更新当前视图
+    const updatedItem = { ...movedItem, position: newPosition };
+    setPrompts(prev => prev.map(p => p.id === movedItem.id ? updatedItem : p));
+
+    // 2. 异步更新数据库
+    await supabase.from("prompts").update({ position: newPosition }).eq("id", movedItem.id);
+  };
+
   // --- 过滤逻辑 ---
   const categories = ["全部", ...Array.from(new Set(prompts.map(p => p.category)))];
-  
   const filteredPrompts = prompts.filter(p => {
     const matchCategory = activeCategory === "全部" || p.category === activeCategory;
     const matchSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -122,19 +167,15 @@ export default function PromptsPage() {
     return matchCategory && matchSearch;
   });
 
-  // 未登录状态保护
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主看板页面登录...</p></div>;
 
   return (
     <div className="flex h-screen bg-[#EAF1FB] overflow-hidden">
-      {/* 侧边导航栏复用 */}
       <Sidebar />
 
-      {/* 右侧主内容区 */}
       <main className="flex-1 h-full overflow-y-auto p-4 md:p-8 custom-scrollbar relative">
         <div className="max-w-[1200px] mx-auto w-full flex flex-col gap-6">
           
-          {/* Header：标题、搜索框与新建按钮 */}
           <header className="bg-white rounded-3xl shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
               ✨ 提示词库
@@ -156,7 +197,6 @@ export default function PromptsPage() {
             </div>
           </header>
 
-          {/* 分类 Tabs */}
           <div className="flex flex-wrap gap-2">
             {categories.map(cat => (
               <button 
@@ -169,57 +209,79 @@ export default function PromptsPage() {
             ))}
           </div>
 
-          {/* 瀑布流卡片列表 */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-10">
-            {filteredPrompts.length === 0 ? (
-              <div className="col-span-full py-10 text-center text-slate-400">没有找到匹配的提示词</div>
-            ) : (
-              filteredPrompts.map(prompt => (
-                <div key={prompt.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-50 hover:shadow-md transition-all group flex flex-col h-[340px]">
-                  
-                  {/* 卡片头部：分类标签与操作按钮 */}
-                  <div className="flex justify-between items-start mb-3">
-                    <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md">{prompt.category}</span>
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => openEditModal(prompt)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="编辑">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                      </button>
-                      <button onClick={() => handleDelete(prompt.id)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" title="删除">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 标题 */}
-                  <h3 className="font-bold text-lg text-slate-800 mb-2 line-clamp-1" title={prompt.title}>{prompt.title}</h3>
-                  
-                  {/* 内容区：可直接上下滚动，双击唤起编辑 */}
+          {/* 🌟 拖拽上下文包裹区域 */}
+          {isBrowserReady && (
+            <DragDropContext onDragEnd={onDragEnd}>
+              <Droppable droppableId="prompts-grid" direction="horizontal">
+                {(provided) => (
                   <div 
-                    className="flex-1 bg-slate-50/80 hover:bg-slate-50 rounded-xl p-3 mb-4 overflow-y-auto custom-scrollbar border border-transparent hover:border-blue-100 transition-colors cursor-text"
-                    onDoubleClick={() => openEditModal(prompt)}
-                    title="向下滚动阅读，双击可直接编辑"
+                    {...provided.droppableProps} 
+                    ref={provided.innerRef}
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-10"
                   >
-                    <p className="text-sm text-slate-600 whitespace-pre-wrap">{prompt.content}</p>
-                  </div>
+                    {filteredPrompts.length === 0 ? (
+                      <div className="col-span-full py-10 text-center text-slate-400">没有找到匹配的提示词</div>
+                    ) : (
+                      filteredPrompts.map((prompt, index) => (
+                        <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
+                          {(provided, snapshot) => (
+                            <div 
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              className={`bg-white rounded-3xl p-6 shadow-sm border flex flex-col h-[340px] transition-all group ${
+                                snapshot.isDragging ? "border-blue-400 shadow-xl scale-[1.02] rotate-1 z-50" : "border-slate-50 hover:shadow-md"
+                              }`}
+                            >
+                              <div className="flex justify-between items-start mb-3">
+                                <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md">{prompt.category}</span>
+                                <div className="flex items-center gap-1">
+                                  {/* 🌟 拖拽专属小把手 */}
+                                  <div {...provided.dragHandleProps} className="w-7 h-7 flex items-center justify-center text-slate-300 hover:text-slate-500 hover:bg-slate-50 cursor-grab active:cursor-grabbing rounded-lg transition-colors" title="按住拖拽排序">
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 8h16M4 16h16" /></svg>
+                                  </div>
+                                  <button onClick={() => openEditModal(prompt)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="编辑">
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                  </button>
+                                  <button onClick={() => handleDelete(prompt.id)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" title="删除">
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                  </button>
+                                </div>
+                              </div>
 
-                  {/* 底部信息与复制按钮 */}
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                    <span className="text-[10px] text-slate-400 font-medium">更新于 {format(parseISO(prompt.updated_at), "yyyy-MM-dd HH:mm")}</span>
-                    <button onClick={() => handleCopy(prompt.id, prompt.content)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${copiedId === prompt.id ? "bg-green-100 text-green-600" : "bg-black text-white hover:bg-slate-800"}`}>
-                      {copiedId === prompt.id ? (
-                        <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>已复制</>
-                      ) : (
-                        <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>复制</>
-                      )}
-                    </button>
+                              <h3 className="font-bold text-lg text-slate-800 mb-2 line-clamp-1" title={prompt.title}>{prompt.title}</h3>
+                              
+                              <div 
+                                className="flex-1 bg-slate-50/80 hover:bg-slate-50 rounded-xl p-3 mb-4 overflow-y-auto custom-scrollbar border border-transparent hover:border-blue-100 transition-colors cursor-text"
+                                onDoubleClick={() => openEditModal(prompt)}
+                                title="向下滚动阅读，双击可直接编辑"
+                              >
+                                <p className="text-sm text-slate-600 whitespace-pre-wrap">{prompt.content}</p>
+                              </div>
+
+                              <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                                <span className="text-[10px] text-slate-400 font-medium">更新于 {format(parseISO(prompt.updated_at), "yyyy-MM-dd HH:mm")}</span>
+                                <button onClick={() => handleCopy(prompt.id, prompt.content)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${copiedId === prompt.id ? "bg-green-100 text-green-600" : "bg-black text-white hover:bg-slate-800"}`}>
+                                  {copiedId === prompt.id ? (
+                                    <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>已复制</>
+                                  ) : (
+                                    <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>复制</>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </Draggable>
+                      ))
+                    )}
+                    {provided.placeholder}
                   </div>
-                </div>
-              ))
-            )}
-          </div>
+                )}
+              </Droppable>
+            </DragDropContext>
+          )}
         </div>
 
-        {/* --- 弹窗 (Modal) --- */}
+        {/* 弹窗 (Modal) 保持不变 */}
         {isModalOpen && (
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
