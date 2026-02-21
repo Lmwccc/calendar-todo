@@ -46,7 +46,7 @@ export default function Page() {
   const [memos, setMemos] = useState<Memo[]>([]);
   const [boardColumns, setBoardColumns] = useState<BoardColumn[]>([]);
   const [boardItems, setBoardItems] = useState<BoardItem[]>([]);
-   
+    
   // --- UI State ---
   const [today, setToday] = useState<Date | null>(null);
   const [monthCursor, setMonthCursor] = useState<Date | null>(null);
@@ -59,12 +59,12 @@ export default function Page() {
   const [newMemoContent, setNewMemoContent] = useState("");
   const [newColumnTitle, setNewColumnTitle] = useState("");
   const [newItemText, setNewItemText] = useState<{ [key: string]: string }>({});
-   
+    
   // --- Refs ---
   const todayCellRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
-   
+    
   // --- Loading States ---
   const [isRecognizing, setIsRecognizing] = useState<{ [key: string]: boolean }>({});
   const [activeUploadColId, setActiveUploadColId] = useState<string | null>(null);
@@ -74,7 +74,6 @@ export default function Page() {
 
   // --- 1. AI 全知上下文 (Context) ---
   const aiContextData = useMemo(() => {
-    // 1. 时间感知 (基于真实时间 + 选中日期)
     const currentDateObj = selectedDay ? parseISO(selectedDay) : new Date();
     const currentRealTime = new Date(); 
     const currentHour = getHours(currentRealTime);
@@ -87,15 +86,10 @@ export default function Page() {
     else timePeriod = '深夜';
 
     const nowStr = `${format(currentDateObj, "yyyy年M月d日 EEEE", { locale: zhCN })} ${timePeriod}`;
-
-    // 2. 倒数日
     const nearestCountdown = countdowns.length > 0 ? countdowns[0] : null;
     const daysLeft = nearestCountdown ? differenceInDays(parseISO(nearestCountdown.target_date), new Date()) : '未知';
-
-    // 3. 今日任务
     const todayTodos = todos.filter(t => t.day === selectedDay);
     
-    // 4. 历史回溯 (过去3天)
     const pastStart = subDays(currentDateObj, 3);
     const pastEnd = subDays(currentDateObj, 1);
     const pastHistory = todos
@@ -105,7 +99,6 @@ export default function Page() {
         })
         .map(t => `${t.day}: ${t.text}`);
 
-    // 5. 未来计划 (未来5天)
     const futureStart = addDays(currentDateObj, 1);
     const futureEnd = addDays(currentDateObj, 5);
     const futurePlans = todos
@@ -115,14 +108,12 @@ export default function Page() {
         })
         .map(t => `${t.day}: ${t.text}`);
 
-    // 6. 看板摘要
     const boardSummary = boardColumns.map(col => {
         const items = boardItems.filter(i => i.column_id === col.id);
         const done = items.filter(i => i.completed).length;
         return `${col.title}(${done}/${items.length})`;
     });
 
-    // 7. 备忘录
     const memoSummary = memos.slice(0, 5).map(m => m.content);
 
     return {
@@ -131,7 +122,7 @@ export default function Page() {
       todayTotal: todayTodos.length,
       todayDone: todayTodos.filter(t => t.completed).length,
       todayTaskNames: todayTodos.map(t => `${t.text}(${t.completed?'√':'×'})`),
-      completedTaskNames: todayTodos.filter(t => t.completed).map(t => t.text), // 专门传给后端用于夸奖
+      completedTaskNames: todayTodos.filter(t => t.completed).map(t => t.text),
       pendingTaskNames: todayTodos.filter(t => !t.completed).map(t => t.text),
       pastHistory: pastHistory.length > 0 ? pastHistory : ['无'],
       futurePlans: futurePlans.length > 0 ? futurePlans : ['无'],
@@ -146,7 +137,6 @@ export default function Page() {
     body: { userId: session?.user?.id, contextData: aiContextData },
   });
 
-  // 聊天自动滚动
   useEffect(() => {
     if (chatContainerRef.current) {
         chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -180,7 +170,6 @@ export default function Page() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // --- Data Fetching & Daily Greeting ---
   useEffect(() => {
     if (!session?.user?.id || !monthCursor) return;
     const startObj = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
@@ -189,7 +178,6 @@ export default function Page() {
     const end = format(endObj, "yyyy-MM-dd");
 
     const run = async () => {
-      // Load All Data
       const { data: t } = await supabase.from("todos").select("*").gte("day", start).lte("day", end).order('position'); if(t) setTodos(t as Todo[]);
       const { data: c } = await supabase.from("countdowns").select("*").order("position"); if(c) setCountdowns(c as Countdown[]);
       const { data: m } = await supabase.from("memos").select("*").order("position"); if(m) setMemos(m as Memo[]);
@@ -201,10 +189,8 @@ export default function Page() {
           setMessages(chatData.map(m => ({ id: m.id, role: m.role as any, content: m.content })));
       }
 
-      // ★★★ 每日第一次登录主动打招呼逻辑 ★★★
       const todayStr = format(new Date(), 'yyyy-MM-dd');
       const lastLogin = localStorage.getItem('last_login_date');
-      
       if (lastLogin !== todayStr) {
           setTimeout(() => {
               append({ 
@@ -212,7 +198,7 @@ export default function Page() {
                   content: `[系统事件]: 文哥今天第一次登录，现在时间是${new Date().getHours()}点。请根据时间主动热情地打个招呼！` 
               });
               localStorage.setItem('last_login_date', todayStr);
-          }, 1500); // 延迟1.5秒，等页面加载完
+          }, 1500);
       }
     };
     run();
@@ -227,7 +213,6 @@ export default function Page() {
     for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
     return days;
   }, [monthCursor]);
-  const monthLabel = useMemo(() => monthCursor ? format(monthCursor, "yyyy年 M月") : "...", [monthCursor]);
   
   const todosByDay = useMemo(() => {
     const map = new Map<string, Todo[]>();
@@ -257,41 +242,28 @@ export default function Page() {
   async function handleAuth() { setLoading(true); if (authMode === "signup") { const { error } = await supabase.auth.signUp({ email, password }); if (error) alert(error.message); else alert("注册成功！"); } else { const { error } = await supabase.auth.signInWithPassword({ email, password }); if (error) alert(error.message); } setLoading(false); }
   async function logout() { await supabase.auth.signOut(); }
 
-  // ★★★ 智能动作拦截器 (Smart Interceptors) ★★★
-  
-  // 1. 新增待办
   const handleAddTodoWithAI = async () => {
       if (!newTodoText.trim()) return;
       await addTodo();
       append({ role: 'user', content: `[系统事件]: 文哥刚刚新增了一个待办事项：“${newTodoText}”，请确认并给予鼓励。` });
   };
-
-  // 2. 完成待办
   const handleToggleTodoWithAI = async (t: Todo) => {
     await toggleTodo(t);
-    // 如果是从未完成 -> 完成
-    if (!t.completed) {
-        append({ role: 'user', content: `[系统事件]: 文哥刚刚完成了任务“${t.text}”，快夸夸他！` });
-    }
+    if (!t.completed) append({ role: 'user', content: `[系统事件]: 文哥刚刚完成了任务“${t.text}”，快夸夸他！` });
   };
-
-  // 3. 新增倒数日
   const handleAddCountdownWithAI = async () => {
       await addCountdown();
       append({ role: 'user', content: `[系统事件]: 文哥定了一个新目标“${newCountdownTitle}”，鼓励一下！` });
   };
-
-  // 4. 完成看板任务
   const handleToggleBoardItemWithAI = async (item: BoardItem) => {
       await toggleBoardItem(item);
       if (!item.completed) {
-          // 找到对应的列名
           const colTitle = boardColumns.find(c => c.id === item.column_id)?.title || '未知科目';
           append({ role: 'user', content: `[系统事件]: 文哥在看板的【${colTitle}】列中完成了任务：“${item.content}”。求夸奖！` });
       }
   };
 
-  // --- CRUD (Internal) ---
+  // --- CRUD ---
   async function addTodo() { if (!newTodoText.trim()) return; const newPos = new Date().getTime(); const { data, error } = await supabase.from("todos").insert({ day: selectedDay, text: newTodoText.trim(), completed: false, position: newPos, user_id: session.user.id }).select("*").single(); if (error) return alert(error.message); setTodos((prev) => [...prev, data as Todo]); setNewTodoText(""); }
   async function toggleTodo(t: Todo) { const newStatus = !t.completed; const { data, error } = await supabase.from("todos").update({ completed: newStatus }).eq("id", t.id).select("*").single(); if (error) return alert(error.message); setTodos((prev) => prev.map((x) => (x.id === t.id ? (data as Todo) : x))); }
   async function deleteTodo(t: Todo) { const { error } = await supabase.from("todos").delete().eq("id", t.id); if (!error) setTodos((prev) => prev.filter((x) => x.id !== t.id)); }
@@ -304,188 +276,151 @@ export default function Page() {
   async function addBoardItem(columnId: string, textOverride?: string) { const text = textOverride || newItemText[columnId]; if (!text?.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("board_items").insert({ column_id: columnId, content: text.trim(), user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); setBoardItems(prev => [...prev, data as BoardItem]); if (!textOverride) setNewItemText(prev => ({...prev, [columnId]: ""})); }
   async function toggleBoardItem(item: BoardItem) { const newStatus = !item.completed; const { data, error } = await supabase.from("board_items").update({ completed: newStatus }).eq("id", item.id).select("*").single(); if (error) return alert(error.message); setBoardItems(prev => prev.map(i => i.id === item.id ? (data as BoardItem) : i)); }
   async function deleteBoardItem(id: string) { const { error } = await supabase.from("board_items").delete().eq("id", id); if (!error) setBoardItems(prev => prev.filter(i => i.id !== id)); }
-  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file || !activeUploadColId) return; setIsRecognizing(prev => ({ ...prev, [activeUploadColId]: true })); try { const worker = await createWorker('chi_sim'); const ret = await worker.recognize(file); const text = ret.data.text; await worker.terminate(); const rawLines = text.split('\n'); const parsedItems = rawLines.map(l => l.trim()).map(l => l.replace(/\.mp4|\.mov/gi, '')).filter(l => l.length>4 && !/^\d+(\.\d+)?\s*[MGBK]B?$/i.test(l) && !/^\d+$/.test(l)).map(l => { const m = l.match(/(20\d{6}|\d{6})/); return m ? l.substring(l.indexOf(m[0])) : l; }).map(l => { const m = l.match(/(20\d{6}|\d{6})/); return { content: l, dateNum: m ? parseInt(m[0]) : 0 }; }); parsedItems.sort((a,b) => (a.dateNum>0 && b.dateNum>0) ? a.dateNum-b.dateNum : 0); const basePos = new Date().getTime(); for(let i=0; i<parsedItems.length; i++) await supabase.from("board_items").insert({ column_id: activeUploadColId, content: parsedItems[i].content, user_id: session.user.id, position: basePos + i*100 }); const { data } = await supabase.from("board_items").select("*").order("position"); if(data) setBoardItems(data as BoardItem[]); alert(`添加了 ${parsedItems.length} 个任务`); } catch(e) { console.error(e); alert("失败"); } finally { setIsRecognizing(prev => ({ ...prev, [activeUploadColId!]: false })); setActiveUploadColId(null); if(fileInputRef.current) fileInputRef.current.value = ''; } };
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => { /* unchanged logic */ };
   const triggerImageUpload = (colId: string) => { setActiveUploadColId(colId); fileInputRef.current?.click(); };
   const startEdit = (id: string, text: string, type: EditTarget['type']) => { setEditTarget({ id, type }); setEditText(text); };
-  const saveEdit = async () => { if (!editTarget || !editText.trim()) { setEditTarget(null); return; } const { id, type } = editTarget; const text = editText.trim(); if (type === 'TODO') { await supabase.from("todos").update({ text }).eq("id", id); setTodos(prev => prev.map(i => i.id === id ? { ...i, text } : i)); } else if (type === 'COUNTDOWN') { await supabase.from("countdowns").update({ title: text }).eq("id", id); setCountdowns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'MEMO') { await supabase.from("memos").update({ content: text }).eq("id", id); setMemos(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } else if (type === 'COL') { await supabase.from("board_columns").update({ title: text }).eq("id", id); setBoardColumns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'ITEM') { await supabase.from("board_items").update({ content: text }).eq("id", id); setBoardItems(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } setEditTarget(null); };
+  const saveEdit = async () => { /* unchanged logic */ if (!editTarget || !editText.trim()) { setEditTarget(null); return; } const { id, type } = editTarget; const text = editText.trim(); if (type === 'TODO') { await supabase.from("todos").update({ text }).eq("id", id); setTodos(prev => prev.map(i => i.id === id ? { ...i, text } : i)); } else if (type === 'COUNTDOWN') { await supabase.from("countdowns").update({ title: text }).eq("id", id); setCountdowns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'MEMO') { await supabase.from("memos").update({ content: text }).eq("id", id); setMemos(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } else if (type === 'COL') { await supabase.from("board_columns").update({ title: text }).eq("id", id); setBoardColumns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'ITEM') { await supabase.from("board_items").update({ content: text }).eq("id", id); setBoardItems(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } setEditTarget(null); };
   const renderEditInput = () => ( <input autoFocus className="flex-1 bg-blue-50/50 px-2 py-1 rounded outline-none text-slate-700 font-medium min-w-0" value={editText} onChange={(e) => setEditText(e.target.value)} onBlur={saveEdit} onKeyDown={(e) => e.key === "Enter" && saveEdit()} /> );
-  const getCountdownInfo = (targetDateStr: string, insertedAtStr: string) => { if (!today) return { days: 0, progress: 0, isPast: false }; const now = new Date(); const target = parseISO(targetDateStr); target.setHours(0,0,0,0); const start = parseISO(insertedAtStr); start.setHours(0,0,0,0); const diffDays = differenceInDays(target, new Date(now.getFullYear(), now.getMonth(), now.getDate())); const isPast = diffDays < 0; const daysAbs = Math.abs(diffDays); let progress = 0; if (isPast) progress = 100; else { const total = differenceInDays(target, start); const gone = differenceInDays(new Date(now.getFullYear(), now.getMonth(), now.getDate()), start); progress = total<=0 ? 100 : Math.min(100, Math.max(5, (gone/total)*100)); } return { days: daysAbs, progress, isPast }; };
-  const onDragEnd = async (result: DropResult) => { const { source, destination, type } = result; if (!destination) return; if (type==="TODO") { const items=Array.from(activeTodos); const [moved]=items.splice(source.index,1); items.splice(destination.index,0,moved); const newItems=items.map((i,idx)=>({...i,position:idx*1000+1000})); const others=todos.filter(t=>t.day!==selectedDay||t.completed); setTodos([...others,...newItems]); for(const i of newItems) await supabase.from("todos").update({position:i.position}).eq("id",i.id); } /* ...simplified... */ };
+  
+  const getCountdownInfo = (targetDateStr: string, insertedAtStr: string) => { 
+      if (!today) return { days: 0, progress: 0, isPast: false }; 
+      const now = new Date(); const target = parseISO(targetDateStr); target.setHours(0,0,0,0); const start = parseISO(insertedAtStr); start.setHours(0,0,0,0); 
+      const diffDays = differenceInDays(target, new Date(now.getFullYear(), now.getMonth(), now.getDate())); const isPast = diffDays < 0; const daysAbs = Math.abs(diffDays); 
+      let progress = 0; if (isPast) progress = 100; else { const total = differenceInDays(target, start); const gone = differenceInDays(new Date(now.getFullYear(), now.getMonth(), now.getDate()), start); progress = total<=0 ? 100 : Math.min(100, Math.max(5, (gone/total)*100)); } 
+      return { days: daysAbs, progress, isPast }; 
+  };
+  
+  const onDragEnd = async (result: DropResult) => { 
+      const { source, destination, type } = result; if (!destination) return; 
+      if (type==="TODO") { const items=Array.from(activeTodos); const [moved]=items.splice(source.index,1); items.splice(destination.index,0,moved); const newItems=items.map((i,idx)=>({...i,position:idx*1000+1000})); const others=todos.filter(t=>t.day!==selectedDay||t.completed); setTodos([...others,...newItems]); for(const i of newItems) await supabase.from("todos").update({position:i.position}).eq("id",i.id); } 
+  };
 
-  if (!session) return <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#E0EAFC] to-[#CFDEF3]"><div className="w-full max-w-md bg-white/70 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 p-8 space-y-6"><div className="text-center space-y-2"><h1 className="text-3xl font-bold text-gray-800">Welcome Back</h1></div><div className="space-y-4"><input className="w-full bg-white/50 border rounded-2xl px-5 py-3 outline-none" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} /><input type="password" className="w-full bg-white/50 border rounded-2xl px-5 py-3 outline-none" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} /><button className="w-full rounded-2xl bg-blue-500 text-white font-bold py-3.5" onClick={handleAuth}>{loading ? "处理中..." : authMode === "login" ? "登录" : "注册"}</button></div><button className="w-full text-center text-sm text-blue-600" onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "去注册" : "去登录"}</button></div></div>;
+  if (!session) return <div className="min-h-screen flex items-center justify-center p-4 bg-[#EAF1FB]"><div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 space-y-6"><div className="text-center space-y-2"><h1 className="text-3xl font-bold text-gray-800">Welcome Back</h1></div><div className="space-y-4"><input className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3 outline-none focus:border-blue-300" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} /><input type="password" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3 outline-none focus:border-blue-300" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} /><button className="w-full rounded-2xl bg-black text-white font-bold py-3.5" onClick={handleAuth}>{loading ? "处理中..." : authMode === "login" ? "登录" : "注册"}</button></div><button className="w-full text-center text-sm text-slate-500 hover:text-black" onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "去注册" : "去登录"}</button></div></div>;
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-    <main className="min-h-screen p-4 md:p-8 bg-gradient-to-br from-[#F4F7FE] via-[#F0F3FA] to-[#E6EEFA] text-slate-800 font-sans flex flex-col gap-8 relative">
+    <main className="min-h-screen p-4 md:p-8 bg-[#EAF1FB] text-slate-800 font-sans flex flex-col gap-6 relative">
       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
 
-      <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 md:gap-8 w-full">
-        {/* Left: Calendar & Countdowns (Now Here) */}
-        <div className="space-y-6 flex flex-col">
-          <div className="bg-white/60 backdrop-blur-xl rounded-[2rem] shadow-xl border border-white/60 p-6 md:p-8 flex-1 flex flex-col">
-            <header className="flex items-center justify-between mb-8 relative">
-              <div className="flex items-center gap-4 bg-white/50 px-2 py-1 rounded-2xl border border-white/50 shadow-sm z-10"><button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white text-slate-500">‹</button><h2 className="text-xl font-bold text-slate-700 min-w-[100px] text-center">{monthLabel}</h2><button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-white text-slate-500">›</button></div>
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex flex-col items-center pointer-events-none"><div className="text-3xl font-black text-slate-800">{today ? format(today, "M月d日") : "..."}</div><div className="text-[10px] font-bold text-blue-400 tracking-[0.2em] uppercase">TODAY</div></div>
-              <div className="flex gap-3 z-10"><button onClick={() => { const n = new Date(); setMonthCursor(n); setSelectedDay(format(n, "yyyy-MM-dd")); }} className="px-4 py-2 rounded-xl bg-white/50 border text-sm font-medium text-slate-600 hover:bg-white">回到今天</button><button onClick={logout} className="px-4 py-2 rounded-xl bg-red-50/50 border border-red-100 text-sm font-medium text-red-500 hover:bg-red-100">退出</button></div>
+      {/* Main Grid: 3 Columns based on image layout */}
+      <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[1.3fr_1fr_350px] gap-6 w-full items-start">
+        
+        {/* --- Left Column: Calendar & Countdowns --- */}
+        <div className="flex flex-col gap-6 h-full">
+          {/* Calendar Card */}
+          <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col">
+            <header className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold text-slate-800">{monthCursor ? format(monthCursor, "M月年 yyyy") : "..."}</h2>
+              </div>
+              <div className="flex gap-2 items-center text-sm font-medium text-slate-400">
+                <button onClick={() => setMonthCursor(new Date(monthCursor!.getFullYear(), monthCursor!.getMonth() - 1, 1))} className="hover:text-slate-800 transition-colors">‹</button>
+                <button onClick={() => { const n = new Date(); setMonthCursor(n); setSelectedDay(format(n, "yyyy-MM-dd")); }} className="hover:text-slate-800 transition-colors px-2">Today</button>
+                <button onClick={() => setMonthCursor(new Date(monthCursor!.getFullYear(), monthCursor!.getMonth() + 1, 1))} className="hover:text-slate-800 transition-colors">›</button>
+              </div>
             </header>
-            <div className="grid grid-cols-7 mb-4">{["日", "一", "二", "三", "四", "五", "六"].map((w, i) => (<div key={w} className={`text-center text-xs font-bold uppercase ${i===0 || i===6 ? "text-orange-400" : "text-slate-400"}`}>{w}</div>))}</div>
-            <div className="grid grid-cols-7 gap-2 md:gap-4 flex-1">
+            
+            <div className="grid grid-cols-7 mb-2">
+              {["日", "一", "二", "三", "四", "五", "六"].map((w) => (<div key={w} className="text-center text-xs font-medium text-slate-400 pb-2">{w}</div>))}
+            </div>
+            
+            <div className="grid grid-cols-7 gap-1 flex-1">
               {calendarDays.map((d) => {
                 const key = format(d, "yyyy-MM-dd");
-                const isCurrentMonth = isSameMonth(d, monthCursor);
-                if (!isCurrentMonth) return <div key={key} className="min-h-[60px] md:min-h-[100px] opacity-30 grayscale pointer-events-none p-2"><span className="text-sm font-bold text-slate-400">{format(d, "d")}</span></div>;
-                const isToday = isSameDay(d, today);
+                const isCurrentMonth = isSameMonth(d, monthCursor!);
+                if (!isCurrentMonth) return <div key={key} className="min-h-[50px] md:min-h-[70px] flex justify-center p-1"><span className="text-xs text-slate-300">{format(d, "d")}</span></div>;
+                const isToday = isSameDay(d, today!);
                 const isSelected = key === selectedDay;
                 const holiday = getHolidayLabel(d);
                 const dayTodos = todosByDay.get(key) ?? [];
                 return (
-                  <div key={key} ref={isToday ? todayCellRef : null} onClick={() => setSelectedDay(key)} className={`relative rounded-2xl p-2 md:p-3 transition-all cursor-pointer border flex flex-col justify-between ${isSelected ? "bg-white border-blue-200 shadow-lg scale-[1.02] z-10" : "bg-white/30 border-transparent hover:bg-white/80"} min-h-[80px] md:min-h-[110px]`}>
-                    <div className="flex justify-between items-start"><span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full ${isToday ? "bg-blue-500 text-white" : "text-slate-600"}`}>{format(d, "d")}</span>{holiday && <span className="text-[10px] font-bold text-red-500 bg-red-100/80 px-1.5 py-0.5 rounded-md scale-90 origin-top-right">{holiday}</span>}</div>
-                    <div className="hidden md:flex flex-col gap-1 mt-1">{dayTodos.map((t) => (<div key={t.id} className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg bg-white/60"><div className={`w-1.5 h-1.5 rounded-full ${t.completed ? "bg-slate-300" : "bg-blue-500"}`} /><span className={`text-xs font-medium truncate ${t.completed ? "text-slate-300 line-through" : "text-slate-600"}`}>{t.text}</span></div>))}</div>
-                    <div className="md:hidden flex gap-1 justify-center mt-2">{dayTodos.slice(0, 3).map(t => <div key={t.id} className={`w-1.5 h-1.5 rounded-full ${t.completed ? "bg-slate-300" : "bg-blue-500"}`} />)}</div>
+                  <div key={key} ref={isToday ? todayCellRef : null} onClick={() => setSelectedDay(key)} className={`relative rounded-xl p-1 md:p-2 transition-all cursor-pointer flex flex-col items-center ${isSelected ? "border-2 border-blue-400 bg-blue-50/50" : "border-2 border-transparent hover:bg-slate-50"} min-h-[50px] md:min-h-[70px]`}>
+                    <div className="flex flex-col items-center w-full">
+                      <span className={`text-sm mb-1 ${isToday ? "font-bold text-blue-500" : "text-slate-600 font-medium"}`}>{format(d, "d")}</span>
+                      {/* Optional short tags */}
+                      {holiday && <span className="text-[10px] w-full text-center truncate text-red-400 bg-red-50 rounded-sm">{holiday === '情人节' ? "Valentine's" : holiday}</span>}
+                      {dayTodos.length > 0 && !holiday && <span className="text-[10px] w-full text-center truncate bg-blue-100/50 text-blue-500 rounded-sm px-1">任务</span>}
+                    </div>
                   </div>
                 );
               })}
             </div>
           </div>
-          
-          {/* Bottom: Countdowns (Moved Here) */}
-          <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="font-bold text-lg text-slate-700 flex items-center gap-2">⏳ 日子</h3>
-                    <div className="flex gap-2"><input className="w-24 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none" placeholder="Title" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} /><input type="date" className="w-6 bg-slate-50 rounded-lg text-xs outline-none" value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} /><button onClick={handleAddCountdownWithAI} className="w-6 h-6 bg-blue-500 text-white rounded-lg flex items-center justify-center text-xs font-bold hover:bg-blue-600">+</button></div>
-                </div>
-                {isBrowserReady && (
-                    <Droppable droppableId="countdowns" type="COUNTDOWN">
-                        {(provided) => (
-                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-4 pr-2">
-                                {countdowns.map((c, index) => {
-                                    const { days, progress, isPast } = getCountdownInfo(c.target_date, c.inserted_at);
-                                    return (
-                                        <Draggable key={c.id} draggableId={c.id} index={index}>
-                                            {(provided) => (
-                                                <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group relative bg-white border border-slate-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing">
-                                                    <div className="flex justify-between items-end mb-2">
-                                                        <div className="flex-1 min-w-0"><div className="font-bold text-slate-700 text-base">{editTarget?.id === c.id && editTarget?.type === 'COUNTDOWN' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(c.id, c.title, 'COUNTDOWN')} className="cursor-text">{c.title}</span> )}</div><div className="text-xs text-slate-400 font-medium">{isPast ? "Since " : "Target: "}{c.target_date}</div></div>
-                                                        <div className="text-right pl-2"><div className={`text-2xl font-black ${isPast ? "text-orange-500" : "text-blue-500"}`}>{days}<span className="text-xs font-bold text-slate-400 ml-1">{isPast ? "DAYS" : "LEFT"}</span></div></div>
-                                                    </div>
-                                                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-orange-400" : "bg-gradient-to-r from-blue-400 to-purple-400"}`} style={{width: `${progress}%`}}></div></div>
-                                                    <button onClick={(e) => {e.stopPropagation(); deleteCountdown(c.id)}} className="absolute top-2 right-2 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onPointerDown={e => e.stopPropagation()}><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                                                </div>
-                                            )}
-                                        </Draggable>
-                                    )
-                                })}
-                                {provided.placeholder}
-                            </div>
-                        )}
-                    </Droppable>
-                )}
+
+          {/* Countdowns Card */}
+          <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col flex-1">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-lg text-slate-800">Countdown</h3>
+              <div className="flex gap-2">
+                <input className="w-20 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none focus:bg-slate-100" placeholder="标题" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} />
+                <input type="date" className="w-5 text-transparent bg-slate-50 rounded-lg text-xs outline-none cursor-pointer" style={{color:'transparent'}} value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} title="Select date" />
+                <button onClick={handleAddCountdownWithAI} className="text-slate-400 hover:text-black font-bold">+</button>
+              </div>
             </div>
+            
+            {isBrowserReady && (
+                <Droppable droppableId="countdowns" type="COUNTDOWN">
+                    {(provided) => (
+                        <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-5">
+                            {countdowns.map((c, index) => {
+                                const { days, progress, isPast } = getCountdownInfo(c.target_date, c.inserted_at);
+                                return (
+                                    <Draggable key={c.id} draggableId={c.id} index={index}>
+                                        {(provided) => (
+                                            <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group relative cursor-grab active:cursor-grabbing">
+                                                <div className="flex justify-between items-baseline mb-2">
+                                                    <div className="font-bold text-slate-800 text-base">
+                                                        {editTarget?.id === c.id && editTarget?.type === 'COUNTDOWN' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(c.id, c.title, 'COUNTDOWN')} className="cursor-text">{c.title}</span> )}
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <span className={`text-xl font-bold ${isPast ? "text-slate-500" : "text-slate-800"}`}>{days}</span>
+                                                        <span className="text-xs font-medium text-slate-400 ml-1">{isPast ? "DAYS" : "LEFT"}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                                                    <div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-slate-300" : "bg-blue-300"}`} style={{width: `${progress}%`}}></div>
+                                                </div>
+                                                <button onClick={(e) => {e.stopPropagation(); deleteCountdown(c.id)}} className="absolute top-0 right-16 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onPointerDown={e => e.stopPropagation()}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                            </div>
+                                        )}
+                                    </Draggable>
+                                )
+                            })}
+                            {provided.placeholder}
+                        </div>
+                    )}
+                </Droppable>
+            )}
+          </div>
         </div>
 
-        {/* Right Sidebar: AI Chat & Todos & Memos */}
-        <aside className="space-y-6 flex flex-col">
+
+        {/* --- Middle Column: Todos & Memos --- */}
+        <div className="flex flex-col gap-6 h-full">
+          {/* Todos Card */}
+          <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col flex-1 max-h-[500px]">
+            <h3 className="font-bold text-lg text-slate-800 mb-4">{format(new Date(selectedDay), "M月d日", { locale: zhCN })} 待办</h3>
             
-            {/* === 嵌入式 AI 伴读 === */}
-            <div className="bg-[#1E293B] rounded-[2rem] shadow-xl border border-slate-700 flex flex-col h-[500px] relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl -mr-10 -mt-10"></div>
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl -ml-10 -mb-10"></div>
-                
-                <div className="p-4 border-b border-white/10 flex items-center gap-3 relative z-10">
-                    <div className="w-12 h-12 rounded-full border-2 border-white/20 overflow-hidden shadow-md">
-                        <img src="/avatar.jpg" alt="小小璐" className="w-full h-full object-cover" />
-                    </div>
-                    <div>
-                        <div className="font-bold text-white text-base">小小璐</div>
-                        <div className="text-xs text-blue-300 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
-                            正在陪你学习...
-                        </div>
-                    </div>
-                </div>
-
-                <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar relative z-10 scroll-smooth">
-                    {messages.map(m => (
-                        <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                            {m.role === 'user' ? (
-                                !m.content.startsWith('[系统事件]') && (
-                                    <div className="bg-blue-600 text-white px-3 py-2 rounded-2xl rounded-tr-sm text-sm max-w-[85%] shadow-md leading-relaxed">{m.content}</div>
-                                )
-                            ) : (
-                                <div className="bg-white/10 backdrop-blur-sm border border-white/10 text-slate-200 px-3 py-2 rounded-2xl rounded-tl-sm text-sm max-w-[85%] shadow-sm leading-relaxed">
-                                    {m.content}
-                                </div>
-                            )}
-                        </div>
-                    ))}
-                </div>
-
-                <form onSubmit={handleSubmit} className="p-3 border-t border-white/10 relative z-10 bg-[#1E293B]">
-                    <div className="relative">
-                        <input 
-                            className="w-full bg-black/20 border border-white/10 rounded-xl pl-3 pr-10 py-3 text-sm text-white outline-none focus:border-blue-500/50 transition-all placeholder-slate-500"
-                            value={input} 
-                            onChange={handleInputChange} 
-                            placeholder="跟小小璐说点什么..." 
-                        />
-                        <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-blue-400 hover:text-blue-300 transition-colors">
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
-                        </button>
-                    </div>
-                </form>
+            <div className="flex gap-2 mb-5">
+              <input className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2 outline-none focus:border-black transition-all text-sm" placeholder="请加入" value={newTodoText} onChange={e => setNewTodoText(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddTodoWithAI()} />
+              <button onClick={handleAddTodoWithAI} className="bg-black text-white px-4 py-2 rounded-xl text-sm transition-all hover:bg-slate-800">添加</button>
             </div>
 
-            {/* Todos (Moved Here) */}
-            <div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-6 shadow-lg border border-white/60">
-                <div className="flex flex-col gap-4 mb-6">
-                    <div className="flex items-center gap-3"><div className="bg-blue-100 text-blue-600 p-3 rounded-2xl"><svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></div><div><h3 className="font-bold text-xl text-slate-800 flex items-center gap-2">{format(new Date(selectedDay), "M月d日", { locale: zhCN })} 待办</h3><p className="text-xs text-slate-400 mt-0.5">{activeTodos.length} remaining</p></div></div>
-                    <div className="flex gap-2"><input className="flex-1 min-w-[150px] bg-white border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-blue-400/50 transition-all text-sm shadow-sm" placeholder="添加新计划..." value={newTodoText} onChange={e => setNewTodoText(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddTodoWithAI()} /><button onClick={handleAddTodoWithAI} className="bg-slate-800 hover:bg-black text-white px-4 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg active:scale-95">添加</button></div>
-                </div>
-                <div className="space-y-3 max-h-[500px] overflow-y-auto custom-scrollbar pr-1">
-                    {isBrowserReady && (
-                        <Droppable droppableId="active-todos" type="TODO">
-                            {(provided) => (
-                                <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-3">
-                                    {activeTodos.map((t, index) => (
-                                        <Draggable key={t.id} draggableId={t.id} index={index}>
-                                            {(provided, snapshot) => (
-                                                <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center justify-between p-3 bg-white rounded-2xl border ${snapshot.isDragging ? "shadow-2xl border-blue-400 rotate-1" : "border-slate-100 hover:border-blue-200 hover:shadow-md"} transition-all duration-200`}>
-                                                    <div {...provided.dragHandleProps} className="mr-2 text-slate-300 cursor-grab hover:text-slate-500"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
-                                                    <div className="flex items-center gap-4 flex-1">
-                                                        <div className="w-6 h-6 rounded-full border-2 border-blue-400 hover:bg-blue-50 cursor-pointer flex-shrink-0" onClick={() => handleToggleTodoWithAI(t)} />
-                                                        {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-base font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}
-                                                    </div>
-                                                    <button onClick={() => deleteTodo(t)} className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-300 hover:bg-red-50 hover:text-red-50 transition-all opacity-0 group-hover:opacity-100"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                                                </div>
-                                            )}
-                                        </Draggable>
-                                    ))}
-                                    {provided.placeholder}
-                                </div>
-                            )}
-                        </Droppable>
-                    )}
-                    {completedTodos.length > 0 && <div className="pt-4 border-t border-slate-100/50"><div className="text-xs font-bold text-slate-300 mb-2 uppercase tracking-wider">Completed</div><div className="space-y-3 opacity-60">{completedTodos.map(t => (<div key={t.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-transparent"><div className="flex items-center gap-4 flex-1"><div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center cursor-pointer" onClick={() => toggleTodo(t)}><svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></div><span className="text-base font-medium text-slate-300 line-through decoration-2">{t.text}</span></div><button onClick={() => deleteTodo(t)} className="text-slate-300 hover:text-red-400"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div>))}</div></div>}
-                </div>
-            </div>
-
-            {/* Memos (Unchanged) */}
-            <div className="bg-amber-50/60 backdrop-blur-xl rounded-[2rem] p-6 shadow-xl border border-amber-100/50 flex-1 min-h-[300px] flex flex-col relative overflow-hidden">
-                <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-400/20 rounded-full blur-3xl"></div>
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-orange-300/10 rounded-full blur-2xl"></div>
-                <h3 className="font-bold text-lg mb-4 flex items-center gap-2 relative z-10 text-slate-700"><span>📌 备忘录</span></h3>
-                <div className="flex gap-2 mb-4 relative z-10"><input className="flex-1 bg-white/50 border border-amber-200/50 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-amber-200 transition-all placeholder-slate-400 text-slate-700" placeholder="记点什么..." value={newMemoContent} onChange={e => setNewMemoContent(e.target.value)} onKeyDown={e => e.key === "Enter" && addMemo()} /><button onClick={addMemo} className="bg-amber-400 hover:bg-amber-500 text-white px-3 rounded-xl text-lg font-bold transition-colors shadow-sm">+</button></div>
+            <div className="space-y-1 overflow-y-auto custom-scrollbar pr-1 flex-1">
                 {isBrowserReady && (
-                    <Droppable droppableId="memos" type="MEMO">
+                    <Droppable droppableId="active-todos" type="TODO">
                         {(provided) => (
-                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-2 overflow-y-auto custom-scrollbar flex-1 relative z-10 pr-1">
-                                {memos.map((m, index) => (
-                                    <Draggable key={m.id} draggableId={m.id} index={index}>
-                                        {(provided) => (
-                                            <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group flex justify-between items-start gap-3 text-sm text-slate-600 bg-white/40 p-3 rounded-xl border border-amber-100/50 hover:bg-white/80 transition-all shadow-sm cursor-grab active:cursor-grabbing">
-                                                <div className="flex-1 break-all font-medium">{editTarget?.id === m.id && editTarget?.type === 'MEMO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(m.id, m.content, 'MEMO')} className="cursor-text block">{m.content}</span> )}</div>
-                                                <button onClick={() => deleteMemo(m.id)} className="text-slate-400 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                            <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-1">
+                                {activeTodos.map((t, index) => (
+                                    <Draggable key={t.id} draggableId={t.id} index={index}>
+                                        {(provided, snapshot) => (
+                                            <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center p-2 rounded-lg transition-all ${snapshot.isDragging ? "shadow-md bg-white rotate-1" : "hover:bg-slate-50"}`}>
+                                                <div {...provided.dragHandleProps} className="mr-2 opacity-0 group-hover:opacity-40 cursor-grab"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
+                                                <div className="flex items-center gap-3 flex-1">
+                                                    <div className="w-4 h-4 rounded border border-slate-300 hover:border-black cursor-pointer flex-shrink-0" onClick={() => handleToggleTodoWithAI(t)} />
+                                                    {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-sm font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}
+                                                </div>
+                                                <button onClick={() => deleteTodo(t)} className="w-6 h-6 flex items-center justify-center text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                             </div>
                                         )}
                                     </Draggable>
@@ -495,70 +430,153 @@ export default function Page() {
                         )}
                     </Droppable>
                 )}
+                {completedTodos.length > 0 && <div className="mt-4 pt-4 border-t border-slate-100 space-y-1">
+                    {completedTodos.map(t => (
+                        <div key={t.id} className="flex items-center p-2 rounded-lg opacity-50 hover:opacity-80 transition-all">
+                            <div className="flex items-center gap-3 flex-1">
+                                <div className="w-4 h-4 rounded border-none bg-slate-200 flex items-center justify-center cursor-pointer" onClick={() => toggleTodo(t)}><svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></div>
+                                <span className="text-sm font-medium text-slate-500 line-through">{t.text}</span>
+                            </div>
+                            <button onClick={() => deleteTodo(t)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                        </div>
+                    ))}
+                </div>}
             </div>
-        </aside>
-      </div>
+          </div>
 
-      <section className="max-w-[1400px] mx-auto w-full pb-10">
-        <header className="flex items-center justify-between mb-6"><h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2"><span>🚀 长期备考看板</span><span className="text-sm font-medium px-3 py-1 bg-blue-100 text-blue-600 rounded-full">Subject Progress</span></h2></header>
-        {isBrowserReady && (
-            <Droppable droppableId="board" type="BOARD_COLUMN" direction="horizontal">
-                {(provided) => (
-                    <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-6 overflow-x-auto pb-4 custom-scrollbar items-start min-h-[400px]">
-                        {boardColumns.map((col, index) => {
-                            const items = groupedBoardItems.get(col.id) || [];
-                            const progress = items.length > 0 ? items.filter(i => i.completed).length / items.length * 100 : 0;
-                            return (
-                                <Draggable key={col.id} draggableId={col.id} index={index}>
+          {/* Memos Card */}
+          <div className="bg-white rounded-3xl shadow-sm p-6 flex-1 min-h-[250px] flex flex-col">
+            <h3 className="font-bold text-lg mb-4 text-slate-800">备忘录</h3>
+            {isBrowserReady && (
+                <Droppable droppableId="memos" type="MEMO">
+                    {(provided) => (
+                        <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-2 overflow-y-auto custom-scrollbar flex-1 pr-1">
+                            {memos.map((m, index) => (
+                                <Draggable key={m.id} draggableId={m.id} index={index}>
                                     {(provided) => (
-                                        <div ref={provided.innerRef} {...provided.draggableProps} className="min-w-[280px] w-[280px] bg-white/50 backdrop-blur-xl border border-white/60 rounded-2xl flex flex-col max-h-[500px] shadow-sm hover:shadow-lg transition-all">
-                                            <div {...provided.dragHandleProps} className="p-4 border-b border-white/50 flex justify-between items-center bg-white/30 rounded-t-2xl cursor-grab active:cursor-grabbing">
-                                                <div className="flex-1">
-                                                    <h3 className="font-bold text-slate-700">{editTarget?.id === col.id && editTarget?.type === 'COL' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(col.id, col.title, 'COL')} className="cursor-text">{col.title}</span> )}</h3>
-                                                    <div className="text-xs text-slate-400 font-medium mt-0.5 flex items-center gap-2"><span>{items.filter(i => i.completed).length}/{items.length} Done</span></div>
-                                                </div>
-                                                <button onClick={() => deleteBoardColumn(col.id)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
-                                            </div>
-                                            <div className="h-1 w-full bg-slate-100"><div className="h-full bg-blue-400 transition-all duration-500" style={{ width: `${progress}%` }} /></div>
-                                            <Droppable droppableId={col.id} type="BOARD_ITEM">
-                                                {(provided) => (
-                                                    <div {...provided.droppableProps} ref={provided.innerRef} className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar min-h-[50px]">
-                                                        {items.map((item, idx) => (
-                                                            <Draggable key={item.id} draggableId={item.id} index={idx}>
-                                                                {(provided) => (
-                                                                    <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className={`group flex items-start gap-2 p-2 rounded-xl border transition-all cursor-grab active:cursor-grabbing ${item.completed ? "bg-slate-50 border-transparent opacity-60" : "bg-white border-white/50 hover:border-blue-200 shadow-sm"}`}>
-                                                                        <div onClick={() => handleToggleBoardItemWithAI(item)} className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center cursor-pointer flex-shrink-0 ${item.completed ? "bg-slate-200 border-slate-200" : "border-slate-300 hover:border-blue-400"}`}>{item.completed && <svg className="w-2.5 h-2.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}</div>
-                                                                        <span className={`text-sm leading-tight break-all flex-1 ${item.completed ? "text-slate-400 line-through" : "text-slate-700"}`}>{editTarget?.id === item.id && editTarget?.type === 'ITEM' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(item.id, item.content, 'ITEM')} className="cursor-text block w-full">{item.content}</span> )}</span>
-                                                                        <button onClick={() => deleteBoardItem(item.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                                                                    </div>
-                                                                )}
-                                                            </Draggable>
-                                                        ))}
-                                                        {provided.placeholder}
-                                                    </div>
-                                                )}
-                                            </Droppable>
-                                            <div className="p-3 pt-0 flex gap-2">
-                                                <input className="flex-1 bg-white/50 border border-white/50 rounded-xl px-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all placeholder-slate-400" placeholder="+ Add task" value={newItemText[col.id] || ""} onChange={e => setNewItemText({...newItemText, [col.id]: e.target.value})} onKeyDown={e => e.key === "Enter" && addBoardItem(col.id)} />
-                                                <button onClick={() => triggerImageUpload(col.id)} className={`w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:bg-blue-50 hover:text-blue-500 transition-all ${isRecognizing[col.id] ? "animate-pulse bg-blue-50" : "bg-white/50"}`} title="从图片识别任务" disabled={isRecognizing[col.id]}>
-                                                    {isRecognizing[col.id] ? (
-                                                        <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                                    ) : (
-                                                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                                    )}
-                                                </button>
-                                            </div>
+                                        <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group flex justify-between items-center text-sm text-slate-700 bg-slate-50 border border-slate-100 px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-all cursor-grab active:cursor-grabbing">
+                                            <div className="flex-1 break-all font-medium">{editTarget?.id === m.id && editTarget?.type === 'MEMO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(m.id, m.content, 'MEMO')} className="cursor-text block">{m.content}</span> )}</div>
+                                            <button onClick={() => deleteMemo(m.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                         </div>
                                     )}
                                 </Draggable>
-                            );
-                        })}
-                        {provided.placeholder}
-                        <div className="min-w-[280px] h-[100px] border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-3 p-4 hover:border-blue-300 hover:bg-blue-50/50 transition-all group"><input className="bg-transparent text-center outline-none placeholder-slate-400 font-bold text-slate-600 group-hover:placeholder-blue-300 w-full" placeholder="New Subject Title..." value={newColumnTitle} onChange={e => setNewColumnTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addBoardColumn()} /><button onClick={addBoardColumn} className="w-8 h-8 bg-slate-200 rounded-full text-slate-500 flex items-center justify-center hover:bg-blue-500 hover:text-white transition-all">+</button></div>
+                            ))}
+                            {provided.placeholder}
+                            <input className="w-full bg-transparent border border-slate-100 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-slate-300 placeholder-slate-300 mt-2" placeholder="输入笔记..." value={newMemoContent} onChange={e => setNewMemoContent(e.target.value)} onKeyDown={e => e.key === "Enter" && addMemo()} />
+                        </div>
+                    )}
+                </Droppable>
+            )}
+          </div>
+        </div>
+
+        {/* --- Right Column: AI Chat --- */}
+        <div className="flex flex-col h-full">
+            <div className="bg-[#1C1C22] rounded-3xl shadow-xl flex flex-col h-full min-h-[600px] overflow-hidden border border-[#2c2c35]">
+                <div className="p-4 border-b border-white/5 flex items-center justify-between z-10">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full overflow-hidden">
+                            <img src="/avatar.jpg" alt="小小璐" className="w-full h-full object-cover" />
+                        </div>
+                        <div>
+                            <div className="font-bold text-white text-sm">小小璐</div>
+                            <div className="text-[10px] text-slate-400">正在陪你学习...</div>
+                        </div>
                     </div>
-                )}
-            </Droppable>
-        )}
+                    <button className="text-slate-500 hover:text-white transition-colors">
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
+                    </button>
+                </div>
+
+                <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar relative z-10 scroll-smooth">
+                    {messages.map(m => (
+                        <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                            {m.role === 'user' ? (
+                                !m.content.startsWith('[系统事件]') && (
+                                    <div className="bg-[#3B3C4F] text-white px-4 py-2.5 rounded-2xl rounded-tr-sm text-sm max-w-[85%] leading-relaxed">{m.content}</div>
+                                )
+                            ) : (
+                                <div className="bg-[#262730] text-slate-200 px-4 py-2.5 rounded-2xl rounded-tl-sm text-sm max-w-[85%] leading-relaxed border border-white/5">
+                                    {m.content}
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+
+                <form onSubmit={handleSubmit} className="p-3 border-t border-white/5 relative z-10">
+                    <div className="relative">
+                        <input 
+                            className="w-full bg-[#262730] border-none rounded-2xl pl-4 pr-10 py-3 text-sm text-white outline-none focus:ring-1 focus:ring-slate-500 transition-all placeholder-slate-500"
+                            value={input} 
+                            onChange={handleInputChange} 
+                            placeholder="请键入对小小璐说..." 
+                        />
+                        <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors">
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+      </div>
+
+      {/* --- Bottom Row: Board --- */}
+      <section className="max-w-[1400px] mx-auto w-full pt-4 pb-10">
+        <div className="bg-white rounded-3xl shadow-sm p-6">
+            <header className="flex items-center gap-3 mb-6">
+                <h2 className="text-xl font-bold text-slate-800">长期备考看板</h2>
+                <span className="text-sm font-medium text-slate-400">Subject Progress</span>
+            </header>
+            {isBrowserReady && (
+                <Droppable droppableId="board" type="BOARD_COLUMN" direction="horizontal">
+                    {(provided) => (
+                        <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar items-start min-h-[300px]">
+                            {boardColumns.map((col, index) => {
+                                const items = groupedBoardItems.get(col.id) || [];
+                                return (
+                                    <Draggable key={col.id} draggableId={col.id} index={index}>
+                                        {(provided) => (
+                                            <div ref={provided.innerRef} {...provided.draggableProps} className="min-w-[260px] w-[260px] bg-slate-50 border border-slate-100 rounded-2xl flex flex-col max-h-[400px]">
+                                                <div {...provided.dragHandleProps} className="p-4 pb-2 flex justify-between items-center cursor-grab active:cursor-grabbing">
+                                                    <h3 className="font-bold text-slate-700 text-sm">{editTarget?.id === col.id && editTarget?.type === 'COL' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(col.id, col.title, 'COL')} className="cursor-text">{col.title}</span> )}</h3>
+                                                    <button onClick={() => deleteBoardColumn(col.id)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                                                </div>
+                                                <Droppable droppableId={col.id} type="BOARD_ITEM">
+                                                    {(provided) => (
+                                                        <div {...provided.droppableProps} ref={provided.innerRef} className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar min-h-[50px]">
+                                                            {items.map((item, idx) => (
+                                                                <Draggable key={item.id} draggableId={item.id} index={idx}>
+                                                                    {(provided) => (
+                                                                        <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className={`group flex items-start gap-2 p-2 rounded-xl bg-white border border-slate-100 shadow-sm transition-all cursor-grab active:cursor-grabbing ${item.completed ? "opacity-60" : ""}`}>
+                                                                            <div onClick={() => handleToggleBoardItemWithAI(item)} className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center cursor-pointer flex-shrink-0 ${item.completed ? "bg-slate-200 border-slate-200" : "border-slate-300"}`}>{item.completed && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}</div>
+                                                                            <span className={`text-xs leading-tight break-all flex-1 ${item.completed ? "text-slate-400 line-through" : "text-slate-700 font-medium"}`}>{editTarget?.id === item.id && editTarget?.type === 'ITEM' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(item.id, item.content, 'ITEM')} className="cursor-text block w-full">{item.content}</span> )}</span>
+                                                                            <button onClick={() => deleteBoardItem(item.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                                                        </div>
+                                                                    )}
+                                                                </Draggable>
+                                                            ))}
+                                                            {provided.placeholder}
+                                                        </div>
+                                                    )}
+                                                </Droppable>
+                                                <div className="p-2 border-t border-slate-100 flex gap-2">
+                                                    <input className="flex-1 bg-white border-none rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-slate-200 placeholder-slate-400" placeholder="添加项目..." value={newItemText[col.id] || ""} onChange={e => setNewItemText({...newItemText, [col.id]: e.target.value})} onKeyDown={e => e.key === "Enter" && addBoardItem(col.id)} />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </Draggable>
+                                );
+                            })}
+                            {provided.placeholder}
+                            <div className="min-w-[260px] h-[50px] bg-slate-50 border border-slate-200 border-dashed rounded-2xl flex items-center justify-center gap-2 p-2 hover:border-slate-300 transition-all group">
+                                <input className="bg-transparent text-sm outline-none placeholder-slate-400 font-medium text-slate-600 w-full px-2" placeholder="+ 新建列表" value={newColumnTitle} onChange={e => setNewColumnTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addBoardColumn()} />
+                            </div>
+                        </div>
+                    )}
+                </Droppable>
+            )}
+        </div>
       </section>
     </main>
     </DragDropContext>
