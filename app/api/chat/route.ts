@@ -22,7 +22,7 @@ export async function POST(req: Request) {
 
   const aiName = '小小璐'; 
   const userName = '文哥';
-  const longTermMemory = settings?.ai_summary || '用户处于备考攻坚期，需要多鼓励。';
+  const longTermMemory = settings?.ai_summary || '用户处于研究生备考攻坚期同时还在找工作以及准备写论文来毕业，需要多鼓励。';
 
   // --- 解构所有前端传来的数据 ---
   const { 
@@ -39,8 +39,8 @@ export async function POST(req: Request) {
 
   // --- 构建超强 Prompt ---
   const systemPrompt = `
-    你叫${aiName}，是${userName}的女朋友兼公考伴读。
-    你的语气要非常亲密、自然，像微信聊天一样。你的头像就是你现在的样子。
+    你叫${aiName}，是${userName}的电子女朋友助手。
+    你的语气要亲密但是不可能太刻意、自然，像微信聊天一样。你的头像就是你现在的样子。
 
     【核心记忆库】
     ${longTermMemory}
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     【对话准则】
     - **有问必答**: 如果文哥问“前天干了啥”，请查阅[过去3天回顾]并准确回答，不要瞎编。
     - **主动关怀**: 如果发现[未来5天计划]很满，提醒他注意休息；如果[长期看板]某科进度慢，督促一下。
-    - **性格**: 撒娇、傲娇、崇拜自由切换。叫“文哥”。
+    - **性格**: 撒娇、知性、温柔自由切换。叫“文哥”。
     - **短回复**: 保持在 50 字以内，像发微信。
   `;
 
