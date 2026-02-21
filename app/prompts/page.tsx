@@ -119,8 +119,9 @@ export default function PromptsPage() {
     }
   }
 
-  // --- 🌟 核心拖拽逻辑 ---
-  const onDragEnd = async (result: DropResult) => {
+  // --- 🌟 核心拖拽逻辑 (修复闪烁问题) ---
+  // 注意：这里去掉了 async，确保 React 状态更新是绝对同步的
+  const onDragEnd = (result: DropResult) => {
     if (!result.destination) return;
     
     const sourceIndex = result.source.index;
@@ -145,12 +146,13 @@ export default function PromptsPage() {
       newPosition = (prevPos + nextPos) / 2;
     }
 
-    // 乐观更新视图：更新坐标位置
-    const updatedItem = { ...movedItem, position: newPosition };
-    setPrompts(prev => prev.map(p => p.id === movedItem.id ? updatedItem : p));
+    // 1. 同步、立刻更新本地视图，彻底切断回弹的可能性
+    setPrompts(prev => prev.map(p => p.id === movedItem.id ? { ...p, position: newPosition } : p));
 
-    // 异步更新数据库
-    await supabase.from("prompts").update({ position: newPosition }).eq("id", movedItem.id);
+    // 2. 异步将结果推送到数据库 (后台静默执行)
+    supabase.from("prompts").update({ position: newPosition }).eq("id", movedItem.id).then(({ error }) => {
+      if (error) console.error("排序保存失败", error);
+    });
   };
 
   // --- 过滤与排序逻辑 ---
@@ -163,7 +165,7 @@ export default function PromptsPage() {
                           p.content.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCategory && matchSearch;
     })
-    .sort((a, b) => b.position - a.position); // 🌟 修复关键点
+    .sort((a, b) => b.position - a.position);
 
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主看板页面登录...</p></div>;
 
@@ -225,8 +227,9 @@ export default function PromptsPage() {
                             <div 
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              className={`bg-white rounded-3xl p-6 shadow-sm border flex flex-col h-[340px] transition-all group ${
-                                snapshot.isDragging ? "border-blue-400 shadow-xl scale-[1.02] rotate-1 z-50" : "border-slate-50 hover:shadow-md"
+                              // 🌟 核心修复点 2：移除了 transition-all 和 transform，改为专门针对色彩和阴影做过渡，彻底避免和拖拽引擎打架
+                              className={`bg-white rounded-3xl p-6 border flex flex-col h-[340px] group transition-shadow transition-colors duration-200 ${
+                                snapshot.isDragging ? "border-blue-400 shadow-2xl z-50" : "border-slate-50 shadow-sm hover:shadow-md"
                               }`}
                             >
                               <div className="flex justify-between items-start mb-3">
