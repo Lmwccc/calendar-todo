@@ -15,13 +15,13 @@ type PromptItem = {
   category: string;
   created_at: string;
   updated_at: string;
-  position: number; // 🌟 新增：用于全局排序的权重
+  position: number;
 };
 
 export default function PromptsPage() {
   const [session, setSession] = useState<any>(null);
   const [prompts, setPrompts] = useState<PromptItem[]>([]);
-  const [isBrowserReady, setIsBrowserReady] = useState(false); // 避免 DND 在服务端渲染报错
+  const [isBrowserReady, setIsBrowserReady] = useState(false); 
   
   // UI 状态
   const [searchQuery, setSearchQuery] = useState("");
@@ -50,7 +50,7 @@ export default function PromptsPage() {
     const { data, error } = await supabase
       .from("prompts")
       .select("*")
-      .order("position", { ascending: false }); // 🌟 改为按拖拽的坐标排序（越大越靠前）
+      .order("position", { ascending: false }); 
     if (error) {
       console.error(error);
     } else {
@@ -94,7 +94,7 @@ export default function PromptsPage() {
           user_id: session.user.id, 
           created_at: now, 
           updated_at: now,
-          position: new Date().getTime() // 🌟 新建时默认放在最前面（时间戳最大）
+          position: new Date().getTime() 
         });
       if (error) alert(error.message);
     }
@@ -127,45 +127,43 @@ export default function PromptsPage() {
     const destIndex = result.destination.index;
     if (sourceIndex === destIndex) return;
 
-    // 因为用户可能在某个分类下拖拽，所以基于当前渲染的过滤列表来计算
     const newFiltered = Array.from(filteredPrompts);
     const [movedItem] = newFiltered.splice(sourceIndex, 1);
     newFiltered.splice(destIndex, 0, movedItem);
 
-    // 计算新的中间坐标 (Position)
     let newPosition = movedItem.position;
     
     if (newFiltered.length === 1) {
-      newPosition = new Date().getTime(); // 只有1个没啥好算的
+      newPosition = new Date().getTime(); 
     } else if (destIndex === 0) {
-      // 拖到了最顶部：比现在的第一个还要大
       newPosition = newFiltered[1].position + 1000;
     } else if (destIndex === newFiltered.length - 1) {
-      // 拖到了最底部：比现在的最后一个还要小
       newPosition = newFiltered[newFiltered.length - 2].position - 1000;
     } else {
-      // 拖到了中间：取前后两个卡片的中间值
       const prevPos = newFiltered[destIndex - 1].position;
       const nextPos = newFiltered[destIndex + 1].position;
       newPosition = (prevPos + nextPos) / 2;
     }
 
-    // 1. 乐观更新当前视图
+    // 乐观更新视图：更新坐标位置
     const updatedItem = { ...movedItem, position: newPosition };
     setPrompts(prev => prev.map(p => p.id === movedItem.id ? updatedItem : p));
 
-    // 2. 异步更新数据库
+    // 异步更新数据库
     await supabase.from("prompts").update({ position: newPosition }).eq("id", movedItem.id);
   };
 
-  // --- 过滤逻辑 ---
+  // --- 过滤与排序逻辑 ---
   const categories = ["全部", ...Array.from(new Set(prompts.map(p => p.category)))];
-  const filteredPrompts = prompts.filter(p => {
-    const matchCategory = activeCategory === "全部" || p.category === activeCategory;
-    const matchSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                        p.content.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCategory && matchSearch;
-  });
+  
+  const filteredPrompts = prompts
+    .filter(p => {
+      const matchCategory = activeCategory === "全部" || p.category === activeCategory;
+      const matchSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          p.content.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchCategory && matchSearch;
+    })
+    .sort((a, b) => b.position - a.position); // 🌟 修复关键点
 
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主看板页面登录...</p></div>;
 
@@ -209,7 +207,6 @@ export default function PromptsPage() {
             ))}
           </div>
 
-          {/* 🌟 拖拽上下文包裹区域 */}
           {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
               <Droppable droppableId="prompts-grid" direction="horizontal">
@@ -235,7 +232,6 @@ export default function PromptsPage() {
                               <div className="flex justify-between items-start mb-3">
                                 <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md">{prompt.category}</span>
                                 <div className="flex items-center gap-1">
-                                  {/* 🌟 拖拽专属小把手 */}
                                   <div {...provided.dragHandleProps} className="w-7 h-7 flex items-center justify-center text-slate-300 hover:text-slate-500 hover:bg-slate-50 cursor-grab active:cursor-grabbing rounded-lg transition-colors" title="按住拖拽排序">
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 8h16M4 16h16" /></svg>
                                   </div>
@@ -281,7 +277,7 @@ export default function PromptsPage() {
           )}
         </div>
 
-        {/* 弹窗 (Modal) 保持不变 */}
+        {/* 弹窗 (Modal) */}
         {isModalOpen && (
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
