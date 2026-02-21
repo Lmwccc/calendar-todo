@@ -28,7 +28,8 @@ export default function PromptsPage() {
   // 弹窗表单状态
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ title: "", content: "", category: "通用" });
+  // 优化：category 默认设为空字符串，方便点开下拉框时展示全部选项
+  const [formData, setFormData] = useState({ title: "", content: "", category: "" });
 
   // 初始化与数据拉取
   useEffect(() => {
@@ -45,7 +46,7 @@ export default function PromptsPage() {
     const { data, error } = await supabase
       .from("prompts")
       .select("*")
-      .order("updated_at", { ascending: false }); // 按最新更新时间排序
+      .order("updated_at", { ascending: false }); 
     if (error) {
       console.error(error);
     } else {
@@ -56,7 +57,8 @@ export default function PromptsPage() {
   // --- CRUD 操作 ---
   function openAddModal() {
     setEditingId(null);
-    setFormData({ title: "", content: "", category: "通用" });
+    // 每次新建时清空表单
+    setFormData({ title: "", content: "", category: "" });
     setIsModalOpen(true);
   }
 
@@ -70,19 +72,21 @@ export default function PromptsPage() {
     if (!formData.title.trim() || !formData.content.trim()) return alert("标题和内容不能为空！");
     
     const now = new Date().toISOString();
+    // 优化：如果用户没有填分类，默认分配到 "通用"
+    const finalCategory = formData.category.trim() || "通用";
     
     if (editingId) {
       // 更新现有提示词
       const { error } = await supabase
         .from("prompts")
-        .update({ ...formData, updated_at: now })
+        .update({ title: formData.title, content: formData.content, category: finalCategory, updated_at: now })
         .eq("id", editingId);
       if (error) alert(error.message);
     } else {
       // 新增提示词
       const { error } = await supabase
         .from("prompts")
-        .insert({ ...formData, user_id: session.user.id, created_at: now, updated_at: now });
+        .insert({ title: formData.title, content: formData.content, category: finalCategory, user_id: session.user.id, created_at: now, updated_at: now });
       if (error) alert(error.message);
     }
     
@@ -231,12 +235,20 @@ export default function PromptsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-2">分类</label>
-                  <input type="text" placeholder="例如：写作、代码、画图" list="category-list" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} />
+                  <input 
+                    type="text" 
+                    placeholder="输入新分类，或从下拉列表选择" 
+                    list="category-list" 
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800" 
+                    value={formData.category} 
+                    onChange={e => setFormData({...formData, category: e.target.value})} 
+                  />
+                  {/* 优化：动态渲染数据库中已存在的分类，并剔除"全部" */}
                   <datalist id="category-list">
-                    <option value="通用" />
-                    <option value="写作" />
-                    <option value="代码" />
-                    <option value="阅读" />
+                    {categories.filter(c => c !== "全部").map(cat => (
+                      <option key={cat} value={cat} />
+                    ))}
+                    {!categories.includes("通用") && <option value="通用" />}
                   </datalist>
                 </div>
                 <div className="flex flex-col flex-1 min-h-[200px]">
