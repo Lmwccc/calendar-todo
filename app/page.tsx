@@ -279,7 +279,7 @@ export default function Page() {
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => { /* unchanged logic */ };
   const triggerImageUpload = (colId: string) => { setActiveUploadColId(colId); fileInputRef.current?.click(); };
   const startEdit = (id: string, text: string, type: EditTarget['type']) => { setEditTarget({ id, type }); setEditText(text); };
-  const saveEdit = async () => { /* unchanged logic */ if (!editTarget || !editText.trim()) { setEditTarget(null); return; } const { id, type } = editTarget; const text = editText.trim(); if (type === 'TODO') { await supabase.from("todos").update({ text }).eq("id", id); setTodos(prev => prev.map(i => i.id === id ? { ...i, text } : i)); } else if (type === 'COUNTDOWN') { await supabase.from("countdowns").update({ title: text }).eq("id", id); setCountdowns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'MEMO') { await supabase.from("memos").update({ content: text }).eq("id", id); setMemos(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } else if (type === 'COL') { await supabase.from("board_columns").update({ title: text }).eq("id", id); setBoardColumns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'ITEM') { await supabase.from("board_items").update({ content: text }).eq("id", id); setBoardItems(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } setEditTarget(null); };
+  const saveEdit = async () => { if (!editTarget || !editText.trim()) { setEditTarget(null); return; } const { id, type } = editTarget; const text = editText.trim(); if (type === 'TODO') { await supabase.from("todos").update({ text }).eq("id", id); setTodos(prev => prev.map(i => i.id === id ? { ...i, text } : i)); } else if (type === 'COUNTDOWN') { await supabase.from("countdowns").update({ title: text }).eq("id", id); setCountdowns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'MEMO') { await supabase.from("memos").update({ content: text }).eq("id", id); setMemos(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } else if (type === 'COL') { await supabase.from("board_columns").update({ title: text }).eq("id", id); setBoardColumns(prev => prev.map(i => i.id === id ? { ...i, title: text } : i)); } else if (type === 'ITEM') { await supabase.from("board_items").update({ content: text }).eq("id", id); setBoardItems(prev => prev.map(i => i.id === id ? { ...i, content: text } : i)); } setEditTarget(null); };
   const renderEditInput = () => ( <input autoFocus className="flex-1 bg-blue-50/50 px-2 py-1 rounded outline-none text-slate-700 font-medium min-w-0" value={editText} onChange={(e) => setEditText(e.target.value)} onBlur={saveEdit} onKeyDown={(e) => e.key === "Enter" && saveEdit()} /> );
   
   const getCountdownInfo = (targetDateStr: string, insertedAtStr: string) => { 
@@ -311,7 +311,7 @@ export default function Page() {
           <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col">
             <header className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-800">{monthCursor ? format(monthCursor, "M月年 yyyy") : "..."}</h2>
+                <h2 className="text-lg font-bold text-slate-800">{monthCursor ? format(monthCursor, "M月 yyyy") : "..."}</h2>
               </div>
               <div className="flex gap-2 items-center text-sm font-medium text-slate-400">
                 <button onClick={() => setMonthCursor(new Date(monthCursor!.getFullYear(), monthCursor!.getMonth() - 1, 1))} className="hover:text-slate-800 transition-colors">‹</button>
@@ -328,8 +328,8 @@ export default function Page() {
               {calendarDays.map((d) => {
                 const key = format(d, "yyyy-MM-dd");
                 const isCurrentMonth = isSameMonth(d, monthCursor!);
-                // 非当前月的日期，稍微留点高度并靠右对齐
-                if (!isCurrentMonth) return <div key={key} className="min-h-[80px] flex justify-end p-2 opacity-30"><span className="text-xs text-slate-400">{format(d, "d")}</span></div>;
+                // 非当前月的日期，稍微留点高度并居中对齐
+                if (!isCurrentMonth) return <div key={key} className="min-h-[85px] flex justify-center p-2 opacity-30"><span className="text-sm text-slate-400">{format(d, "d")}</span></div>;
                 
                 const isToday = isSameDay(d, today!);
                 const isSelected = key === selectedDay;
@@ -337,18 +337,18 @@ export default function Page() {
                 const dayTodos = todosByDay.get(key) ?? [];
                 
                 return (
-                  <div key={key} ref={isToday ? todayCellRef : null} onClick={() => setSelectedDay(key)} className={`relative rounded-xl p-1.5 md:p-2 transition-all cursor-pointer flex flex-col ${isSelected ? "border-2 border-blue-400 bg-blue-50/50" : "border-2 border-transparent hover:bg-slate-50"} min-h-[80px]`}>
+                  <div key={key} ref={isToday ? todayCellRef : null} onClick={() => setSelectedDay(key)} className={`relative rounded-[14px] p-1 transition-all cursor-pointer flex flex-col items-center ${isSelected ? "border border-blue-400" : "border border-transparent hover:bg-slate-50"} min-h-[85px]`}>
                     
-                    {/* 头部：日期与节假日 */}
-                    <div className="flex justify-between items-start w-full mb-1">
-                      <span className={`text-xs md:text-sm ${isToday ? "font-bold w-6 h-6 flex items-center justify-center bg-blue-500 text-white rounded-full" : "text-slate-600 font-medium pl-1"}`}>{format(d, "d")}</span>
-                      {holiday && <span className="text-[9px] md:text-[10px] truncate text-red-500 bg-red-50 px-1 rounded-sm">{holiday === '情人节' ? "Valentine's" : holiday}</span>}
-                    </div>
+                    {/* 日期数字（按示例图居中） */}
+                    <span className={`text-sm mt-1 mb-1 ${isToday ? "font-bold text-blue-500" : "text-slate-600"}`}>{format(d, "d")}</span>
 
-                    {/* 待办事项列表：纵向排列，完整显示文字 */}
-                    <div className="flex flex-col gap-[2px] w-full overflow-hidden mt-0.5">
+                    {/* 节假日（浅红底色） */}
+                    {holiday && <span className="text-[10px] truncate text-[#FF7D7D] bg-[#FFF0F0] px-1.5 py-[3px] rounded w-11/12 text-center mb-[3px]">{holiday === '情人节' ? "Valentine's" : holiday}</span>}
+
+                    {/* 待办事项列表（浅蓝底色，保留齐全显示文字） */}
+                    <div className="flex flex-col gap-[3px] w-full overflow-hidden items-center">
                         {dayTodos.map(t => (
-                            <div key={t.id} className={`text-[9px] md:text-[10px] leading-tight truncate px-1.5 py-0.5 rounded-sm w-full transition-all ${t.completed ? "bg-slate-100 text-slate-400 line-through" : "bg-blue-100/60 text-blue-600 font-medium"}`}>
+                            <div key={t.id} className={`text-[10px] leading-tight truncate px-1 py-[3px] rounded w-11/12 text-center transition-all ${t.completed ? "bg-slate-50 text-slate-300 line-through" : "bg-[#F0F5FF] text-[#638DFE]"}`}>
                                 {t.text}
                             </div>
                         ))}
@@ -358,6 +358,7 @@ export default function Page() {
                 );
               })}
             </div>
+          </div>
 
           {/* Countdowns Card */}
           <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col flex-1">
@@ -405,7 +406,6 @@ export default function Page() {
             )}
           </div>
         </div>
-
 
         {/* --- Middle Column: Todos & Memos --- */}
         <div className="flex flex-col gap-6 h-full">
