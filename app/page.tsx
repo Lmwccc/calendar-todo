@@ -324,28 +324,40 @@ export default function Page() {
               {["日", "一", "二", "三", "四", "五", "六"].map((w) => (<div key={w} className="text-center text-xs font-medium text-slate-400 pb-2">{w}</div>))}
             </div>
             
-            <div className="grid grid-cols-7 gap-1 flex-1">
+            <div className="grid grid-cols-7 gap-1 md:gap-2 flex-1">
               {calendarDays.map((d) => {
                 const key = format(d, "yyyy-MM-dd");
                 const isCurrentMonth = isSameMonth(d, monthCursor!);
-                if (!isCurrentMonth) return <div key={key} className="min-h-[50px] md:min-h-[70px] flex justify-center p-1"><span className="text-xs text-slate-300">{format(d, "d")}</span></div>;
+                // 非当前月的日期，稍微留点高度并靠右对齐
+                if (!isCurrentMonth) return <div key={key} className="min-h-[80px] flex justify-end p-2 opacity-30"><span className="text-xs text-slate-400">{format(d, "d")}</span></div>;
+                
                 const isToday = isSameDay(d, today!);
                 const isSelected = key === selectedDay;
                 const holiday = getHolidayLabel(d);
                 const dayTodos = todosByDay.get(key) ?? [];
+                
                 return (
-                  <div key={key} ref={isToday ? todayCellRef : null} onClick={() => setSelectedDay(key)} className={`relative rounded-xl p-1 md:p-2 transition-all cursor-pointer flex flex-col items-center ${isSelected ? "border-2 border-blue-400 bg-blue-50/50" : "border-2 border-transparent hover:bg-slate-50"} min-h-[50px] md:min-h-[70px]`}>
-                    <div className="flex flex-col items-center w-full">
-                      <span className={`text-sm mb-1 ${isToday ? "font-bold text-blue-500" : "text-slate-600 font-medium"}`}>{format(d, "d")}</span>
-                      {/* Optional short tags */}
-                      {holiday && <span className="text-[10px] w-full text-center truncate text-red-400 bg-red-50 rounded-sm">{holiday === '情人节' ? "Valentine's" : holiday}</span>}
-                      {dayTodos.length > 0 && !holiday && <span className="text-[10px] w-full text-center truncate bg-blue-100/50 text-blue-500 rounded-sm px-1">任务</span>}
+                  <div key={key} ref={isToday ? todayCellRef : null} onClick={() => setSelectedDay(key)} className={`relative rounded-xl p-1.5 md:p-2 transition-all cursor-pointer flex flex-col ${isSelected ? "border-2 border-blue-400 bg-blue-50/50" : "border-2 border-transparent hover:bg-slate-50"} min-h-[80px]`}>
+                    
+                    {/* 头部：日期与节假日 */}
+                    <div className="flex justify-between items-start w-full mb-1">
+                      <span className={`text-xs md:text-sm ${isToday ? "font-bold w-6 h-6 flex items-center justify-center bg-blue-500 text-white rounded-full" : "text-slate-600 font-medium pl-1"}`}>{format(d, "d")}</span>
+                      {holiday && <span className="text-[9px] md:text-[10px] truncate text-red-500 bg-red-50 px-1 rounded-sm">{holiday === '情人节' ? "Valentine's" : holiday}</span>}
                     </div>
+
+                    {/* 待办事项列表：纵向排列，完整显示文字 */}
+                    <div className="flex flex-col gap-[2px] w-full overflow-hidden mt-0.5">
+                        {dayTodos.map(t => (
+                            <div key={t.id} className={`text-[9px] md:text-[10px] leading-tight truncate px-1.5 py-0.5 rounded-sm w-full transition-all ${t.completed ? "bg-slate-100 text-slate-400 line-through" : "bg-blue-100/60 text-blue-600 font-medium"}`}>
+                                {t.text}
+                            </div>
+                        ))}
+                    </div>
+                    
                   </div>
                 );
               })}
             </div>
-          </div>
 
           {/* Countdowns Card */}
           <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col flex-1">
