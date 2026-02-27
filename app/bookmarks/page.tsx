@@ -5,57 +5,41 @@ import { supabase } from "@/lib/supabaseClient";
 import Sidebar from "@/components/Sidebar";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 
-type Bookmark = {
-  id: string;
-  user_id: string;
-  title: string;
-  url: string;
-  category: string;
-  position: number;
-};
+type Bookmark = { id: string; user_id: string; title: string; url: string; category: string; position: number; };
+type Category = { id: string; user_id: string; page_type: string; name: string; position: number; };
 
 export default function BookmarksPage() {
   const [session, setSession] = useState<any>(null);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]); // 新增：独立的分类状态
   const [isBrowserReady, setIsBrowserReady] = useState(false);
   
   const [activeCategory, setActiveCategory] = useState("全部");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   
+  // 书签弹窗状态
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ title: "", url: "", category: "" });
 
+  // 新增：新建分类弹窗状态
+  const [isCatModalOpen, setIsCatModalOpen] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+
   useEffect(() => setIsBrowserReady(true), []);
 
-  // --- 新增核心：捕捉小书签传过来的 URL 参数 ---
   useEffect(() => {
-    if (!isBrowserReady) return; // 确保在浏览器环境下运行
-
-    // 解析当前网址的参数
+    if (!isBrowserReady) return;
     const params = new URLSearchParams(window.location.search);
     const addTitle = params.get("addTitle");
     const addUrl = params.get("addUrl");
-
-    // 如果发现是从小书签跳过来的
     if (addTitle || addUrl) {
-      // 1. 自动填好表单数据，分类默认设为 "待整理" 方便后续归类
-      setFormData({
-        title: addTitle || "",
-        url: addUrl || "",
-        category: "待整理" 
-      });
+      setFormData({ title: addTitle || "", url: addUrl || "", category: "待整理" });
       setEditingId(null);
-      
-      // 2. 自动打开弹窗
       setIsModalOpen(true);
-
-      // 3. 擦除网址栏的参数，变成干净的 /bookmarks
-      // 这样刷新页面就不会再触发弹窗了
       window.history.replaceState(null, "", "/bookmarks");
     }
   }, [isBrowserReady]);
-  // ------------------------------------------------
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null));
@@ -64,17 +48,58 @@ export default function BookmarksPage() {
   }, []);
 
   useEffect(() => {
-    if (session?.user?.id) fetchBookmarks();
+    if (session?.user?.id) fetchData();
   }, [session?.user?.id]);
 
-  async function fetchBookmarks() {
-    const { data, error } = await supabase.from("bookmarks").select("*").order("position", { ascending: false });
-    if (!error && data) setBookmarks(data as Bookmark[]);
+  // 核心：同时拉取书签和分类，并自动同步旧分类
+  async function fetchData() {
+    const { data: bData } = await supabase.from("bookmarks").select("*").order("position", { ascending: false });
+    const { data: cData } = await supabase.from("custom_categories").select("*").eq("page_type", "bookmark").order("position", { ascending: false });
+    
+    if (bData && cData) {
+      setBookmarks(bData as Bookmark[]);
+      let currentCategories = cData as Category[];
+      
+      // 自动迁移逻辑：发现旧书签有新分类，自动录入分类表
+      const existingNames = new Set(currentCategories.map(c => c.name));
+      const toInsert = Array.from(new Set(bData.map(b => b.category)))
+        .filter(name => name && !existingNames.has(name) && name !== "全部")
+        .map(name => ({ name, page_type: 'bookmark', user_id: session.user.id, position: new Date().getTime() }));
+
+      if (toInsert.length > 0) {
+        await supabase.from("custom_categories").insert(toInsert);
+        const { data: newCData } = await supabase.from("custom_categories").select("*").eq("page_type", "bookmark").order("position", { ascending: false });
+        if (newCData) currentCategories = newCData as Category[];
+      }
+      setCategories(currentCategories);
+    }
   }
 
+  // --- 分类相关操作 ---
+  async function handleAddCategory() {
+    if (!newCatName.trim()) return;
+    if (categories.find(c => c.name === newCatName.trim())) return alert("该分类已存在！");
+    const newCat = { name: newCatName.trim(), page_type: 'bookmark', user_id: session.user.id, position: new Date().getTime() };
+    const { data, error } = await supabase.from("custom_categories").insert(newCat).select().single();
+    if (!error && data) {
+      setCategories(prev => [data, ...prev]);
+      setActiveCategory(data.name);
+      setIsCatModalOpen(false);
+      setNewCatName("");
+    }
+  }
+
+  async function handleDeleteCategory(id: string, name: string) {
+    if (!confirm(`确定删除分类 "${name}" 吗？这不会删除其中的书签。`)) return;
+    await supabase.from("custom_categories").delete().eq("id", id);
+    setCategories(prev => prev.filter(c => c.id !== id));
+    if (activeCategory === name) setActiveCategory("全部");
+  }
+
+  // --- 书签相关操作 ---
   function openAddModal() {
     setEditingId(null);
-    setFormData({ title: "", url: "", category: activeCategory === "全部" ? "账号组1" : activeCategory });
+    setFormData({ title: "", url: "", category: activeCategory === "全部" ? "工具" : activeCategory });
     setIsModalOpen(true);
   }
 
@@ -84,70 +109,76 @@ export default function BookmarksPage() {
     setIsModalOpen(true);
   }
 
-  async function handleSave() {
+  async function handleSaveBookmark() {
     if (!formData.title.trim() || !formData.url.trim()) return alert("标题和网址不能为空！");
     let url = formData.url.trim();
     if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'https://' + url;
-    
     const finalCategory = formData.category.trim() || "默认";
     
     if (editingId) {
       await supabase.from("bookmarks").update({ title: formData.title, url, category: finalCategory }).eq("id", editingId);
     } else {
-      await supabase.from("bookmarks").insert({ 
-        title: formData.title, url, category: finalCategory, user_id: session.user.id, position: new Date().getTime() 
-      });
+      await supabase.from("bookmarks").insert({ title: formData.title, url, category: finalCategory, user_id: session.user.id, position: new Date().getTime() });
     }
+    
+    // 如果输入的分类是全新的，自动加进分类表
+    if (!categories.find(c => c.name === finalCategory)) {
+      await supabase.from("custom_categories").insert({ name: finalCategory, page_type: 'bookmark', user_id: session.user.id, position: new Date().getTime() });
+    }
+    
     setIsModalOpen(false);
-    fetchBookmarks();
+    fetchData();
   }
 
-  async function handleDelete(id: string) {
+  async function handleDeleteBookmark(id: string) {
     if (!confirm("确定删除该书签？")) return;
     await supabase.from("bookmarks").delete().eq("id", id);
     setBookmarks(prev => prev.filter(b => b.id !== id));
   }
 
   async function handleCopy(id: string, url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch (err) { alert("复制失败"); }
+    try { await navigator.clipboard.writeText(url); setCopiedId(id); setTimeout(() => setCopiedId(null), 2000); } catch (err) { alert("复制失败"); }
   }
 
+  // --- 双重拖拽排序核心逻辑 ---
   const onDragEnd = async (result: DropResult) => {
-    if (!result.destination) return;
-    
-    const sourceIndex = result.source.index;
-    const destIndex = result.destination.index;
-    if (sourceIndex === destIndex) return;
+    const { source, destination, type } = result;
+    if (!destination || source.index === destination.index) return;
 
-    const newFiltered = Array.from(filteredBookmarks);
-    const [movedItem] = newFiltered.splice(sourceIndex, 1);
-    newFiltered.splice(destIndex, 0, movedItem);
+    // 1. 拖拽分类
+    if (type === "CATEGORY") {
+      const newCats = Array.from(categories);
+      const [moved] = newCats.splice(source.index, 1);
+      newCats.splice(destination.index, 0, moved);
 
-    let newPosition = movedItem.position;
-    if (newFiltered.length === 1) {
-      newPosition = new Date().getTime(); 
-    } else if (destIndex === 0) {
-      newPosition = newFiltered[1].position + 1000;
-    } else if (destIndex === newFiltered.length - 1) {
-      newPosition = newFiltered[newFiltered.length - 2].position - 1000;
-    } else {
-      const prevPos = newFiltered[destIndex - 1].position;
-      const nextPos = newFiltered[destIndex + 1].position;
-      newPosition = (prevPos + nextPos) / 2;
+      let newPos = moved.position;
+      if (newCats.length === 1) newPos = new Date().getTime(); 
+      else if (destination.index === 0) newPos = newCats[1].position + 1000;
+      else if (destination.index === newCats.length - 1) newPos = newCats[newCats.length - 2].position - 1000;
+      else newPos = (newCats[destination.index - 1].position + newCats[destination.index + 1].position) / 2;
+
+      setCategories(newCats.map(c => c.id === moved.id ? { ...c, position: newPos } : c));
+      await supabase.from("custom_categories").update({ position: newPos }).eq("id", moved.id);
+      return;
     }
 
-    setBookmarks(prev => prev.map(p => p.id === movedItem.id ? { ...p, position: newPosition } : p));
-    
-    supabase.from("bookmarks").update({ position: newPosition }).eq("id", movedItem.id).then(({ error }) => {
-      if (error) console.error("排序保存失败", error);
-    });
+    // 2. 拖拽书签
+    if (type === "ITEM") {
+      const newFiltered = Array.from(filteredBookmarks);
+      const [moved] = newFiltered.splice(source.index, 1);
+      newFiltered.splice(destination.index, 0, moved);
+
+      let newPos = moved.position;
+      if (newFiltered.length === 1) newPos = new Date().getTime(); 
+      else if (destination.index === 0) newPos = newFiltered[1].position + 1000;
+      else if (destination.index === newFiltered.length - 1) newPos = newFiltered[newFiltered.length - 2].position - 1000;
+      else newPos = (newFiltered[destination.index - 1].position + newFiltered[destination.index + 1].position) / 2;
+
+      setBookmarks(prev => prev.map(p => p.id === moved.id ? { ...p, position: newPos } : p));
+      await supabase.from("bookmarks").update({ position: newPos }).eq("id", moved.id);
+    }
   };
 
-  const categories = ["全部", ...Array.from(new Set(bookmarks.map(b => b.category)))];
   const filteredBookmarks = bookmarks.filter(b => activeCategory === "全部" || b.category === activeCategory).sort((a, b) => b.position - a.position);
 
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主页登录...</p></div>;
@@ -162,89 +193,132 @@ export default function BookmarksPage() {
             <button onClick={openAddModal} className="bg-black text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md hover:bg-slate-800 transition-colors">+ 添加书签</button>
           </header>
 
-          <div className="flex flex-wrap gap-2">
-            {categories.map(cat => (
-              <button key={cat} onClick={() => setActiveCategory(cat)} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${activeCategory === cat ? "bg-blue-500 text-white shadow-sm shadow-blue-200" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}>
-                {cat}
-              </button>
-            ))}
-          </div>
-
+          {/* 🌟 核心修改区：分类拖拽与新建 */}
           {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
-               <Droppable droppableId="bookmarks-grid" direction="horizontal">
-                 {(provided) => (
-                    <div {...provided.droppableProps} ref={provided.innerRef} className="flex flex-wrap gap-6 pb-10">
-                      {filteredBookmarks.length === 0 ? (
-                        <div className="w-full py-10 text-center text-slate-400">还没有任何书签哦</div>
-                      ) : (
-                        filteredBookmarks.map((bookmark, index) => (
-                          <Draggable key={bookmark.id} draggableId={bookmark.id} index={index}>
-                            {(provided, snapshot) => (
-                              <div 
-                                ref={provided.innerRef} 
-                                {...provided.draggableProps} 
-                                className={`w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] bg-white rounded-2xl p-5 border flex flex-col justify-between h-[150px] group transition-all duration-200 ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50" : "border-slate-50 shadow-sm hover:shadow-md"}`}
-                              >
-                                <div className="flex justify-between items-start">
-                                  <div className="flex flex-col min-w-0 pr-2">
-                                    <div className="flex items-center gap-2 mb-1.5">
-                                      <div {...provided.dragHandleProps} className="text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing">
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 8h16M4 16h16" /></svg>
-                                      </div>
-                                      <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded w-max">{bookmark.category}</span>
-                                    </div>
-                                    <h3 className="font-bold text-slate-800 truncate text-lg cursor-pointer hover:text-blue-500 transition-colors" onClick={() => openEditModal(bookmark)} title={bookmark.title}>{bookmark.title}</h3>
-                                    <p className="text-xs text-slate-400 truncate mt-1">{bookmark.url}</p>
-                                  </div>
-                                  <button onClick={() => handleDelete(bookmark.id)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                  </button>
-                                </div>
-                                
-                                <div className="flex items-center gap-2 mt-4">
-                                  <a href={bookmark.url} target="_blank" rel="noopener noreferrer" className="flex-1 text-center bg-black text-white py-2 rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors">跳转访问</a>
-                                  <button onClick={() => handleCopy(bookmark.id, bookmark.url)} className={`flex-1 text-center py-2 rounded-xl text-sm font-bold transition-colors ${copiedId === bookmark.id ? "bg-green-100 text-green-600" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
-                                    {copiedId === bookmark.id ? "已复制" : "复制链接"}
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </Draggable>
-                        ))
-                      )}
+              <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+                {/* 固定的“全部”按钮 */}
+                <button onClick={() => setActiveCategory("全部")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all flex-shrink-0 ${activeCategory === "全部" ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}>
+                  全部
+                </button>
+
+                {/* 可拖拽的分类列表 */}
+                <Droppable droppableId="categories-list" direction="horizontal" type="CATEGORY">
+                  {(provided) => (
+                    <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-2 items-center">
+                      {categories.map((cat, index) => (
+                        <Draggable key={cat.id} draggableId={cat.id} index={index}>
+                          {(provided, snapshot) => (
+                            <div
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              {...provided.dragHandleProps}
+                              className={`group relative px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-1 transition-all flex-shrink-0 cursor-grab active:cursor-grabbing ${snapshot.isDragging ? "shadow-lg scale-105 z-50 bg-blue-50 border-blue-200" : ""} ${activeCategory === cat.name ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}
+                              onClick={() => setActiveCategory(cat.name)}
+                            >
+                              <span>{cat.name}</span>
+                              <button onClick={(e) => { e.stopPropagation(); handleDeleteCategory(cat.id, cat.name); }} className={`ml-1 -mr-1.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${activeCategory === cat.name ? "hover:bg-blue-600 text-blue-200 hover:text-white" : "hover:bg-red-100 text-slate-300 hover:text-red-500"}`} title="删除分类">
+                                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                              </button>
+                            </div>
+                          )}
+                        </Draggable>
+                      ))}
                       {provided.placeholder}
                     </div>
-                 )}
-               </Droppable>
+                  )}
+                </Droppable>
+
+                {/* 新建空分类按钮 */}
+                <button onClick={() => setIsCatModalOpen(true)} className="px-3 py-1.5 rounded-full text-sm text-slate-400 border border-dashed border-slate-300 hover:text-slate-600 hover:border-slate-400 flex-shrink-0 transition-colors">
+                  + 新分类
+                </button>
+              </div>
+
+              {/* 书签拖拽区 */}
+              <Droppable droppableId="bookmarks-grid" direction="horizontal" type="ITEM">
+                {(provided) => (
+                  <div {...provided.droppableProps} ref={provided.innerRef} className="flex flex-wrap gap-6 pb-10 min-h-[200px]">
+                    {filteredBookmarks.length === 0 ? (
+                      <div className="w-full py-16 flex flex-col items-center justify-center text-slate-400 gap-3 border-2 border-dashed border-slate-200 rounded-3xl">
+                        <svg className="w-10 h-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
+                        <p>该分类下暂无书签</p>
+                      </div>
+                    ) : (
+                      filteredBookmarks.map((bookmark, index) => (
+                        <Draggable key={bookmark.id} draggableId={bookmark.id} index={index}>
+                          {(provided, snapshot) => (
+                            <div ref={provided.innerRef} {...provided.draggableProps} className={`w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] bg-white rounded-2xl p-5 border flex flex-col justify-between h-[150px] group transition-all duration-200 ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50" : "border-slate-50 shadow-sm hover:shadow-md"}`}>
+                              <div className="flex justify-between items-start">
+                                <div className="flex flex-col min-w-0 pr-2">
+                                  <div className="flex items-center gap-2 mb-1.5">
+                                    <div {...provided.dragHandleProps} className="text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 8h16M4 16h16" /></svg></div>
+                                    <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded w-max">{bookmark.category}</span>
+                                  </div>
+                                  <h3 className="font-bold text-slate-800 truncate text-lg cursor-pointer hover:text-blue-500 transition-colors" onClick={() => openEditModal(bookmark)} title={bookmark.title}>{bookmark.title}</h3>
+                                  <p className="text-xs text-slate-400 truncate mt-1">{bookmark.url}</p>
+                                </div>
+                                <button onClick={() => handleDeleteBookmark(bookmark.id)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                              </div>
+                              <div className="flex items-center gap-2 mt-4">
+                                <a href={bookmark.url} target="_blank" rel="noopener noreferrer" className="flex-1 text-center bg-black text-white py-2 rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors">跳转访问</a>
+                                <button onClick={() => handleCopy(bookmark.id, bookmark.url)} className={`flex-1 text-center py-2 rounded-xl text-sm font-bold transition-colors ${copiedId === bookmark.id ? "bg-green-100 text-green-600" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{copiedId === bookmark.id ? "已复制" : "复制链接"}</button>
+                              </div>
+                            </div>
+                          )}
+                        </Draggable>
+                      ))
+                    )}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
             </DragDropContext>
           )}
         </div>
 
-        {/* 弹窗 */}
+        {/* 书签编辑弹窗 */}
         {isModalOpen && (
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl p-6 flex flex-col gap-5 animate-in fade-in zoom-in duration-200">
               <h3 className="text-xl font-bold text-slate-800">{editingId ? "编辑书签" : "添加新书签"}</h3>
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">标签页名称</label>
-                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all" placeholder="如：谷歌账号A - Gmail" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
+                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
               </div>
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">网址 URL</label>
-                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all" placeholder="https://..." value={formData.url} onChange={e => setFormData({...formData, url: e.target.value})} />
+                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" value={formData.url} onChange={e => setFormData({...formData, url: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">账号/环境分类</label>
-                <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all" placeholder="如：账号A" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} />
+                <label className="block text-sm font-bold text-slate-700 mb-1">分类</label>
+                <input list="cat-list" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} />
+                <datalist id="cat-list">{categories.map(c => <option key={c.id} value={c.name} />)}</datalist>
               </div>
               <div className="flex justify-end gap-3 mt-2">
                 <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl text-slate-600 font-medium bg-slate-100 hover:bg-slate-200 transition-colors">取消</button>
-                <button onClick={handleSave} className="bg-black text-white px-8 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition-colors shadow-md">保存</button>
+                <button onClick={handleSaveBookmark} className="bg-black text-white px-8 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition-colors shadow-md">保存</button>
               </div>
             </div>
           </div>
         )}
+
+        {/* 新建分类弹窗 */}
+        {isCatModalOpen && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-6 flex flex-col gap-5 animate-in fade-in zoom-in duration-200">
+              <h3 className="text-xl font-bold text-slate-800">新建独立分类</h3>
+              <div>
+                <input autoFocus className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" placeholder="例如：设计资源、API文档..." value={newCatName} onChange={e => setNewCatName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddCategory()} />
+              </div>
+              <div className="flex justify-end gap-3">
+                <button onClick={() => setIsCatModalOpen(false)} className="px-5 py-2.5 rounded-xl text-slate-600 font-medium bg-slate-100 hover:bg-slate-200">取消</button>
+                <button onClick={handleAddCategory} className="bg-black text-white px-8 py-2.5 rounded-xl font-bold hover:bg-slate-800">创建</button>
+              </div>
+            </div>
+          </div>
+        )}
+
       </main>
     </div>
   );
