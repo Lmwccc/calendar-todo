@@ -28,6 +28,9 @@ export default function PromptsPage() {
   const [activeCategory, setActiveCategory] = useState("全部");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   
+  // 新增：视图模式状态 (默认使用卡片视图)
+  const [viewMode, setViewMode] = useState<"card" | "list">("card");
+  
   // 弹窗表单状态
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -184,10 +187,27 @@ export default function PromptsPage() {
                   placeholder="搜索提示词..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-[200px] md:w-[300px] bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-blue-300 transition-all text-slate-700"
+                  className="w-[200px] md:w-[260px] bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-blue-300 transition-all text-slate-700"
                 />
                 <svg className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
               </div>
+              
+              {/* 视图切换器 */}
+              <div className="hidden md:flex bg-slate-100 p-1 rounded-xl items-center">
+                <button 
+                  onClick={() => setViewMode("card")} 
+                  className={`px-3 py-1.5 rounded-lg text-sm transition-all ${viewMode === "card" ? "bg-white shadow-sm font-bold text-slate-800" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  卡片
+                </button>
+                <button 
+                  onClick={() => setViewMode("list")} 
+                  className={`px-3 py-1.5 rounded-lg text-sm transition-all ${viewMode === "list" ? "bg-white shadow-sm font-bold text-slate-800" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  列表
+                </button>
+              </div>
+
               <button onClick={openAddModal} className="bg-black hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-md">
                 + 新建
               </button>
@@ -208,14 +228,12 @@ export default function PromptsPage() {
 
           {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
-              {/* 这里保留 horizontal，但容器改为 flex-wrap */}
-              <Droppable droppableId="prompts-grid" direction="horizontal">
+              <Droppable droppableId="prompts-grid" direction={viewMode === "card" ? "horizontal" : "vertical"}>
                 {(provided) => (
                   <div 
                     {...provided.droppableProps} 
                     ref={provided.innerRef}
-                    // 🌟 修复核心1：将原本的 grid 替换为弹性的 flex 换行布局
-                    className="flex flex-wrap gap-6 pb-10"
+                    className={`flex flex-wrap pb-10 ${viewMode === "card" ? "gap-6" : "gap-3 flex-col"}`}
                   >
                     {filteredPrompts.length === 0 ? (
                       <div className="w-full py-10 text-center text-slate-400">没有找到匹配的提示词</div>
@@ -226,47 +244,67 @@ export default function PromptsPage() {
                             <div 
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              // 🌟 修复核心2：用精密的 css calc 计算出完美的宽，模拟三列网格的视觉效果
-                              // (100% / 3列 = 33.333%)，减去两边的 gap (24px * 2 / 3 = 16px)
-                              className={`w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] bg-white rounded-3xl p-6 border flex flex-col h-[340px] group transition-shadow transition-colors duration-200 ${
+                              className={`bg-white rounded-3xl border transition-shadow transition-colors duration-200 group flex ${
+                                viewMode === "card" 
+                                  ? "w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] h-[340px] flex-col p-6" 
+                                  : "w-full h-auto flex-row items-center justify-between p-4 px-5"
+                              } ${
                                 snapshot.isDragging ? "border-blue-400 shadow-2xl z-50" : "border-slate-50 shadow-sm hover:shadow-md"
                               }`}
                             >
-                              <div className="flex justify-between items-start mb-3">
-                                <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md">{prompt.category}</span>
-                                <div className="flex items-center gap-1">
-                                  <div {...provided.dragHandleProps} className="w-7 h-7 flex items-center justify-center text-slate-300 hover:text-slate-500 hover:bg-slate-50 cursor-grab active:cursor-grabbing rounded-lg transition-colors" title="按住拖拽排序">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 8h16M4 16h16" /></svg>
+                              {viewMode === "card" ? (
+                                /* --- 卡片视图 UI --- */
+                                <>
+                                  <div className="flex justify-between items-start mb-3">
+                                    <span className="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-md">{prompt.category}</span>
+                                    <div className="flex items-center gap-1">
+                                      <div {...provided.dragHandleProps} className="w-7 h-7 flex items-center justify-center text-slate-300 hover:text-slate-500 hover:bg-slate-50 cursor-grab active:cursor-grabbing rounded-lg transition-colors" title="按住拖拽排序">
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 8h16M4 16h16" /></svg>
+                                      </div>
+                                      <button onClick={() => openEditModal(prompt)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="编辑">
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                      </button>
+                                      <button onClick={() => handleDelete(prompt.id)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" title="删除">
+                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                      </button>
+                                    </div>
                                   </div>
-                                  <button onClick={() => openEditModal(prompt)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="编辑">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                  </button>
-                                  <button onClick={() => handleDelete(prompt.id)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" title="删除">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                  </button>
-                                </div>
-                              </div>
-
-                              <h3 className="font-bold text-lg text-slate-800 mb-2 line-clamp-1" title={prompt.title}>{prompt.title}</h3>
-                              
-                              <div 
-                                className="flex-1 bg-slate-50/80 hover:bg-slate-50 rounded-xl p-3 mb-4 overflow-y-auto custom-scrollbar border border-transparent hover:border-blue-100 transition-colors cursor-text"
-                                onDoubleClick={() => openEditModal(prompt)}
-                                title="向下滚动阅读，双击可直接编辑"
-                              >
-                                <p className="text-sm text-slate-600 whitespace-pre-wrap">{prompt.content}</p>
-                              </div>
-
-                              <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                                <span className="text-[10px] text-slate-400 font-medium">更新于 {format(parseISO(prompt.updated_at), "yyyy-MM-dd HH:mm")}</span>
-                                <button onClick={() => handleCopy(prompt.id, prompt.content)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${copiedId === prompt.id ? "bg-green-100 text-green-600" : "bg-black text-white hover:bg-slate-800"}`}>
-                                  {copiedId === prompt.id ? (
-                                    <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>已复制</>
-                                  ) : (
-                                    <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>复制</>
-                                  )}
-                                </button>
-                              </div>
+                                  <h3 className="font-bold text-lg text-slate-800 mb-2 line-clamp-1" title={prompt.title}>{prompt.title}</h3>
+                                  <div className="flex-1 bg-slate-50/80 hover:bg-slate-50 rounded-xl p-3 mb-4 overflow-y-auto custom-scrollbar border border-transparent hover:border-blue-100 transition-colors cursor-text" onDoubleClick={() => openEditModal(prompt)} title="向下滚动阅读，双击可直接编辑">
+                                    <p className="text-sm text-slate-600 whitespace-pre-wrap">{prompt.content}</p>
+                                  </div>
+                                  <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                                    <span className="text-[10px] text-slate-400 font-medium">更新于 {format(parseISO(prompt.updated_at), "yyyy-MM-dd HH:mm")}</span>
+                                    <button onClick={() => handleCopy(prompt.id, prompt.content)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${copiedId === prompt.id ? "bg-green-100 text-green-600" : "bg-black text-white hover:bg-slate-800"}`}>
+                                      {copiedId === prompt.id ? (
+                                        <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>已复制</>
+                                      ) : (
+                                        <><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>复制</>
+                                      )}
+                                    </button>
+                                  </div>
+                                </>
+                              ) : (
+                                /* --- 列表视图 UI --- */
+                                <>
+                                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                                    <div {...provided.dragHandleProps} className="text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing" title="按住拖拽排序">
+                                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg>
+                                    </div>
+                                    <span className="text-xs font-bold text-blue-500 bg-blue-50 px-2.5 py-1 rounded-md whitespace-nowrap">{prompt.category}</span>
+                                    <h3 className="font-bold text-slate-800 truncate cursor-pointer hover:text-blue-500 transition-colors flex-1" onClick={() => openEditModal(prompt)} title="点击编辑">{prompt.title}</h3>
+                                  </div>
+                                  <div className="flex items-center gap-3 ml-4 flex-shrink-0">
+                                    <span className="text-xs text-slate-400 font-medium hidden lg:block mr-2">更新于 {format(parseISO(prompt.updated_at), "yyyy-MM-dd")}</span>
+                                    <button onClick={() => handleCopy(prompt.id, prompt.content)} className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${copiedId === prompt.id ? "bg-green-100 text-green-600" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+                                      {copiedId === prompt.id ? "已复制" : "复制内容"}
+                                    </button>
+                                    <button onClick={() => handleDelete(prompt.id)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity" title="删除">
+                                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                    </button>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           )}
                         </Draggable>
@@ -288,42 +326,3 @@ export default function PromptsPage() {
                 <h3 className="text-xl font-bold text-slate-800">{editingId ? "编辑提示词" : "新建提示词"}</h3>
                 <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-200 text-slate-400 transition-colors">✕</button>
               </div>
-              <div className="p-6 flex-1 overflow-y-auto space-y-5 custom-scrollbar">
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">标题</label>
-                  <input type="text" placeholder="例如：AI 论文润色助手" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">分类</label>
-                  <input 
-                    type="text" 
-                    placeholder="输入新分类，或从下拉列表选择" 
-                    list="category-list" 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800" 
-                    value={formData.category} 
-                    onChange={e => setFormData({...formData, category: e.target.value})} 
-                  />
-                  <datalist id="category-list">
-                    {categories.filter(c => c !== "全部").map(cat => (
-                      <option key={cat} value={cat} />
-                    ))}
-                    {!categories.includes("通用") && <option value="通用" />}
-                  </datalist>
-                </div>
-                <div className="flex flex-col flex-1 min-h-[200px]">
-                  <label className="block text-sm font-bold text-slate-700 mb-2">提示词内容</label>
-                  <textarea placeholder="在这里输入你的提示词模板..." className="w-full flex-1 min-h-[200px] bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800 resize-none custom-scrollbar" value={formData.content} onChange={e => setFormData({...formData, content: e.target.value})}></textarea>
-                </div>
-              </div>
-              <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
-                <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-medium text-slate-600 hover:bg-slate-200 transition-colors">取消</button>
-                <button onClick={handleSave} className="bg-black hover:bg-slate-800 text-white px-8 py-2.5 rounded-xl font-bold transition-all shadow-md">保存</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-      </main>
-    </div>
-  );
-}
