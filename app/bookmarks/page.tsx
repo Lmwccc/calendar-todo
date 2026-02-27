@@ -28,6 +28,35 @@ export default function BookmarksPage() {
 
   useEffect(() => setIsBrowserReady(true), []);
 
+  // --- 新增核心：捕捉小书签传过来的 URL 参数 ---
+  useEffect(() => {
+    if (!isBrowserReady) return; // 确保在浏览器环境下运行
+
+    // 解析当前网址的参数
+    const params = new URLSearchParams(window.location.search);
+    const addTitle = params.get("addTitle");
+    const addUrl = params.get("addUrl");
+
+    // 如果发现是从小书签跳过来的
+    if (addTitle || addUrl) {
+      // 1. 自动填好表单数据，分类默认设为 "待整理" 方便后续归类
+      setFormData({
+        title: addTitle || "",
+        url: addUrl || "",
+        category: "待整理" 
+      });
+      setEditingId(null);
+      
+      // 2. 自动打开弹窗
+      setIsModalOpen(true);
+
+      // 3. 擦除网址栏的参数，变成干净的 /bookmarks
+      // 这样刷新页面就不会再触发弹窗了
+      window.history.replaceState(null, "", "/bookmarks");
+    }
+  }, [isBrowserReady]);
+  // ------------------------------------------------
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
@@ -87,7 +116,6 @@ export default function BookmarksPage() {
     } catch (err) { alert("复制失败"); }
   }
 
-  // --- 拖拽排序核心逻辑 ---
   const onDragEnd = async (result: DropResult) => {
     if (!result.destination) return;
     
