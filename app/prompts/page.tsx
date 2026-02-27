@@ -326,3 +326,41 @@ export default function PromptsPage() {
                 <h3 className="text-xl font-bold text-slate-800">{editingId ? "编辑提示词" : "新建提示词"}</h3>
                 <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-200 text-slate-400 transition-colors">✕</button>
               </div>
+              <div className="p-6 flex-1 overflow-y-auto space-y-5 custom-scrollbar">
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">标题</label>
+                  <input type="text" placeholder="例如：AI 论文润色助手" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">分类</label>
+                  <input 
+                    type="text" 
+                    placeholder="输入新分类，或从下拉列表选择" 
+                    list="category-list" 
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800" 
+                    value={formData.category} 
+                    onChange={e => setFormData({...formData, category: e.target.value})} 
+                  />
+                  <datalist id="category-list">
+                    {categories.filter(c => c !== "全部").map(cat => (
+                      <option key={cat} value={cat} />
+                    ))}
+                    {!categories.includes("通用") && <option value="通用" />}
+                  </datalist>
+                </div>
+                <div className="flex flex-col flex-1 min-h-[200px]">
+                  <label className="block text-sm font-bold text-slate-700 mb-2">提示词内容</label>
+                  <textarea placeholder="在这里输入你的提示词模板..." className="w-full flex-1 min-h-[200px] bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800 resize-none custom-scrollbar" value={formData.content} onChange={e => setFormData({...formData, content: e.target.value})}></textarea>
+                </div>
+              </div>
+              <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
+                <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-medium text-slate-600 hover:bg-slate-200 transition-colors">取消</button>
+                <button onClick={handleSave} className="bg-black hover:bg-slate-800 text-white px-8 py-2.5 rounded-xl font-bold transition-all shadow-md">保存</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
