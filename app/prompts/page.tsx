@@ -124,12 +124,22 @@ export default function PromptsPage() {
     try { await navigator.clipboard.writeText(content); setCopiedId(id); setTimeout(() => setCopiedId(null), 2000); } catch (err) { alert("复制失败"); }
   }
 
-  // --- 双重拖拽逻辑 ---
+  // 当前分类下的数据，也是拖拽的数据源
+  const filteredPrompts = prompts
+    .filter(p => {
+      const matchCategory = activeCategory === "全部" || p.category === activeCategory;
+      const matchSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) || p.content.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchCategory && matchSearch;
+    }).sort((a, b) => b.position - a.position);
+
+  // --- 🌟 双重拖拽逻辑 ---
   const onDragEnd = async (result: DropResult) => {
     const { source, destination, type } = result;
-    if (!destination || source.index === destination.index) return;
+    if (!destination) return;
 
+    // 1. 拖拽分类
     if (type === "CATEGORY") {
+      if (source.index === destination.index) return;
       const newCats = Array.from(categories);
       const [moved] = newCats.splice(source.index, 1);
       newCats.splice(destination.index, 0, moved);
@@ -145,7 +155,23 @@ export default function PromptsPage() {
       return;
     }
 
+    // 2. 拖拽提示词卡片 (ITEM)
     if (type === "ITEM") {
+      // 魔法：拖拽到某个分类上（归类）
+      if (destination.droppableId.startsWith("moveTo_")) {
+        const targetCategory = destination.droppableId.replace("moveTo_", "");
+        const draggedItem = filteredPrompts[source.index];
+
+        if (draggedItem.category === targetCategory) return; 
+
+        // 更新状态并持久化
+        setPrompts(prev => prev.map(p => p.id === draggedItem.id ? { ...p, category: targetCategory } : p));
+        await supabase.from("prompts").update({ category: targetCategory }).eq("id", draggedItem.id);
+        return;
+      }
+
+      // 正常的同列表重排
+      if (source.index === destination.index) return;
       const newFiltered = Array.from(filteredPrompts);
       const [moved] = newFiltered.splice(source.index, 1);
       newFiltered.splice(destination.index, 0, moved);
@@ -160,13 +186,6 @@ export default function PromptsPage() {
       await supabase.from("prompts").update({ position: newPos }).eq("id", moved.id);
     }
   };
-
-  const filteredPrompts = prompts
-    .filter(p => {
-      const matchCategory = activeCategory === "全部" || p.category === activeCategory;
-      const matchSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase()) || p.content.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchCategory && matchSearch;
-    }).sort((a, b) => b.position - a.position);
 
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主看板页面登录...</p></div>;
 
@@ -204,15 +223,33 @@ export default function PromptsPage() {
                       {categories.map((cat, index) => (
                         <Draggable key={cat.id} draggableId={cat.id} index={index}>
                           {(provided, snapshot) => (
-                            <div
-                              ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps}
-                              className={`group relative px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-1 transition-all flex-shrink-0 cursor-grab active:cursor-grabbing ${snapshot.isDragging ? "shadow-lg scale-105 z-50 bg-blue-50 border-blue-200" : ""} ${activeCategory === cat.name ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}
-                              onClick={() => setActiveCategory(cat.name)}
-                            >
-                              <span>{cat.name}</span>
-                              <button onClick={(e) => { e.stopPropagation(); handleDeleteCategory(cat.id, cat.name); }} className={`ml-1 -mr-1.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${activeCategory === cat.name ? "hover:bg-blue-600 text-blue-200 hover:text-white" : "hover:bg-red-100 text-slate-300 hover:text-red-500"}`} title="删除分类">
-                                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                              </button>
+                            <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps}>
+                              
+                              {/* 🌟 核心修改：包裹提示词的分类按钮 */}
+                              <Droppable droppableId={`moveTo_${cat.name}`} type="ITEM">
+                                {(dropProvided, dropSnapshot) => (
+                                  <div
+                                    ref={dropProvided.innerRef}
+                                    {...dropProvided.droppableProps}
+                                    className={`group relative px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-1 transition-all flex-shrink-0 cursor-grab active:cursor-grabbing 
+                                      ${snapshot.isDragging ? "shadow-lg scale-105 z-50 bg-blue-50 border-blue-200" : ""} 
+                                      ${dropSnapshot.isDraggingOver ? "bg-green-500 text-white ring-4 ring-green-200 scale-110 z-50 shadow-xl" : activeCategory === cat.name ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}
+                                    `}
+                                    onClick={() => setActiveCategory(cat.name)}
+                                  >
+                                    <span>{cat.name}</span>
+                                    <button onClick={(e) => { e.stopPropagation(); handleDeleteCategory(cat.id, cat.name); }} className={`ml-1 -mr-1.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${activeCategory === cat.name || dropSnapshot.isDraggingOver ? "hover:bg-white/20 text-white/70 hover:text-white" : "hover:bg-red-100 text-slate-300 hover:text-red-500"}`} title="删除分类">
+                                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                    </button>
+                                    
+                                    {/* 隐藏的占位符 */}
+                                    <div style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>
+                                      {dropProvided.placeholder}
+                                    </div>
+                                  </div>
+                                )}
+                              </Droppable>
+
                             </div>
                           )}
                         </Draggable>
@@ -241,7 +278,7 @@ export default function PromptsPage() {
                           {(provided, snapshot) => (
                             <div 
                               ref={provided.innerRef} {...provided.draggableProps}
-                              className={`bg-white rounded-3xl border transition-shadow transition-colors duration-200 group flex ${viewMode === "card" ? "w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] h-[340px] flex-col p-6" : "w-full h-auto flex-row items-center justify-between p-4 px-5"} ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50" : "border-slate-50 shadow-sm hover:shadow-md"}`}
+                              className={`bg-white rounded-3xl border transition-shadow transition-colors duration-200 group flex ${viewMode === "card" ? "w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] h-[340px] flex-col p-6" : "w-full h-auto flex-row items-center justify-between p-4 px-5"} ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50 scale-105" : "border-slate-50 shadow-sm hover:shadow-md"}`}
                             >
                               {viewMode === "card" ? (
                                 <>
