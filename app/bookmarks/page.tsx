@@ -11,18 +11,16 @@ type Category = { id: string; user_id: string; page_type: string; name: string; 
 export default function BookmarksPage() {
   const [session, setSession] = useState<any>(null);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]); // 新增：独立的分类状态
+  const [categories, setCategories] = useState<Category[]>([]);
   const [isBrowserReady, setIsBrowserReady] = useState(false);
   
   const [activeCategory, setActiveCategory] = useState("全部");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   
-  // 书签弹窗状态
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ title: "", url: "", category: "" });
 
-  // 新增：新建分类弹窗状态
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
 
@@ -51,7 +49,6 @@ export default function BookmarksPage() {
     if (session?.user?.id) fetchData();
   }, [session?.user?.id]);
 
-  // 核心：同时拉取书签和分类，并自动同步旧分类
   async function fetchData() {
     const { data: bData } = await supabase.from("bookmarks").select("*").order("position", { ascending: false });
     const { data: cData } = await supabase.from("custom_categories").select("*").eq("page_type", "bookmark").order("position", { ascending: false });
@@ -60,7 +57,6 @@ export default function BookmarksPage() {
       setBookmarks(bData as Bookmark[]);
       let currentCategories = cData as Category[];
       
-      // 自动迁移逻辑：发现旧书签有新分类，自动录入分类表
       const existingNames = new Set(currentCategories.map(c => c.name));
       const toInsert = Array.from(new Set(bData.map(b => b.category)))
         .filter(name => name && !existingNames.has(name) && name !== "全部")
@@ -121,7 +117,6 @@ export default function BookmarksPage() {
       await supabase.from("bookmarks").insert({ title: formData.title, url, category: finalCategory, user_id: session.user.id, position: new Date().getTime() });
     }
     
-    // 如果输入的分类是全新的，自动加进分类表
     if (!categories.find(c => c.name === finalCategory)) {
       await supabase.from("custom_categories").insert({ name: finalCategory, page_type: 'bookmark', user_id: session.user.id, position: new Date().getTime() });
     }
@@ -140,13 +135,17 @@ export default function BookmarksPage() {
     try { await navigator.clipboard.writeText(url); setCopiedId(id); setTimeout(() => setCopiedId(null), 2000); } catch (err) { alert("复制失败"); }
   }
 
-  // --- 双重拖拽排序核心逻辑 ---
+  // 计算当前显示的过滤列表，用于拖拽时的索引对照
+  const filteredBookmarks = bookmarks.filter(b => activeCategory === "全部" || b.category === activeCategory).sort((a, b) => b.position - a.position);
+
+  // --- 🌟 双重拖拽排序核心逻辑 ---
   const onDragEnd = async (result: DropResult) => {
     const { source, destination, type } = result;
-    if (!destination || source.index === destination.index) return;
+    if (!destination) return;
 
     // 1. 拖拽分类
     if (type === "CATEGORY") {
+      if (source.index === destination.index) return;
       const newCats = Array.from(categories);
       const [moved] = newCats.splice(source.index, 1);
       newCats.splice(destination.index, 0, moved);
@@ -162,8 +161,24 @@ export default function BookmarksPage() {
       return;
     }
 
-    // 2. 拖拽书签
+    // 2. 拖拽书签 (包含归类和重排)
     if (type === "ITEM") {
+      // 魔法：如果是拖拽到了某个分类标签上（归类）
+      if (destination.droppableId.startsWith("moveTo_")) {
+        const targetCategory = destination.droppableId.replace("moveTo_", "");
+        const draggedItem = filteredBookmarks[source.index];
+
+        // 如果拖到的还是原本的分类，无事发生
+        if (draggedItem.category === targetCategory) return; 
+
+        // 乐观更新：修改分类
+        setBookmarks(prev => prev.map(p => p.id === draggedItem.id ? { ...p, category: targetCategory } : p));
+        await supabase.from("bookmarks").update({ category: targetCategory }).eq("id", draggedItem.id);
+        return;
+      }
+
+      // 如果是正常的同列表内重排
+      if (source.index === destination.index) return;
       const newFiltered = Array.from(filteredBookmarks);
       const [moved] = newFiltered.splice(source.index, 1);
       newFiltered.splice(destination.index, 0, moved);
@@ -179,8 +194,6 @@ export default function BookmarksPage() {
     }
   };
 
-  const filteredBookmarks = bookmarks.filter(b => activeCategory === "全部" || b.category === activeCategory).sort((a, b) => b.position - a.position);
-
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主页登录...</p></div>;
 
   return (
@@ -193,33 +206,47 @@ export default function BookmarksPage() {
             <button onClick={openAddModal} className="bg-black text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md hover:bg-slate-800 transition-colors">+ 添加书签</button>
           </header>
 
-          {/* 🌟 核心修改区：分类拖拽与新建 */}
           {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
+              {/* 分类栏 */}
               <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
-                {/* 固定的“全部”按钮 */}
                 <button onClick={() => setActiveCategory("全部")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all flex-shrink-0 ${activeCategory === "全部" ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}>
                   全部
                 </button>
 
-                {/* 可拖拽的分类列表 */}
                 <Droppable droppableId="categories-list" direction="horizontal" type="CATEGORY">
                   {(provided) => (
                     <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-2 items-center">
                       {categories.map((cat, index) => (
                         <Draggable key={cat.id} draggableId={cat.id} index={index}>
                           {(provided, snapshot) => (
-                            <div
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                              {...provided.dragHandleProps}
-                              className={`group relative px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-1 transition-all flex-shrink-0 cursor-grab active:cursor-grabbing ${snapshot.isDragging ? "shadow-lg scale-105 z-50 bg-blue-50 border-blue-200" : ""} ${activeCategory === cat.name ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}
-                              onClick={() => setActiveCategory(cat.name)}
-                            >
-                              <span>{cat.name}</span>
-                              <button onClick={(e) => { e.stopPropagation(); handleDeleteCategory(cat.id, cat.name); }} className={`ml-1 -mr-1.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${activeCategory === cat.name ? "hover:bg-blue-600 text-blue-200 hover:text-white" : "hover:bg-red-100 text-slate-300 hover:text-red-500"}`} title="删除分类">
-                                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                              </button>
+                            <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps}>
+                              
+                              {/* 🌟 核心修改：将分类按钮包裹在 Droppable 内 */}
+                              <Droppable droppableId={`moveTo_${cat.name}`} type="ITEM">
+                                {(dropProvided, dropSnapshot) => (
+                                  <div
+                                    ref={dropProvided.innerRef}
+                                    {...dropProvided.droppableProps}
+                                    className={`group relative px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-1 transition-all flex-shrink-0 cursor-grab active:cursor-grabbing 
+                                      ${snapshot.isDragging ? "shadow-lg scale-105 z-50 bg-blue-50 border-blue-200" : ""} 
+                                      ${dropSnapshot.isDraggingOver ? "bg-green-500 text-white ring-4 ring-green-200 scale-110 z-50 shadow-xl" : activeCategory === cat.name ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}
+                                    `}
+                                    onClick={() => setActiveCategory(cat.name)}
+                                  >
+                                    <span>{cat.name}</span>
+                                    <button onClick={(e) => { e.stopPropagation(); handleDeleteCategory(cat.id, cat.name); }} className={`ml-1 -mr-1.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${activeCategory === cat.name || dropSnapshot.isDraggingOver ? "hover:bg-white/20 text-white/70 hover:text-white" : "hover:bg-red-100 text-slate-300 hover:text-red-500"}`} title="删除分类">
+                                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                                    </button>
+                                    
+                                    {/* 隐藏的占位符，防止拖入时撑破分类按钮的样式 */}
+                                    <div style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>
+                                      {dropProvided.placeholder}
+                                    </div>
+                                  </div>
+                                )}
+                              </Droppable>
+
                             </div>
                           )}
                         </Draggable>
@@ -229,13 +256,12 @@ export default function BookmarksPage() {
                   )}
                 </Droppable>
 
-                {/* 新建空分类按钮 */}
                 <button onClick={() => setIsCatModalOpen(true)} className="px-3 py-1.5 rounded-full text-sm text-slate-400 border border-dashed border-slate-300 hover:text-slate-600 hover:border-slate-400 flex-shrink-0 transition-colors">
                   + 新分类
                 </button>
               </div>
 
-              {/* 书签拖拽区 */}
+              {/* 书签卡片网格 */}
               <Droppable droppableId="bookmarks-grid" direction="horizontal" type="ITEM">
                 {(provided) => (
                   <div {...provided.droppableProps} ref={provided.innerRef} className="flex flex-wrap gap-6 pb-10 min-h-[200px]">
@@ -248,7 +274,7 @@ export default function BookmarksPage() {
                       filteredBookmarks.map((bookmark, index) => (
                         <Draggable key={bookmark.id} draggableId={bookmark.id} index={index}>
                           {(provided, snapshot) => (
-                            <div ref={provided.innerRef} {...provided.draggableProps} className={`w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] bg-white rounded-2xl p-5 border flex flex-col justify-between h-[150px] group transition-all duration-200 ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50" : "border-slate-50 shadow-sm hover:shadow-md"}`}>
+                            <div ref={provided.innerRef} {...provided.draggableProps} className={`w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] bg-white rounded-2xl p-5 border flex flex-col justify-between h-[150px] group transition-all duration-200 ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50 scale-105" : "border-slate-50 shadow-sm hover:shadow-md"}`}>
                               <div className="flex justify-between items-start">
                                 <div className="flex flex-col min-w-0 pr-2">
                                   <div className="flex items-center gap-2 mb-1.5">
@@ -318,7 +344,6 @@ export default function BookmarksPage() {
             </div>
           </div>
         )}
-
       </main>
     </div>
   );
