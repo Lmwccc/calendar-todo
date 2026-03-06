@@ -313,7 +313,7 @@ export default function BookmarksPage() {
                 <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">网址 URL</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">网址</label>
                 <input className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" value={formData.url} onChange={e => setFormData({...formData, url: e.target.value})} />
               </div>
               <div>
@@ -335,7 +335,7 @@ export default function BookmarksPage() {
             <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-6 flex flex-col gap-5 animate-in fade-in zoom-in duration-200">
               <h3 className="text-xl font-bold text-slate-800">新建独立分类</h3>
               <div>
-                <input autoFocus className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" placeholder="例如：设计资源、API文档..." value={newCatName} onChange={e => setNewCatName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddCategory()} />
+                <input autoFocus className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" placeholder="例如：设计资源、接口文档..." value={newCatName} onChange={e => setNewCatName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddCategory()} />
               </div>
               <div className="flex justify-end gap-3">
                 <button onClick={() => setIsCatModalOpen(false)} className="px-5 py-2.5 rounded-xl text-slate-600 font-medium bg-slate-100 hover:bg-slate-200">取消</button>
