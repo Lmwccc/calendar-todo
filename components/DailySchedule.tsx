@@ -17,6 +17,7 @@ type ScheduleItem = {
   title: string;
   note: string | null;
   is_auto_scheduled: boolean | null;
+  linked_board_item_id: string | null;
   position: number;
 };
 
@@ -113,10 +114,17 @@ export default function DailySchedule({
   userId,
   date,
   refreshToken,
+  onToggleLinkedCompletion,
 }: {
   userId: string;
   date: string;
   refreshToken?: number;
+  onToggleLinkedCompletion?: (payload: {
+    scheduleItemId: string;
+    linkedBoardItemId: string | null;
+    date: string;
+    completed: boolean;
+  }) => Promise<void>;
 }) {
   const [items, setItems] = useState<ScheduleItem[]>([]);
   const [checkMap, setCheckMap] = useState<Record<string, boolean>>({});
@@ -171,29 +179,49 @@ export default function DailySchedule({
     };
   }, [userId, date, refreshToken]);
 
-  async function toggleCheck(itemId: string) {
-    const checked = !!checkMap[itemId];
-    setCheckMap((prev) => ({ ...prev, [itemId]: !checked }));
+  async function toggleCheck(item: ScheduleItem) {
+    const checked = !!checkMap[item.id];
+    const nextChecked = !checked;
+    setCheckMap((prev) => ({ ...prev, [item.id]: nextChecked }));
 
-    if (checked) {
-      await supabase
-        .from("daily_schedule_checks")
-        .delete()
-        .eq("user_id", userId)
-        .eq("item_id", itemId)
-        .eq("check_date", date);
-      return;
+    try {
+      if (onToggleLinkedCompletion) {
+        await onToggleLinkedCompletion({
+          scheduleItemId: item.id,
+          linkedBoardItemId: item.linked_board_item_id,
+          date,
+          completed: nextChecked,
+        });
+        return;
+      }
+
+      if (checked) {
+        await supabase
+          .from("daily_schedule_checks")
+          .delete()
+          .eq("user_id", userId)
+          .eq("item_id", item.id)
+          .eq("check_date", date);
+        return;
+      }
+
+      await supabase.from("daily_schedule_checks").upsert(
+        {
+          user_id: userId,
+          item_id: item.id,
+          check_date: date,
+          completed: true,
+        },
+        { onConflict: "user_id,item_id,check_date" }
+      );
+    } catch (error) {
+      setCheckMap((prev) => ({ ...prev, [item.id]: checked }));
+      const message =
+        error && typeof error === "object" && "message" in error && typeof error.message === "string"
+          ? error.message
+          : "同步完成状态失败，请稍后重试。";
+      alert(message);
     }
-
-    await supabase.from("daily_schedule_checks").upsert(
-      {
-        user_id: userId,
-        item_id: itemId,
-        check_date: date,
-        completed: true,
-      },
-      { onConflict: "user_id,item_id,check_date" }
-    );
   }
 
   function openCreate(period: SchedulePeriod) {
@@ -396,7 +424,7 @@ export default function DailySchedule({
 
                                 <button
                                   type="button"
-                                  onClick={() => toggleCheck(item.id)}
+                                  onClick={() => toggleCheck(item)}
                                   className={`h-6 w-6 flex-shrink-0 rounded-full border-2 transition-all ${
                                     checked
                                       ? "border-emerald-500 bg-emerald-500 text-white"

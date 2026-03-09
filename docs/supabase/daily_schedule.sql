@@ -4,6 +4,7 @@ create table if not exists public.daily_schedule_items (
   user_id uuid not null references auth.users(id) on delete cascade,
   period text not null check (period in ('morning', 'afternoon', 'evening')),
   schedule_date date,
+  linked_board_item_id uuid references public.board_items(id) on delete set null,
   start_time text not null,
   end_time text not null,
   title text not null,
@@ -20,6 +21,9 @@ alter table public.daily_schedule_items
 alter table public.daily_schedule_items
   add column if not exists is_auto_scheduled boolean not null default false;
 
+alter table public.daily_schedule_items
+  add column if not exists linked_board_item_id uuid references public.board_items(id) on delete set null;
+
 create index if not exists daily_schedule_items_user_idx
   on public.daily_schedule_items(user_id);
 
@@ -28,6 +32,9 @@ create index if not exists daily_schedule_items_user_period_pos_idx
 
 create index if not exists daily_schedule_items_user_date_period_idx
   on public.daily_schedule_items(user_id, schedule_date, period);
+
+create index if not exists daily_schedule_items_linked_board_item_idx
+  on public.daily_schedule_items(linked_board_item_id);
 
 -- Per-day completion states (auto reset by date)
 create table if not exists public.daily_schedule_checks (

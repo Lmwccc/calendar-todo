@@ -28,7 +28,7 @@ import DailySchedule from "@/components/DailySchedule";
 import XiaoluFloat from "@/components/XiaoluFloat";
 
 // --- 缂傚倸鍊搁崐鎼佸磹閹间礁纾归柟闂寸绾惧綊鏌熼梻瀵割槮缁炬儳缍婇弻鐔兼⒒鐎靛壊妲紒鐐劤缂嶅﹪寮婚悢鍏尖拻閻庨潧澹婂Σ顔剧磼閻愵剙鍔ょ紓宥咃躬瀵鎮㈤崗灏栨嫽闁诲酣娼ф竟濠偽ｉ鍓х＜闁绘劦鍓欓崝銈囩磽瀹ュ拑韬€殿喖顭烽幃銏ゅ礂鐏忔牗瀚介梺璇查叄濞佳勭珶婵犲伣锝夘敊閸撗咃紲闂佺粯鍔﹂崜娆撳礉閵堝洨纾界€广儱鎷戦煬顒傗偓娈垮枛椤兘骞冮姀銈呯閻忓繑鐗楃€氫粙姊虹拠鏌ュ弰婵炰匠鍕彾濠电姴浼ｉ敐澶樻晩闁告挆鍜冪床闂備胶绮崝锕傚礈濞嗘挸绀夐柕鍫濇川绾剧晫鈧箍鍎遍幏鎴︾叕椤掑倵鍋撳▓鍨灈妞ゎ厾鍏橀獮鍐閵堝懐顦ч柣蹇撶箲閻楁鈧矮绮欏铏规嫚閺屻儱寮板┑鐐板尃閸曨厾褰炬繝鐢靛Т娴硷綁鏁愭径妯绘櫓闂佸憡鎸嗛崪鍐簥闂傚倷娴囬鏍垂鎼淬劌绀冮柨婵嗘閻﹂亶姊婚崒娆掑厡妞ゃ垹锕ら埢宥夊即閵忕姷顔夐梺鎼炲労閸撴瑩鎮橀幎鑺ョ厸闁告劑鍔庢晶鏇犵磼閳ь剟宕橀埞澶哥盎闂婎偄娲ゅù鐑剿囬敃鈧湁婵犲﹤鐗忛悾娲煛鐏炶濡奸柍瑙勫灴瀹曞崬鈻庤箛鎾寸槗缂傚倸鍊烽梽宥夊礉鎼达絽鍨濇い鏍仜妗呴梺鍛婃处閸ㄦ壆绮婚幎鑺ュ€甸柨婵嗙凹缁ㄨ棄霉閻樿崵鐣烘慨濠冩そ濡啫鈽夊▎鎰€烽梺璇插閻噣宕￠幎鑺ュ仒妞ゆ洍鍋撶€规洖鐖奸、妤佸緞鐎ｎ偅鐝曢梻鍌欒兌绾爼宕滃┑瀣仭鐟滄柨鐣烽姀銈庢晬闁绘劗琛ラ幏缁樼箾鏉堝墽鍒伴柟璇х節楠炲棝宕奸妷锕€浠╁┑顔筋焽閸樠勭閹殿喒鍋撶憴鍕缂佽鐗撻悰顔锯偓锝庡枟閺呮繈鏌嶈閸撴稓鍒掓繝姘唨妞ゆ挾鍠撻崢顏堟椤愩垺鎼愭い鎴濇嚇閸┾偓妞ゆ帊鐒︾粈鍐倵闂堟稏鍋㈤柟顔规櫇缁辨帒螣閻撳骸绠為梻鍌欑閹碱偄煤閵娾晛绐楅幖娣妽閸婂爼鏌ｉ弬鍨倯闁绘挻娲熼弻鏇熺箾閸喖濮堕梺缁樻尭閵堟悂寮婚悢纰辨晬婵°倐鍋撳ù婊呭亾娣囧﹪鎮欓鍕ㄥ亾閺囩姵宕查柟鎵閸嬪鏌涢埄鍐噮濞戞挸绉归弻锛勪沪鐠囨彃濮曢梺缁樻尰閻熴儵婀侀梺缁樻尭濞寸兘骞楅悩宕囩闁瑰啿鍢茬€氼喚绮绘ィ鍐╃厱妞ゆ劦鍋勬禍婊勵殽閻愬澧柕鍥у椤㈡棃宕熼锝嗩啋濠电姴鐥夐妶鍛帿闂佽鍨卞Λ鍐垂閹呮殾闁搞儴娉涢弲锝嗙節閻㈤潧啸闁轰焦鎮傚畷鎴︽偄閻撳宫銉╂倵閿濆骸澧€规洖寮剁换婵嬫濞戝崬鍓抽悗瑙勬尫缁€渚€鍩為幋锔藉亹闁圭粯甯婄花浠嬫⒑缂佹ɑ灏柛搴ｆ暬瀵鈽夐姀鈺傛櫇闂侀潧鐗嗛幊蹇涙偟閳ユ枼鏀介柍钘夋娴滄粓鏌涢悤浣镐喊闁糕晝鍋ら獮瀣晜閽樺鍋撻悜鑺ョ厸濠㈣泛顑呴悘鈺伱归悩娈跨劸妞ゎ亜鍟存俊鑸垫償閳ュ磭顔愰梺璇插绾板秴顭垮鈧、姘舵晲婢跺﹦顔掑銈嗘⒒閳峰牆顭囨繝鍥ㄢ拺闁规儼濮ら弳婊堟煕鐎ｎ偅宕岄柡宀€鍠栭弻銊р偓锝庡亖娴犮垽姊洪崫鍕槵闁告挻绻傞銉╁礋椤撴繃鍕冮梺鐟扮摠鐢宕熼崘銊㈡斀闁绘﹩鍠栭悘顕€鏌熼搹顐ｅ碍閾荤偞绻濋棃娑虫敾妞ゃ儯鍊濆缁樻媴閻熼偊鍤嬮梺鍝勮閸旀垿鏁愰悙鍝勫嵆闁绘柧璀﹀ú绋库攽閻樿宸ラ柣妤€锕幃鈥斥枎閹炬潙鈧灚绻涢幋鐐垫噽闁绘帞鏅槐鎺楁偐瀹曞洤鈷岄梺鍝勬湰閻╊垶骞冮埡鍛闁归偊鍘奸悘鎾煏閸℃鏆ｅ┑锛勫厴閸╋繝宕掑锝呬壕濡炲绨堕崑鎾绘偡閺夋妫岄梺鍝ュУ椤ㄥ﹪宕洪姀銈呴唶婵犮埄浜濆Λ鍐箖閳哄懏顥堟繛鎴烆殕閸曞啴姊绘担铏瑰笡妞ゃ劌妫濋妴鍐╃節閸モ晛绁﹂棅顐㈡处缁嬫垵顔忓┑瀣厸濠㈣泛顑呴悘锝囩磼閸楃偟鍩ｆ慨濠冩そ濡啫鈽夊畷鍥╊攨闂備礁鎲″ú锕傚储閹规劏鍙洪梻鍌氬€搁崐鎼佸磹閹间礁纾归柟闂寸绾剧懓顪冪€ｎ亝鎹ｉ柣顓炴闇夐柨婵嗘噺鐠愶繝鏌ｅ┑濠冪【闁宠鍨块幃鈺呭矗婢跺鍊风紓浣哄亾閸庢娊鈥﹂悜钘夎摕婵炴垶菤濡插牓鏌涘Δ鍐ㄤ户濞寸媭鍙冮幃妤冩喆閸曨剛顦ㄩ梺缁樻惈缁绘繂顕ｇ拠娴嬫闁靛繒濮村畵鍡涙⒑闂堟侗鐒鹃柛搴ゆ珪缁傛帡顢橀姀鈾€鎷虹紓浣割儐椤戞瑩宕曞畝鍕厸闁告侗鍨伴埢鍫⑩偓娈垮枦椤曆囧煡婢跺á鐔兼煥鐎ｎ偅婢戦梻鍌欒兌绾爼宕滃┑瀣ㄢ偓鍐疀閺冨偆娴勯梻渚囧墮缁夌敻鍩涢幋锔藉仩婵炴垶宸婚崑鎾诲礂閸涱収妫滃┑鐘垫暩閸嬫盯顢氶鐔稿弿闁圭虎鍣弫鍕煕濞戝崬鐏ｅ☉鎾崇Ч閺岀喖骞嗛弶鍟冩捇鏌ｉ幘瀵告噰闁哄瞼鍠栭、娑橆煥閸愮偓姣夋俊鐐€戦崕閬嵥囬柆宥嗗剦妞ゅ繐鐗嗙粻姘辨喐韫囨洜鐭撴繛宸簼閻撴稓鈧厜鍋撻柍褜鍓熷畷浼村冀椤撶姴绁﹂梺纭呮彧缁犳垹绮诲☉娆嶄簻闁圭儤鍨甸埀顒€鎽滈弫顕€骞愭惔婵堢畾闂佺粯鍔︽禍婊堝焵椤掍胶澧电€规洘绻堥獮鎺楀棘閸喚浜版繝鐢靛仜濡瑩骞愰幖浣瑰珔闁绘棁銆€閸嬫捇鐛崹顔煎濡炪倧瀵岄崹浼村极椤曗偓濮婄粯鎷呴悷閭﹀殝闂佸搫琚崝宥夊疾閼哥數顩烽悗锝庡亜娴犳帒顪冮妶鍡樼５闁稿鎸婚幈銊︾節閸愨斂浠㈠Δ鐘靛仦閸旀牠骞嗛弮鍫熸櫜闁搞儮鏅滃▓濂告⒒閸屾瑨鍏岀紒顕呭灦閵嗗啴宕ㄩ妤€浜炬慨妯煎帶楠炴绱掗纰卞剰妞ゆ挸銈稿畷鐓庘槈濡や胶娼栭梻鍌欑濠€閬嶅磿閵堝绠板Δ锝呭暙閸屻劑鏌ｉ姀鐘冲暈闁抽攱鍨圭槐鎾存媴婵埈浜幃姗€鏁冮崒娑氬弳濠殿喗顭堥崺鏍偂閻旇偐鍙撻柛銉戝秵鏁惧┑鐐叉噹濡繈寮婚弴銏犵倞鐟滃秹顢旈鐘亾濞堝灝娅橀柛锝忕秮瀹曟椽鍩€椤掍降浜滈柟鐑樺灥椤忊晝绱掗埀顒佸緞鐎ｎ剛顔曢梺绯曞墲钃遍悘蹇ｅ弮閺岋箓宕橀鍕亪闂佸搫琚崝宀勫煘閹达箑骞㈡慨妤€妫欓敍渚€姊绘担渚劸婵炲鍏樺畷浼村冀椤撶偠鎽曢梺鍝勬祫缁辨洟鎮块埀顒佺節閻㈤潧孝闁哥噥鍋勯埢宥咁潩椤撶姷鐦堝┑鐐茬墕閻忔繈寮稿☉娆戠鐎瑰壊鍠栭獮鏍ㄣ亜椤愩垻绠荤€规洦鍋婂畷鐔碱敇閻斿壊鍟庨梻鍌欑劍閹爼宕曢弶鎴旀灃婵炴垯鍨圭粈澶愭煕閳╁啰鈯曢柍閿嬪灩缁辨帞鈧綆浜滈惃锟犳煛閳ь剟鎳￠妶鍥╋紲闁荤姴娲╃亸娆愭櫠閿曗偓閳规垿鍨惧畷鍥ㄦ喖缂備焦顨堥崰鏍春閳ь剚銇勯幒鍡椾壕濡炪倖娲╃紞渚€銆佸璺虹劦妞ゆ巻鍋撻柣锝囧厴閹剝鎯斿Ο缁樻澑闂備胶纭堕崜婵嬫偡瑜嶉悾鐑藉传閸曘劍鏂€闂佹寧绋戠€氼剚绂嶆總鍛婄厱濠电姴鍟版晶鐢告煙椤斻劌娴傞弫鍥煟濡灝鐨虹紒娑樼箲娣囧﹪濡惰箛鏇炲煂闂佸摜鍣ラ崹鍫曞箖閿熺姴唯闁冲搫鍊婚崢顏堟⒑閸撴彃浜濈紒璇插暣瀹曟娊骞庨懞銉у幐闂侀€炲苯澧紒鍌涘笧閳ь剨缍嗘禍鐐侯敊婵犲洦鈷戦悷娆忓閸旇埖淇婇銏狀伀濠㈣娲熷畷鐑筋敇閻旈攱鐎鹃梻濠庡亜濞诧箓骞栭埡鍛惞婵°倐鍋撻柍瑙勫灴閹晠骞撻幒鎾搭啀婵＄偑鍊愰弲婵嬪礂濮椻偓楠炲啫螖閸涱喗娅滈柟鐓庣摠缁诲嫰寮弽顓熲拺闁告繂瀚€氫即鏌ｅΔ鈧Λ婵嬪灳閺冨牆绀冩い鏂挎瑜旈弻娑㈠焺閸愵亝鍣ч梺鍐插槻閻楁挸顫忛搹鍦煓婵炲棙鍎抽崜杈╃磽娴ｅ壊鍎愰柟姝屽吹缁晠鎮㈤悡搴″祮闂佺粯妫佸▍锝夋儊閸績鏀芥い鏃€鏋绘笟娑㈡煕濮椻偓缁犳牕鐣烽姀銈呯缂備焦菤閹锋椽鏌ｆ惔鈩冭础濠殿喚鏁绘俊鎾礃椤忓棛锛滈梺閫炲苯澧紒妤冨枛閸┾偓妞ゆ巻鍋撴い鏇秮楠炲酣鎳為妷銉ょ盎闂備焦鍎崇换鎰耿闁秵鏅繝濠傜墛閳锋垹绱撴担鐧镐緵闁绘帒澧介埀顒冾潐濞叉粓寮繝姘畺闁诡垼鐏愬ú顏嶆晜闁告侗鍨伴獮鎰版⒑鐠囪尙绠抽柛瀣⊕閺呭爼鎸婃竟婵囨そ楠炴﹢顢欓悾灞藉箞闂備礁鐤囧銊х矆娓氣偓椤㈡棃顢橀悩顐壕閻熸瑥瀚粈鍐煥閺囨ê鐏叉鐐插暙閳诲酣骞欓崘鈺傛珜闂備胶顭堥張顒傜矙閹烘鍎婇柡鍐ㄥ€荤壕浠嬫煕鐏炴崘澹橀柍褜鍓氶幃鍌氱暦閹扮増鍊婚柤鎭掑劚濞堟垿姊洪懖鈺婄劸闁诲繑宀稿畷锝堢疀濞戞瑢鎷洪梺鍓茬厛閸ｎ噣宕曢幇顓犵闁告侗鍨版牎婵烇絽娲ら敃顏呬繆閸洖宸濇い鏂垮悑椤忕姴鈹戦埄鍐炬當闁硅櫕锚椤繐煤椤忓嫬绐涙繝鐢靛Т閸燁偊藝閳哄懏鈷戦柛婵勫劚鏍￠悗鍏夊亾闁归棿绀佺粻鏍煕瑜庨〃鍛存倿閸偁浜滈柟鐑樺灥椤忣亪鏌嶉柨瀣伌闁哄瞼鍠撶划娆撳箰鎼淬垹闂紓鍌欒兌婵敻骞戦崶顒€钃熼柣鏃傚帶缁€鍐煠绾板崬鍔憸蹇涘焵椤掑喚娼愭繛鍙夌矋閺呰泛螖閸愨晛搴婂┑鐘绘涧椤戝懘鎮欐繝鍥ㄧ厪濠电偛鐏濋悘顏堟倵濮橆兙鍋㈡慨濠勭帛閹峰懘宕ㄦ繝鍌涙畼缂傚倷娴囬褔宕愭繝姘劦妞ゆ帊绀侀崵顒勬煕閿濆繒绉鐐插暣閹瑩宕归銏紡闂備線娼ц噹闁告粌鍟伴梻顖炴⒑鐠囨煡顎楃紒鐘茬Ч瀹曟洘娼忛埞鎯т壕婵鍘ч弸銈囩磼椤曞棛绉€殿噮鍣ｅ畷濂告偄閸濆嫬绠哄┑鐘垫暩閸嬬偤宕归棃娑氭殾妞ゆ帒瀚崙鐘崇箾閹存瑥鐏柣鎾冲暣閹綊宕堕妸褍寮ㄩ梺鍛婄懃鐎氼參銆冮妷鈺傚€烽柣銈嗩問娴滎亪骞冩ィ鍐╁€婚柦妯侯槺閸婄偤姊洪悡搴㈠暈闁哄拋鍋婇幃娆撴倻濡攱瀚介梻浣侯焾閺堫剟鎮疯缁綁寮埀顒傛崲濞戞瑦濯撮柛鎰级椤ユ粍绻涢崪鍐М婵﹦绮幏鍛瑹椤栨粌濮奸梻浣告惈閻楁粓宕滈悢鐓庣疇婵犻潧娲㈤崑鍛存煕閹邦喖浜鹃柡鍜佷邯閹嘲顭ㄩ崘顏嗩唺濠?---
-type Todo = { id: string; user_id: string; day: string; text: string; completed: boolean; inserted_at: string; position: number; is_auto_scheduled?: boolean | null; };
+type Todo = { id: string; user_id: string; day: string; text: string; completed: boolean; inserted_at: string; position: number; is_auto_scheduled?: boolean | null; linked_board_item_id?: string | null; };
 type Countdown = { id: string; user_id: string; title: string; target_date: string; inserted_at: string; position: number; };
 type Memo = { id: string; user_id: string; content: string; inserted_at: string; position: number; };
 type BoardColumn = { id: string; user_id: string; title: string; position: number; created_at: string; };
@@ -549,6 +549,151 @@ export default function Page() {
     syncMemoDraftFromEditor();
   };
 
+  const applyUpdatedTodosToState = (updatedTodos: Todo[]) => {
+    if (updatedTodos.length === 0) return;
+    const updatedMap = new Map(updatedTodos.map((todo) => [todo.id, todo]));
+    setTodos((prev) => prev.map((todo) => updatedMap.get(todo.id) ?? todo));
+  };
+
+  const applyUpdatedBoardItemToState = (updatedItem: BoardItem | null) => {
+    if (!updatedItem) return;
+    setBoardItems((prev) => prev.map((item) => (item.id === updatedItem.id ? updatedItem : item)));
+  };
+
+  const syncCompletionAcrossLinkedRecords = async ({
+    linkedBoardItemId,
+    completed,
+    day,
+  }: {
+    linkedBoardItemId?: string | null;
+    completed: boolean;
+    day?: string | null;
+  }) => {
+    if (!session?.user?.id || !linkedBoardItemId) return;
+
+    const userId = session.user.id;
+
+    const boardItemUpdate = supabase
+      .from("board_items")
+      .update({ completed })
+      .eq("id", linkedBoardItemId)
+      .select("*")
+      .single();
+
+    let todoUpdateQuery = supabase
+      .from("todos")
+      .update({ completed })
+      .eq("user_id", userId)
+      .eq("linked_board_item_id", linkedBoardItemId);
+
+    if (day) {
+      todoUpdateQuery = todoUpdateQuery.eq("day", day);
+    }
+
+    const todoUpdate = todoUpdateQuery.select("*");
+
+    let scheduleQuery = supabase
+      .from("daily_schedule_items")
+      .select("id, schedule_date")
+      .eq("user_id", userId)
+      .eq("linked_board_item_id", linkedBoardItemId);
+
+    if (day) {
+      scheduleQuery = scheduleQuery.eq("schedule_date", day);
+    }
+
+    const [
+      { data: updatedBoardItem, error: boardItemError },
+      { data: updatedTodos, error: todoUpdateError },
+      { data: linkedScheduleItems, error: scheduleQueryError },
+    ] =
+      await Promise.all([boardItemUpdate, todoUpdate, scheduleQuery]);
+
+    if (boardItemError) throw boardItemError;
+    if (todoUpdateError) throw todoUpdateError;
+    if (scheduleQueryError) throw scheduleQueryError;
+
+    applyUpdatedBoardItemToState((updatedBoardItem as BoardItem | null) ?? null);
+    applyUpdatedTodosToState((updatedTodos as Todo[] | null) ?? []);
+
+    const datedScheduleItems =
+      ((linkedScheduleItems as Array<{ id: string; schedule_date: string | null }> | null) ?? []).filter(
+        (item) => item.schedule_date
+      );
+
+    if (datedScheduleItems.length === 0) return;
+
+    if (completed) {
+      const { error } = await supabase.from("daily_schedule_checks").upsert(
+        datedScheduleItems.map((item) => ({
+          user_id: userId,
+          item_id: item.id,
+          check_date: item.schedule_date as string,
+          completed: true,
+        })),
+        { onConflict: "user_id,item_id,check_date" }
+      );
+      if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from("daily_schedule_checks")
+        .delete()
+        .eq("user_id", userId)
+        .in(
+          "item_id",
+          datedScheduleItems.map((item) => item.id)
+        );
+      if (error) throw error;
+    }
+
+    setScheduleRefreshToken((value) => value + 1);
+  };
+
+  const handleScheduleItemCompletionChange = async ({
+    scheduleItemId,
+    linkedBoardItemId,
+    date,
+    completed,
+  }: {
+    scheduleItemId: string;
+    linkedBoardItemId: string | null;
+    date: string;
+    completed: boolean;
+  }) => {
+    if (!session?.user?.id) return;
+
+    if (linkedBoardItemId) {
+      await syncCompletionAcrossLinkedRecords({
+        linkedBoardItemId,
+        completed,
+        day: date,
+      });
+      return;
+    }
+
+    if (completed) {
+      const { error } = await supabase.from("daily_schedule_checks").upsert(
+        {
+          user_id: session.user.id,
+          item_id: scheduleItemId,
+          check_date: date,
+          completed: true,
+        },
+        { onConflict: "user_id,item_id,check_date" }
+      );
+      if (error) throw error;
+      return;
+    }
+
+    const { error } = await supabase
+      .from("daily_schedule_checks")
+      .delete()
+      .eq("user_id", session.user.id)
+      .eq("item_id", scheduleItemId)
+      .eq("check_date", date);
+    if (error) throw error;
+  };
+
   const getRemainingStudyDays = () => {
     const todayDate = new Date();
     const monthEnd = endOfMonth(todayDate);
@@ -692,7 +837,7 @@ export default function Page() {
       const [{ data: autoTodoRows, error: autoTodoError }, { data: autoScheduleRows, error: autoScheduleError }] = await Promise.all([
         supabase
           .from("todos")
-          .select("id, day, text, completed, position, inserted_at, user_id, is_auto_scheduled")
+          .select("id, day, text, completed, position, inserted_at, user_id, is_auto_scheduled, linked_board_item_id")
           .eq("user_id", userId)
           .eq("is_auto_scheduled", true)
           .gte("day", todayStr)
@@ -787,6 +932,7 @@ export default function Page() {
         inserted_at: new Date().toISOString(),
         position: new Date().getTime() + index,
         is_auto_scheduled: true,
+        linked_board_item_id: course.id,
       }));
 
       const nextTodoBase = previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id));
@@ -799,6 +945,7 @@ export default function Page() {
         completed: false,
         position: new Date().getTime() + index,
         is_auto_scheduled: true,
+        linked_board_item_id: course.id,
       }));
 
       const scheduleInsertRows = assignments.map(({ day, course, column }, index) => ({
@@ -810,6 +957,7 @@ export default function Page() {
         title: getAutoScheduledCourseTitle(course.content),
         note: `自动排课｜${column.title}`,
         is_auto_scheduled: true,
+        linked_board_item_id: course.id,
         position: 900000 + index,
       }));
 
@@ -854,7 +1002,33 @@ export default function Page() {
 
   // --- CRUD ---
   async function addTodo() { if (!newTodoText.trim()) return; const newPos = new Date().getTime(); const { data, error } = await supabase.from("todos").insert({ day: selectedDay, text: newTodoText.trim(), completed: false, position: newPos, user_id: session.user.id }).select("*").single(); if (error) return alert(error.message); setTodos((prev) => [...prev, data as Todo]); setNewTodoText(""); }
-  async function toggleTodo(t: Todo) { const newStatus = !t.completed; const { data, error } = await supabase.from("todos").update({ completed: newStatus }).eq("id", t.id).select("*").single(); if (error) return alert(error.message); setTodos((prev) => prev.map((x) => (x.id === t.id ? (data as Todo) : x))); }
+  async function toggleTodo(t: Todo) {
+    const newStatus = !t.completed;
+    const { data, error } = await supabase.from("todos").update({ completed: newStatus }).eq("id", t.id).select("*").single();
+    if (error) return alert(error.message);
+    setTodos((prev) => prev.map((x) => (x.id === t.id ? (data as Todo) : x)));
+
+    if (t.linked_board_item_id) {
+      try {
+        await syncCompletionAcrossLinkedRecords({
+          linkedBoardItemId: t.linked_board_item_id,
+          completed: newStatus,
+          day: t.day,
+        });
+      } catch (syncError) {
+        await syncCompletionAcrossLinkedRecords({
+          linkedBoardItemId: t.linked_board_item_id,
+          completed: t.completed,
+          day: t.day,
+        }).catch(() => undefined);
+        const message =
+          syncError && typeof syncError === "object" && "message" in syncError && typeof syncError.message === "string"
+            ? syncError.message
+            : "同步完成状态失败，请稍后重试。";
+        alert(message);
+      }
+    }
+  }
   async function deleteTodo(t: Todo) { const { error } = await supabase.from("todos").delete().eq("id", t.id); if (!error) setTodos((prev) => prev.filter((x) => x.id !== t.id)); }
   async function addCountdown() { if (!newCountdownTitle.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("countdowns").insert({ title: newCountdownTitle.trim(), target_date: newCountdownDate, user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); await supabase.from("todos").insert({ day: newCountdownDate, text: `倒计时：${newCountdownTitle.trim()}`, user_id: session.user.id, completed: false, position: pos }); setCountdowns((prev) => [...prev, data as Countdown]); setNewCountdownTitle(""); }
   async function deleteCountdown(id: string) { const { error } = await supabase.from("countdowns").delete().eq("id", id); if (!error) setCountdowns((prev) => prev.filter((x) => x.id !== id)); }
@@ -923,7 +1097,29 @@ export default function Page() {
   async function addBoardColumn() { if (!newColumnTitle.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("board_columns").insert({ title: newColumnTitle.trim(), user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); setBoardColumns(prev => [...prev, data as BoardColumn]); setNewColumnTitle(""); }
   async function deleteBoardColumn(id: string) { if (!confirm("确定删除该列吗？")) return; const { error } = await supabase.from("board_columns").delete().eq("id", id); if (!error) { setBoardColumns(prev => prev.filter(c => c.id !== id)); setBoardItems(prev => prev.filter(i => i.column_id !== id)); } }
   async function addBoardItem(columnId: string, textOverride?: string) { const text = textOverride || newItemText[columnId]; if (!text?.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("board_items").insert({ column_id: columnId, content: text.trim(), user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); setBoardItems(prev => [...prev, data as BoardItem]); if (!textOverride) setNewItemText(prev => ({...prev, [columnId]: ""})); }
-  async function toggleBoardItem(item: BoardItem) { const newStatus = !item.completed; const { data, error } = await supabase.from("board_items").update({ completed: newStatus }).eq("id", item.id).select("*").single(); if (error) return alert(error.message); setBoardItems(prev => prev.map(i => i.id === item.id ? (data as BoardItem) : i)); }
+  async function toggleBoardItem(item: BoardItem) {
+    const newStatus = !item.completed;
+    const { data, error } = await supabase.from("board_items").update({ completed: newStatus }).eq("id", item.id).select("*").single();
+    if (error) return alert(error.message);
+    setBoardItems(prev => prev.map(i => i.id === item.id ? (data as BoardItem) : i));
+
+    try {
+      await syncCompletionAcrossLinkedRecords({
+        linkedBoardItemId: item.id,
+        completed: newStatus,
+      });
+    } catch (syncError) {
+      await syncCompletionAcrossLinkedRecords({
+        linkedBoardItemId: item.id,
+        completed: item.completed,
+      }).catch(() => undefined);
+      const message =
+        syncError && typeof syncError === "object" && "message" in syncError && typeof syncError.message === "string"
+          ? syncError.message
+          : "同步完成状态失败，请稍后重试。";
+      alert(message);
+    }
+  }
   async function deleteBoardItem(id: string) { const { error } = await supabase.from("board_items").delete().eq("id", id); if (!error) setBoardItems(prev => prev.filter(i => i.id !== id)); }
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => { /* unchanged logic */ };
   const triggerImageUpload = (colId: string) => { setActiveUploadColId(colId); fileInputRef.current?.click(); };
@@ -1226,7 +1422,12 @@ export default function Page() {
           </div>
 
           <div className="flex flex-col h-full">
-            <DailySchedule userId={session.user.id} date={selectedDay} refreshToken={scheduleRefreshToken} />
+            <DailySchedule
+              userId={session.user.id}
+              date={selectedDay}
+              refreshToken={scheduleRefreshToken}
+              onToggleLinkedCompletion={handleScheduleItemCompletionChange}
+            />
           </div>
         </div>
 
