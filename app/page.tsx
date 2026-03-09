@@ -28,12 +28,174 @@ import DailySchedule from "@/components/DailySchedule";
 import XiaoluFloat from "@/components/XiaoluFloat";
 
 // --- 缂傚倸鍊搁崐鎼佸磹閹间礁纾归柟闂寸绾惧綊鏌熼梻瀵割槮缁炬儳缍婇弻鐔兼⒒鐎靛壊妲紒鐐劤缂嶅﹪寮婚悢鍏尖拻閻庨潧澹婂Σ顔剧磼閻愵剙鍔ょ紓宥咃躬瀵鎮㈤崗灏栨嫽闁诲酣娼ф竟濠偽ｉ鍓х＜闁绘劦鍓欓崝銈囩磽瀹ュ拑韬€殿喖顭烽幃銏ゅ礂鐏忔牗瀚介梺璇查叄濞佳勭珶婵犲伣锝夘敊閸撗咃紲闂佺粯鍔﹂崜娆撳礉閵堝洨纾界€广儱鎷戦煬顒傗偓娈垮枛椤兘骞冮姀銈呯閻忓繑鐗楃€氫粙姊虹拠鏌ュ弰婵炰匠鍕彾濠电姴浼ｉ敐澶樻晩闁告挆鍜冪床闂備胶绮崝锕傚礈濞嗘挸绀夐柕鍫濇川绾剧晫鈧箍鍎遍幏鎴︾叕椤掑倵鍋撳▓鍨灈妞ゎ厾鍏橀獮鍐閵堝懐顦ч柣蹇撶箲閻楁鈧矮绮欏铏规嫚閺屻儱寮板┑鐐板尃閸曨厾褰炬繝鐢靛Т娴硷綁鏁愭径妯绘櫓闂佸憡鎸嗛崪鍐簥闂傚倷娴囬鏍垂鎼淬劌绀冮柨婵嗘閻﹂亶姊婚崒娆掑厡妞ゃ垹锕ら埢宥夊即閵忕姷顔夐梺鎼炲労閸撴瑩鎮橀幎鑺ョ厸闁告劑鍔庢晶鏇犵磼閳ь剟宕橀埞澶哥盎闂婎偄娲ゅù鐑剿囬敃鈧湁婵犲﹤鐗忛悾娲煛鐏炶濡奸柍瑙勫灴瀹曞崬鈻庤箛鎾寸槗缂傚倸鍊烽梽宥夊礉鎼达絽鍨濇い鏍仜妗呴梺鍛婃处閸ㄦ壆绮婚幎鑺ュ€甸柨婵嗙凹缁ㄨ棄霉閻樿崵鐣烘慨濠冩そ濡啫鈽夊▎鎰€烽梺璇插閻噣宕￠幎鑺ュ仒妞ゆ洍鍋撶€规洖鐖奸、妤佸緞鐎ｎ偅鐝曢梻鍌欒兌绾爼宕滃┑瀣仭鐟滄柨鐣烽姀銈庢晬闁绘劗琛ラ幏缁樼箾鏉堝墽鍒伴柟璇х節楠炲棝宕奸妷锕€浠╁┑顔筋焽閸樠勭閹殿喒鍋撶憴鍕缂佽鐗撻悰顔锯偓锝庡枟閺呮繈鏌嶈閸撴稓鍒掓繝姘唨妞ゆ挾鍠撻崢顏堟椤愩垺鎼愭い鎴濇嚇閸┾偓妞ゆ帊鐒︾粈鍐倵闂堟稏鍋㈤柟顔规櫇缁辨帒螣閻撳骸绠為梻鍌欑閹碱偄煤閵娾晛绐楅幖娣妽閸婂爼鏌ｉ弬鍨倯闁绘挻娲熼弻鏇熺箾閸喖濮堕梺缁樻尭閵堟悂寮婚悢纰辨晬婵°倐鍋撳ù婊呭亾娣囧﹪鎮欓鍕ㄥ亾閺囩姵宕查柟鎵閸嬪鏌涢埄鍐噮濞戞挸绉归弻锛勪沪鐠囨彃濮曢梺缁樻尰閻熴儵婀侀梺缁樻尭濞寸兘骞楅悩宕囩闁瑰啿鍢茬€氼喚绮绘ィ鍐╃厱妞ゆ劦鍋勬禍婊勵殽閻愬澧柕鍥у椤㈡棃宕熼锝嗩啋濠电姴鐥夐妶鍛帿闂佽鍨卞Λ鍐垂閹呮殾闁搞儴娉涢弲锝嗙節閻㈤潧啸闁轰焦鎮傚畷鎴︽偄閻撳宫銉╂倵閿濆骸澧€规洖寮剁换婵嬫濞戝崬鍓抽悗瑙勬尫缁€渚€鍩為幋锔藉亹闁圭粯甯婄花浠嬫⒑缂佹ɑ灏柛搴ｆ暬瀵鈽夐姀鈺傛櫇闂侀潧鐗嗛幊蹇涙偟閳ユ枼鏀介柍钘夋娴滄粓鏌涢悤浣镐喊闁糕晝鍋ら獮瀣晜閽樺鍋撻悜鑺ョ厸濠㈣泛顑呴悘鈺伱归悩娈跨劸妞ゎ亜鍟存俊鑸垫償閳ュ磭顔愰梺璇插绾板秴顭垮鈧、姘舵晲婢跺﹦顔掑銈嗘⒒閳峰牆顭囨繝鍥ㄢ拺闁规儼濮ら弳婊堟煕鐎ｎ偅宕岄柡宀€鍠栭弻銊р偓锝庡亖娴犮垽姊洪崫鍕槵闁告挻绻傞銉╁礋椤撴繃鍕冮梺鐟扮摠鐢宕熼崘銊㈡斀闁绘﹩鍠栭悘顕€鏌熼搹顐ｅ碍閾荤偞绻濋棃娑虫敾妞ゃ儯鍊濆缁樻媴閻熼偊鍤嬮梺鍝勮閸旀垿鏁愰悙鍝勫嵆闁绘柧璀﹀ú绋库攽閻樿宸ラ柣妤€锕幃鈥斥枎閹炬潙鈧灚绻涢幋鐐垫噽闁绘帞鏅槐鎺楁偐瀹曞洤鈷岄梺鍝勬湰閻╊垶骞冮埡鍛闁归偊鍘奸悘鎾煏閸℃鏆ｅ┑锛勫厴閸╋繝宕掑锝呬壕濡炲绨堕崑鎾绘偡閺夋妫岄梺鍝ュУ椤ㄥ﹪宕洪姀銈呴唶婵犮埄浜濆Λ鍐箖閳哄懏顥堟繛鎴烆殕閸曞啴姊绘担铏瑰笡妞ゃ劌妫濋妴鍐╃節閸モ晛绁﹂棅顐㈡处缁嬫垵顔忓┑瀣厸濠㈣泛顑呴悘锝囩磼閸楃偟鍩ｆ慨濠冩そ濡啫鈽夊畷鍥╊攨闂備礁鎲″ú锕傚储閹规劏鍙洪梻鍌氬€搁崐鎼佸磹閹间礁纾归柟闂寸绾剧懓顪冪€ｎ亝鎹ｉ柣顓炴闇夐柨婵嗘噺鐠愶繝鏌ｅ┑濠冪【闁宠鍨块幃鈺呭矗婢跺鍊风紓浣哄亾閸庢娊鈥﹂悜钘夎摕婵炴垶菤濡插牓鏌涘Δ鍐ㄤ户濞寸媭鍙冮幃妤冩喆閸曨剛顦ㄩ梺缁樻惈缁绘繂顕ｇ拠娴嬫闁靛繒濮村畵鍡涙⒑闂堟侗鐒鹃柛搴ゆ珪缁傛帡顢橀姀鈾€鎷虹紓浣割儐椤戞瑩宕曞畝鍕厸闁告侗鍨伴埢鍫⑩偓娈垮枦椤曆囧煡婢跺á鐔兼煥鐎ｎ偅婢戦梻鍌欒兌绾爼宕滃┑瀣ㄢ偓鍐疀閺冨偆娴勯梻渚囧墮缁夌敻鍩涢幋锔藉仩婵炴垶宸婚崑鎾诲礂閸涱収妫滃┑鐘垫暩閸嬫盯顢氶鐔稿弿闁圭虎鍣弫鍕煕濞戝崬鐏ｅ☉鎾崇Ч閺岀喖骞嗛弶鍟冩捇鏌ｉ幘瀵告噰闁哄瞼鍠栭、娑橆煥閸愮偓姣夋俊鐐€戦崕閬嵥囬柆宥嗗剦妞ゅ繐鐗嗙粻姘辨喐韫囨洜鐭撴繛宸簼閻撴稓鈧厜鍋撻柍褜鍓熷畷浼村冀椤撶姴绁﹂梺纭呮彧缁犳垹绮诲☉娆嶄簻闁圭儤鍨甸埀顒€鎽滈弫顕€骞愭惔婵堢畾闂佺粯鍔︽禍婊堝焵椤掍胶澧电€规洘绻堥獮鎺楀棘閸喚浜版繝鐢靛仜濡瑩骞愰幖浣瑰珔闁绘棁銆€閸嬫捇鐛崹顔煎濡炪倧瀵岄崹浼村极椤曗偓濮婄粯鎷呴悷閭﹀殝闂佸搫琚崝宥夊疾閼哥數顩烽悗锝庡亜娴犳帒顪冮妶鍡樼５闁稿鎸婚幈銊︾節閸愨斂浠㈠Δ鐘靛仦閸旀牠骞嗛弮鍫熸櫜闁搞儮鏅滃▓濂告⒒閸屾瑨鍏岀紒顕呭灦閵嗗啴宕ㄩ妤€浜炬慨妯煎帶楠炴绱掗纰卞剰妞ゆ挸銈稿畷鐓庘槈濡や胶娼栭梻鍌欑濠€閬嶅磿閵堝绠板Δ锝呭暙閸屻劑鏌ｉ姀鐘冲暈闁抽攱鍨圭槐鎾存媴婵埈浜幃姗€鏁冮崒娑氬弳濠殿喗顭堥崺鏍偂閻旇偐鍙撻柛銉戝秵鏁惧┑鐐叉噹濡繈寮婚弴銏犵倞鐟滃秹顢旈鐘亾濞堝灝娅橀柛锝忕秮瀹曟椽鍩€椤掍降浜滈柟鐑樺灥椤忊晝绱掗埀顒佸緞鐎ｎ剛顔曢梺绯曞墲钃遍悘蹇ｅ弮閺岋箓宕橀鍕亪闂佸搫琚崝宀勫煘閹达箑骞㈡慨妤€妫欓敍渚€姊绘担渚劸婵炲鍏樺畷浼村冀椤撶偠鎽曢梺鍝勬祫缁辨洟鎮块埀顒佺節閻㈤潧孝闁哥噥鍋勯埢宥咁潩椤撶姷鐦堝┑鐐茬墕閻忔繈寮稿☉娆戠鐎瑰壊鍠栭獮鏍ㄣ亜椤愩垻绠荤€规洦鍋婂畷鐔碱敇閻斿壊鍟庨梻鍌欑劍閹爼宕曢弶鎴旀灃婵炴垯鍨圭粈澶愭煕閳╁啰鈯曢柍閿嬪灩缁辨帞鈧綆浜滈惃锟犳煛閳ь剟鎳￠妶鍥╋紲闁荤姴娲╃亸娆愭櫠閿曗偓閳规垿鍨惧畷鍥ㄦ喖缂備焦顨堥崰鏍春閳ь剚銇勯幒鍡椾壕濡炪倖娲╃紞渚€銆佸璺虹劦妞ゆ巻鍋撻柣锝囧厴閹剝鎯斿Ο缁樻澑闂備胶纭堕崜婵嬫偡瑜嶉悾鐑藉传閸曘劍鏂€闂佹寧绋戠€氼剚绂嶆總鍛婄厱濠电姴鍟版晶鐢告煙椤斻劌娴傞弫鍥煟濡灝鐨虹紒娑樼箲娣囧﹪濡惰箛鏇炲煂闂佸摜鍣ラ崹鍫曞箖閿熺姴唯闁冲搫鍊婚崢顏堟⒑閸撴彃浜濈紒璇插暣瀹曟娊骞庨懞銉у幐闂侀€炲苯澧紒鍌涘笧閳ь剨缍嗘禍鐐侯敊婵犲洦鈷戦悷娆忓閸旇埖淇婇銏狀伀濠㈣娲熷畷鐑筋敇閻旈攱鐎鹃梻濠庡亜濞诧箓骞栭埡鍛惞婵°倐鍋撻柍瑙勫灴閹晠骞撻幒鎾搭啀婵＄偑鍊愰弲婵嬪礂濮椻偓楠炲啫螖閸涱喗娅滈柟鐓庣摠缁诲嫰寮弽顓熲拺闁告繂瀚€氫即鏌ｅΔ鈧Λ婵嬪灳閺冨牆绀冩い鏂挎瑜旈弻娑㈠焺閸愵亝鍣ч梺鍐插槻閻楁挸顫忛搹鍦煓婵炲棙鍎抽崜杈╃磽娴ｅ壊鍎愰柟姝屽吹缁晠鎮㈤悡搴″祮闂佺粯妫佸▍锝夋儊閸績鏀芥い鏃€鏋绘笟娑㈡煕濮椻偓缁犳牕鐣烽姀銈呯缂備焦菤閹锋椽鏌ｆ惔鈩冭础濠殿喚鏁绘俊鎾礃椤忓棛锛滈梺閫炲苯澧紒妤冨枛閸┾偓妞ゆ巻鍋撴い鏇秮楠炲酣鎳為妷銉ょ盎闂備焦鍎崇换鎰耿闁秵鏅繝濠傜墛閳锋垹绱撴担鐧镐緵闁绘帒澧介埀顒冾潐濞叉粓寮繝姘畺闁诡垼鐏愬ú顏嶆晜闁告侗鍨伴獮鎰版⒑鐠囪尙绠抽柛瀣⊕閺呭爼鎸婃竟婵囨そ楠炴﹢顢欓悾灞藉箞闂備礁鐤囧銊х矆娓氣偓椤㈡棃顢橀悩顐壕閻熸瑥瀚粈鍐煥閺囨ê鐏叉鐐插暙閳诲酣骞欓崘鈺傛珜闂備胶顭堥張顒傜矙閹烘鍎婇柡鍐ㄥ€荤壕浠嬫煕鐏炴崘澹橀柍褜鍓氶幃鍌氱暦閹扮増鍊婚柤鎭掑劚濞堟垿姊洪懖鈺婄劸闁诲繑宀稿畷锝堢疀濞戞瑢鎷洪梺鍓茬厛閸ｎ噣宕曢幇顓犵闁告侗鍨版牎婵烇絽娲ら敃顏呬繆閸洖宸濇い鏂垮悑椤忕姴鈹戦埄鍐炬當闁硅櫕锚椤繐煤椤忓嫬绐涙繝鐢靛Т閸燁偊藝閳哄懏鈷戦柛婵勫劚鏍￠悗鍏夊亾闁归棿绀佺粻鏍煕瑜庨〃鍛存倿閸偁浜滈柟鐑樺灥椤忣亪鏌嶉柨瀣伌闁哄瞼鍠撶划娆撳箰鎼淬垹闂紓鍌欒兌婵敻骞戦崶顒€钃熼柣鏃傚帶缁€鍐煠绾板崬鍔憸蹇涘焵椤掑喚娼愭繛鍙夌矋閺呰泛螖閸愨晛搴婂┑鐘绘涧椤戝懘鎮欐繝鍥ㄧ厪濠电偛鐏濋悘顏堟倵濮橆兙鍋㈡慨濠勭帛閹峰懘宕ㄦ繝鍌涙畼缂傚倷娴囬褔宕愭繝姘劦妞ゆ帊绀侀崵顒勬煕閿濆繒绉鐐插暣閹瑩宕归銏紡闂備線娼ц噹闁告粌鍟伴梻顖炴⒑鐠囨煡顎楃紒鐘茬Ч瀹曟洘娼忛埞鎯т壕婵鍘ч弸銈囩磼椤曞棛绉€殿噮鍣ｅ畷濂告偄閸濆嫬绠哄┑鐘垫暩閸嬬偤宕归棃娑氭殾妞ゆ帒瀚崙鐘崇箾閹存瑥鐏柣鎾冲暣閹綊宕堕妸褍寮ㄩ梺鍛婄懃鐎氼參銆冮妷鈺傚€烽柣銈嗩問娴滎亪骞冩ィ鍐╁€婚柦妯侯槺閸婄偤姊洪悡搴㈠暈闁哄拋鍋婇幃娆撴倻濡攱瀚介梻浣侯焾閺堫剟鎮疯缁綁寮埀顒傛崲濞戞瑦濯撮柛鎰级椤ユ粍绻涢崪鍐М婵﹦绮幏鍛瑹椤栨粌濮奸梻浣告惈閻楁粓宕滈悢鐓庣疇婵犻潧娲㈤崑鍛存煕閹邦喖浜鹃柡鍜佷邯閹嘲顭ㄩ崘顏嗩唺濠?---
-type Todo = { id: string; user_id: string; day: string; text: string; completed: boolean; inserted_at: string; position: number; };
+type Todo = { id: string; user_id: string; day: string; text: string; completed: boolean; inserted_at: string; position: number; is_auto_scheduled?: boolean | null; };
 type Countdown = { id: string; user_id: string; title: string; target_date: string; inserted_at: string; position: number; };
 type Memo = { id: string; user_id: string; content: string; inserted_at: string; position: number; };
 type BoardColumn = { id: string; user_id: string; title: string; position: number; created_at: string; };
 type BoardItem = { id: string; user_id: string; column_id: string; content: string; completed: boolean; position: number; created_at: string; };
 type EditTarget = { id: string, type: 'TODO' | 'COUNTDOWN' | 'MEMO' | 'COL' | 'ITEM' };
+type ToastState = { tone: "success" | "error"; message: string } | null;
+type MemoToolbarState = { visible: boolean; top: number; left: number };
+
+const MEMO_TOOLBAR_BUTTONS = [
+  { key: "bold", label: "加粗", command: "bold" },
+  { key: "italic", label: "倾斜", command: "italic" },
+  { key: "underline", label: "下划线", command: "underline" },
+  { key: "heading", label: "小标题", command: "formatBlock", value: "h3" },
+  { key: "list", label: "列表", command: "insertUnorderedList" },
+] as const;
+
+function escapeMemoHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function memoLooksLikeHtml(content: string) {
+  return /<\/?[a-z][\s\S]*>/i.test(content);
+}
+
+function convertPlainTextToMemoHtml(content: string) {
+  const normalized = content.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return "";
+
+  return normalized
+    .split(/\n{2,}/)
+    .map((paragraph) => {
+      const lines = paragraph
+        .split("\n")
+        .map((line) => escapeMemoHtml(line))
+        .join("<br>");
+      return `<p>${lines || "<br>"}</p>`;
+    })
+    .join("");
+}
+
+function getMemoTextContent(content: string) {
+  const normalized = content.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return "";
+  if (!memoLooksLikeHtml(normalized)) return normalized;
+
+  if (typeof window === "undefined") {
+    return normalized
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|h3|h4|li|blockquote)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(`<div>${normalized}</div>`, "text/html");
+  return doc.body.textContent?.replace(/\n{3,}/g, "\n\n").trim() ?? "";
+}
+
+function isMemoDocumentEmpty(content: string) {
+  return getMemoTextContent(content).trim().length === 0;
+}
+
+function normalizeMemoHtml(content: string) {
+  const normalized = content.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return "";
+
+  const baseHtml = memoLooksLikeHtml(normalized) ? normalized : convertPlainTextToMemoHtml(normalized);
+  if (typeof window === "undefined") {
+    return isMemoDocumentEmpty(baseHtml) ? "" : baseHtml;
+  }
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(`<div>${baseHtml}</div>`, "text/html");
+  const root = doc.body.firstElementChild;
+  if (!root) return "";
+
+  const serializeChildren = (node: Node): string => Array.from(node.childNodes).map(serializeNode).join("");
+
+  const serializeNode = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return escapeMemoHtml(node.textContent || "");
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return "";
+    }
+
+    const element = node as HTMLElement;
+    const tagName = element.tagName.toUpperCase();
+
+    if (tagName === "BR") {
+      return "<br>";
+    }
+
+    if (tagName === "DIV") {
+      const inner = serializeChildren(element).trim();
+      return inner ? `<p>${inner}</p>` : "";
+    }
+
+    if (tagName === "B" || tagName === "STRONG") {
+      const inner = serializeChildren(element);
+      return inner ? `<strong>${inner}</strong>` : "";
+    }
+
+    if (tagName === "I" || tagName === "EM") {
+      const inner = serializeChildren(element);
+      return inner ? `<em>${inner}</em>` : "";
+    }
+
+    if (tagName === "U") {
+      const inner = serializeChildren(element);
+      return inner ? `<u>${inner}</u>` : "";
+    }
+
+    if (tagName === "P" || tagName === "H3" || tagName === "H4" || tagName === "BLOCKQUOTE") {
+      const inner = serializeChildren(element).trim();
+      if (!inner) return "";
+      const safeTag = tagName.toLowerCase();
+      return `<${safeTag}>${inner}</${safeTag}>`;
+    }
+
+    if (tagName === "UL" || tagName === "OL") {
+      const items = Array.from(element.children)
+        .filter((child) => child.tagName.toUpperCase() === "LI")
+        .map((child) => serializeNode(child))
+        .join("");
+      if (!items) return "";
+      const safeTag = tagName.toLowerCase();
+      return `<${safeTag}>${items}</${safeTag}>`;
+    }
+
+    if (tagName === "LI") {
+      const inner = serializeChildren(element).trim();
+      return `<li>${inner || "<br>"}</li>`;
+    }
+
+    return serializeChildren(element);
+  };
+
+  const cleaned = serializeChildren(root)
+    .replace(/(?:<p><\/p>)+/g, "")
+    .replace(/(?:<p><br><\/p>){3,}/g, "<p><br></p><p><br></p>")
+    .trim();
+
+  return isMemoDocumentEmpty(cleaned) ? "" : cleaned;
+}
+
+function composeMemoDocument(memos: Memo[]) {
+  return memos
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((memo) => normalizeMemoHtml(memo.content))
+    .filter((content) => content.length > 0)
+    .join("<p><br></p>");
+}
 
 export default function Page() {
   // --- Auth State ---
@@ -59,20 +221,97 @@ export default function Page() {
   const [editText, setEditText] = useState("");
   const [newCountdownTitle, setNewCountdownTitle] = useState("");
   const [newCountdownDate, setNewCountdownDate] = useState("");
-  const [newMemoContent, setNewMemoContent] = useState("");
+  const [memoDraft, setMemoDraft] = useState("");
+  const [memoSaveState, setMemoSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [memoToolbar, setMemoToolbar] = useState<MemoToolbarState>({ visible: false, top: 12, left: 24 });
   const [newColumnTitle, setNewColumnTitle] = useState("");
-  const [newItemText, setNewItemText] = useState<{ [key: string]: string }>({});
+  const [newItemText, setNewItemText] = useState<{ [key: string]: string }>({});    
     
   // --- Refs ---
   const todayCellRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const memoEditorRef = useRef<HTMLDivElement | null>(null);
+  const memoEditorShellRef = useRef<HTMLDivElement | null>(null);
+  const memoToolbarRef = useRef<HTMLDivElement | null>(null);
     
   // --- Loading States ---
   const [isRecognizing, setIsRecognizing] = useState<{ [key: string]: boolean }>({});
   const [activeUploadColId, setActiveUploadColId] = useState<string | null>(null);
   const [isBrowserReady, setIsBrowserReady] = useState(false);
+  const [isAutoScheduling, setIsAutoScheduling] = useState(false);
+  const [scheduleRefreshToken, setScheduleRefreshToken] = useState(0);
+  const [toast, setToast] = useState<ToastState>(null);
 
   useEffect(() => setIsBrowserReady(true), []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    const nextMemoDraft = composeMemoDocument(memos);
+
+    setMemoDraft((current) => (current === nextMemoDraft ? current : nextMemoDraft));
+
+    if (!memoEditorRef.current) return;
+
+    const currentEditorHtml = normalizeMemoHtml(memoEditorRef.current.innerHTML);
+    if (currentEditorHtml !== nextMemoDraft) {
+      memoEditorRef.current.innerHTML = nextMemoDraft;
+    }
+  }, [memos]);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const currentMemoDocument = composeMemoDocument(memos);
+
+    if (normalizeMemoHtml(memoDraft) === currentMemoDocument) {
+      if (memoSaveState === "saving") setMemoSaveState("saved");
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      saveMemoDocument(memoDraft).catch((error) => {
+        const message =
+          error && typeof error === "object" && "message" in error && typeof error.message === "string"
+            ? error.message
+            : "备忘录保存失败，请稍后重试。";
+        showToast(message, "error");
+      });
+    }, 700);
+
+    return () => clearTimeout(timer);
+  }, [memoDraft, memos, session?.user?.id]);
+
+  useEffect(() => {
+    if (!isBrowserReady) return;
+
+    const closeMemoToolbar = () => {
+      setMemoToolbar((current) => (current.visible ? { ...current, visible: false } : current));
+    };
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (memoEditorShellRef.current?.contains(event.target as Node)) return;
+      closeMemoToolbar();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMemoToolbar();
+    };
+
+    window.addEventListener("resize", closeMemoToolbar);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("resize", closeMemoToolbar);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isBrowserReady]);
 
   // --- 1. AI 闂傚倸鍊搁崐鎼佸磹閹间礁纾归柟闂寸绾惧綊鏌熼梻瀵割槮缁炬儳缍婇弻鐔兼⒒鐎靛壊妲紒鐐劤缂嶅﹪寮婚悢鍏尖拻閻庨潧澹婂Σ顔剧磼閻愵剙鍔ょ紓宥咃躬瀵鎮㈤崗灏栨嫽闁诲酣娼ф竟濠偽ｉ鍓х＜闁绘劦鍓欓崝銈囩磽瀹ュ拑韬€殿喖顭烽幃銏ゅ礂鐏忔牗瀚介梺璇查叄濞佳勭珶婵犲伣锝夘敊閸撗咃紲闂佺粯鍔﹂崜娆撳礉閵堝洨纾界€广儱鎷戦煬顒傗偓娈垮枛椤兘骞冮姀銈呯閻忓繑鐗楃€氫粙姊虹拠鏌ュ弰婵炰匠鍕彾濠电姴浼ｉ敐澶樻晩闁告挆鍜冪床闂備胶绮崝锕傚礈濞嗘挸绀夐柕鍫濇川绾剧晫鈧箍鍎遍幏鎴︾叕椤掑倵鍋撳▓鍨灈妞ゎ厾鍏樺顐﹀箛椤撶偟绐炴繝鐢靛Т鐎氱兘宕ラ崨瀛樷拻濞达絿鎳撻婊呯磼鐠囨彃鈧潡鐛径濞炬闁靛繒濮烽鎺旂磽閸屾瑧鍔嶆い顓炴喘瀹曘垽鏌嗗鍡忔嫼闂傚倸鐗婄粙鎾存櫠閺囥垺鐓欓柛鎰叀閸欏嫭銇勯姀鈩冾棃妞ゃ垺锕㈡慨鈧柨娑樺楠炴劙姊虹拠鑼闁稿绋掗弲鍫曟寠婢规繆娅ｉ埀顒佺⊕鑿уù婊勭矒閺屾洝绠涙繝鍌氣拤缂備讲鍋撻悗锝庡枟閻撴稑霉閿濆洦鍤€濠殿喖绉堕埀顒冾潐濞叉牕鐣烽鍕厺閹肩补妾ч弸搴ㄦ煙鐎电袥闁轰礁绉瑰濠氬磼濮橆兘鍋撻幖浣哥９濡炲瀛╅鑺ユ叏濡寧纭鹃柣鎺戠仛閵囧嫰骞掗幋婵冨亾閸涘﹦顩锋繝濠傜墛閻撶姵绻涢懠棰濆殭闁诲骏绻濋弻锟犲川椤撶姴鐓熼悗瑙勬礃缁繘藝鐎靛摜妫柟顖嗕礁浠梺鍝勭焿缁插€熺亽闂佸湱顭堝ù鐤亹瑜旈弻锝堢疀閹惧顩伴梺鍛婄懃閸熸潙顕ｆ繝姘櫜濠㈣泛顑嗗▍婊勭節閵忥絾纭炬い鎴濇瀵娊鎮╅悽鐢碉紳婵炶揪缍€婵倝顢旈悩缁樼厸闁告粈绀佹禍鐐烘煕閹烘挸绗掗柍璇叉唉缁犳稒绻濋崘顏佸亾婵犳碍鈷戠紓浣姑慨锕傛煕閹惧銆掔紒顔芥閺屽棗顓奸崱蹇斿闂備胶顭堥張顒勬偡閵娾晛绀傜€光偓閸曨剛鍘遍柣搴祷閸斿本鎱ㄩ崒婧惧亾鐟欏嫭绀冩繛鑼枛瀵宕卞Δ濠傛倯闂佸憡渚楅崹閬嶆倿妤ｅ啯鈷戦柤濮愬€曟牎婵炲瓨绮堢划娆忕暦濠靛﹦鐤€闁哄啠鍋撻柛娆忕箻閺岀喖骞嗛弶鍟冩捇鏌ｉ幘宕囩妞ゎ叀娉曢幑鍕倻濮楀棙锛佹繝鐢靛仜閹冲骸螞濠靛钃熺€广儱顦伴悡銉╂倵閿濆簼绨介柣鐔村姂濮婂宕惰濡偓闂佸搫琚崝宀勫煘閹达箑骞㈡俊顖滎儠閸嬫劙姊绘担铏瑰笡閻㈩垳鍋ゅ畷鎴﹀箻鐠囧弬锕傛煕閺囥劌鐏犻崬顖炴⒑闂堟冻绱￠柛婊€绀侀弲顏堟⒒閸屾瑧顦﹂柟纰卞亰瀵敻顢楅崒婊呯厯闂佽宕橀褔鎮為崹顐犱簻闁圭儤鍩婇崝鐔衡偓鍏夊亾婵炴垯鍨洪悡娑㈡煕濞戝崬鏋ょ紒鐘愁焽缁辨帡顢氶崱娆懶滈悗娈垮櫘閸ｏ絽鐣烽幒鎳虫棃鍩€椤掍胶顩插Δ锝呭暞閸嬧剝绻涢崱妤冪妞ゅ浚浜炵槐鎺楀焵椤掑嫬绀冮柍鍝勫暟椤旀洟姊洪崨濠勬噧妞ゃ儯鍨介、鏃堝醇濮橈絽浜鹃柨鏇炲€搁悙濠冦亜韫囨挻顥犻柡澶岊焾閳规垿鎮欓弶鎴犱桓濡炪値鍘煎ú顓炵暦閵忋倕绠瑰ù锝呭帨閹锋椽姊洪崨濠勨槈闁挎洏鍊栭幈銊╂晝閳ь剟婀佸┑鐘诧工閹冲孩绂掓潏鈹惧亾鐟欏嫭绀冪紒璇插楠炴垿宕熼鐔蜂粧闂佹枼鏅涢崯顖炲级閹间焦鈷掑ù锝堟鐢盯鏌ㄩ弴妤佹珚鐎规洑鍗冲浠嬵敇閻斿皝鍋撻崼鏇熲拺妞ゆ巻鍋撶紒澶屾暬閹繝寮撮姀锛勫帗闂佸憡绻傜€氼剟鍩€椤掑倻甯涢柡鍛埣閹晫鍠婂Ο杞板闁荤喐鐟ョ€氼厾绮堥崘顏嗙＜閻犲洩灏欐晶鏇熴亜閺囶亞绉鐐达耿椤㈡瑩鎸婃径澶嬬潖闂傚倷鑳堕…鍫㈡崲閹版澘绠烘繝濠傜墛閸嬧剝绻濋棃娑卞剱闁抽攱鍨块弻銈嗘叏閹邦兘鍋撻弴銏犲嚑闁硅揪闄勯悡鐔兼煟閺冣偓濞兼瑩宕濋妶澶嬬厓鐟滄粓宕滃璺虹鐟滅増甯掔粣妤佹叏濡搫鑸归柛銊︾箘缁辨挻鎷呮銊︾矒瀹曟垿宕ㄧ€涙鍘遍梺纭呭焽閸斿秴鈻嶉崶顒佺厱婵炲棗绻戦ˉ婊堟煃鐟欏嫬鐏撮柟顔规櫇缁辨帒螣婵犳碍鏆樺┑鐘殿暯濡插懘宕戦崨顖涘床闁割偁鍎埀顑跨窔楠炴ê顭块崟顒侇棃闁糕斁鍋撳銈嗗笒鐎氀囧焵椤掑﹦鐣甸柟铏殜椤㈡盯鏁愰崱鈹惧亾閸ヮ剚鈷掑ù锝呮啞閹茬鈹戦鐐毈闁诡啫鍥ㄥ亹閻犲洤寮跺Σ顒勬⒑缂佹ê濮囬柟纰卞亞缁鏁愭径瀣弳闂佸搫娲﹂〃鍛妤ｅ啯鈷戦悹鍥皺缁犳彃鈹戦悙璇ц含鐎殿喖顭锋俊鍫曞炊瑜庨悗鎶芥⒑閸涘娈橀柛瀣洴閿濈偤顢曢敂瑙ｆ嫼缂傚倷鐒﹁摫閻忓繋鍗抽弻鐔兼偡閻楀牊鎮欏銈庡亜缁绘劗鍙呭銈呯箰鐎氼亞妲愰崼鏇熲拺闁告稑锕ユ径鍕煕閹炬潙鍝烘鐐茬箲濞煎繘鍩￠崘顏庣闯濠电偠鎻徊鑺ョ珶婵犲洤纾块柟鎵閻撴瑩鏌ｉ悢鍝勵暭闁哥姵顭囬埀顒冾潐濞叉ê顪冩禒瀣槬闁逞屽墯閵囧嫰骞掑澶嬵€栨繛瀛樼矋缁捇寮婚悢鍏煎€绘俊顖濇閸樻劙姊洪崨濠冣拻闁哥姵鎸惧Σ鎰板箳閹惧磭绐為梺褰掑亰閸樹粙鏌ㄩ銏♀拻闁搞儜灞拘х紓浣虹帛缁诲啰鎹㈠┑瀣＜婵﹢妫跨槐鎴︽⒒娴ｈ銇熼柛妯兼櫕閺侇噣鏁撻悩鑼舵憰濠电偞鍨崹褰掓偂濮椻偓閺岀喖顢涢崱妤€鈧悂藟濮橆厾绡€缁炬澘顦辩壕鍧楁煕鐎ｎ偄鐏寸€规洘鍔欏鍊燁檨闁哥喎鎳庨埞鎴︽偐鐎圭姴顥濈紒鐐劤椤兘寮婚悢鐓庣畾鐟滄粓宕甸悢铏圭＜闁绘宕甸悾娲煙椤旂瓔鐒剧紒鐘崇洴瀵噣宕掑锝呭綘闂傚倷鑳堕…鍫ヮ敄閸℃稑绠查柛銉墰瀹撲線鏌涢妷锝呭濠殿垱鎸抽弻娑樷槈濮楀棛鍙曢梺鍛婄閻熲晛顫忕紒妯诲闁芥ê顦幆鐐寸節濞堝灝鏋熸繛鍏肩懅閸欏懘姊洪棃娑氬闁瑰弶锕㈤幃銏ゅ传閵壯呮闂備焦鎮堕崕婊堝窗閻楀牊绀嬮柡宀嬬稻閹棃顢涘鍛咃絾绻涚€涙鐭婇柣鏍с偢楠炲啴濮€閵堝懎鑰垮┑鐐村灦閻熴儲绂掗鐐粹拺闁诡垎鍛唺闂佺娅曢幑鍥箚閸愵喖绠ｉ柨鏃傛櫕閸橀亶姊洪崫鍕殭闁稿﹥鎮傚绋库槈閵忥紕鍘搁柣蹇曞仜婢т粙鍩ユ径鎰嚉闁挎繂顦伴悡鐔兼煙鐎甸晲绱虫い蹇撶墕濮规煡鏌涢鐘茬伄缁炬崘妫勯湁闁挎繂鐗婇鐘绘偨椤栨稓銆掔紒杈ㄥ笧閳ь剨缍嗛崑鍕箔閹烘挶浜滄い鎾跺仦缁岃法绱掗悩宕団槈闁宠棄顦灒缁炬媽椴歌倴闂備浇宕甸崰鎰垝瀹€鈧划鏃堟偡閹殿喗娈鹃梺鍛婄箓鐎氼噣寮抽崱娑欑厱闁哄洢鍔岄崢鎾煙闁垮銇濋柡宀嬬秮閹垽宕妷锕€娅戦梺璇插閸戝綊宕抽敐鍡曠箚闁割偅娲栫粻缁樸亜閺冨倹娅曢柛妯绘崌閹嘲顭ㄩ崟顓犵厜閻庤娲樼划宀勶綖濠靛牊宕夐柛婵嗗濞堛倕鈹戦悩缁樻锭闁稿﹤顭烽垾锕傚醇閵夈儳顦╅梺缁橆焽缁垶鎮″☉銏＄厱闁规壋鏅涙俊鍨熆瑜庨惄顖炲蓟閿濆绠婚悗娑欘焽椤︺劑姊洪棃娑欐悙閻庢矮鍗抽悰顕€宕堕鈧粈鍫澝归敐鍫濈ス闁瑰濮风壕钘壝归敐鍡楃祷濞存粓绠栧娲川婵犲倸袝闂佸摜濮甸〃濠囧箖閿熺姴绀冩い鏃囆掗幏娲⒑閸撹尙鍘涢柛锝庡櫍瀹曟洝绠涘☉娆戝幗闂婎偄娲ら敃銉モ枍婵犲洦鐓涢悘鐐垫櫕鍟稿銇卞倻绐旈柡灞剧洴楠炴鈧潧鎽滈悿鍕⒑閹稿海绠橀柛瀣仜椤曘儵宕熼鍌滎啎闂佸湱鍎ら幐濠氬Φ濠靛牃鍋撳▓鍨灆缂侇喗鐟╅崹楣冨冀椤撶偟鍔撮梺鍛婂姀閺傚倹绂掗姀锛勭瘈缁剧増锚婢ф煡鏌ｉ埄鍐╃閽樻繈鏌熼幆鏉啃撻柣鎾寸洴閺屾盯鍩勯崘鍓у姺闂佹椿鍘奸鍥╂閹烘梻纾兼俊顖氬悑閸掓稑螖閻橀潧浠滄い鎴濇嚇閸┿垺鎯旈妶鍥╂澑闂佸搫娲﹀銊ノ涢鐐粹拻闁稿本鐟ㄩ崗宀€绱掗鍛仸妤犵偞鍔栫换婵嗩潩椤撶偛澹嗘俊鐐€栭悧婊堝磻濞戞氨涓嶉柡宥冨妽閸欏繑淇婇悙棰濆殭濞存粓绠栧铏规嫚閳ヨ櫕鐏嶉梺鑽ゅ櫐缁犳捇寮澶婄疀妞ゆ垼濮ら弬鈧梻浣虹《閸撴繈鏁冮埡鍛埞闁告瑥顦辩弧鈧梺姹囧灲濞佳勭墡婵＄偑鍊栧褰掓偋閻樿尙鏆﹀ù鍏兼綑閸愨偓濡炪倖鎸鹃崑鐔兼晬濞嗘挻鈷戠紒澶婃鐎氬嘲鈻撻弮鍫熺參闁告劦浜滈弸鎴犵磼缂佹娲存鐐差儏閳诲氦绠涢弴姘亝闂傚倷鑳剁划顖炲箰婵犳碍鍎庢い鏍仜閽冪喐绻涢幋娆忕仼缂佺姵鐩弻宥嗘姜閹殿噮妲銈庡墮濡鍩為幋锕€鐏抽柛鎰皺妤犲洭姊洪崨濠冣拹婵炲弶绻堥幃姗€宕橀瑙ｆ嫼缂傚倷鐒﹂敃顐︽嚀閹稿海绠惧ù锝呭暱鐎氼噣銆呴柨瀣瘈濠电姴鍊搁銉ッ瑰鍕煉闁哄瞼鍠撻埀顒佺⊕椤洨绮婚妷锔跨箚妞ゆ牗顨呮禍楣冩⒑鐠囨彃顒㈡い鏃€鐗犲畷鎶筋敋閳ь剙鐣烽幋鐐电瘈闁稿本绮嶅▓楣冩⒑閸︻厼鍔嬫い銊ユ瀹曟劙鎮滈懞銉у幐婵犮垼娉涢鍛存倶閳哄倷绻嗙紓浣靛灩閺嬫盯鏌嶇憴鍕伌闁诡喒鏅犻、娆撴嚃閳衡偓缁辨ɑ绻濋悽闈涗粶妞わ缚鍗抽幆鍕敍濠靛浂妫ㄦ繝鐢靛仜椤曨參宕㈣閹椽濡搁埡浣猴紵闂佽宕樺畷鐢稿矗閹剧粯鐓曢柕澶涚到婵″潡鏌嶉娑欑闁哄苯绉归弻銊р偓锝庝簽閻熴劑姊婚崶褜妯€闁哄被鍔岄埞鎴﹀幢濡儤顏￠梻浣告憸閸犳捇宕戦妶澶婅摕闁绘梻鈷堥弫宥嗘叏濡搫鑸规い銈傚亾闂傚倷绶氬褍煤閵堝洠鍋撳顐㈠祮鐎殿噮鍋婂畷鎺戭煥閸曨偆褰撮梻浣藉亹閳峰牓宕楀☉姗嗘禆闁瑰墽绮埛鎺懨归敐鍥╂憘闁搞倕鍟撮弻娑㈡偆娴ｉ晲鍠婇悗瑙勬礃閿曘垹鐣峰鍡╂Щ閻庢鍠楁繛濠傤潖缂佹ɑ濯寸紒瀣儥濡矂姊虹粙娆惧剰闁硅櫕鍔欓獮鎴﹀閵堝懐顦板銈嗙墬缁嬫帒鈻嶉弽褉鏀介柣鎰綑閻忕喖鏌涢妸锔姐仢闁糕晜鐩獮瀣晜閻ｅ苯骞堟繝鐢靛仦閸ㄥ爼鏁冮锕€缁╅悹鍥ф▕閻斿棝鎮归崫鍕儓妞ゅ浚鍙冮弻锛勪沪閸撗勫垱婵犵鍓濋幃鍌涗繆閸洖宸濇い鎾跺О閸嬫牠姊虹拠鍙夊攭妞ゎ偄顦叅婵☆垰鍚嬮弳婊堟煃閳轰礁鏆曠紒璇叉閺岀喖姊荤€靛壊妲梺缁樻尰閻╊垶寮诲☉姘勃闁告挆鍛帎闁诲孩顔栭崰妤佺箾婵犲偆娼栫紓浣股戞刊鎾煣韫囨洘鍤€缂佹绻濆娲传閸曨噮娼堕梺鍛婃⒐閸ㄥ潡鎮伴鈧浠嬵敇瑜庨弲婵嬫⒑閹稿海绠撴繛灞傚€濋崺鍛鐎涙ǚ鎷婚梺绋挎湰閼归箖鍩€椤掑倸鍘撮柟顔惧仱閺佸倿鎮惧畝鈧鏇熺節閻㈤潧孝婵炲眰鍊楃槐鎺楀煛閸涱喒鎷哄銈嗗坊閸嬫挾绱掓径瀣唉鐎规洖缍婂畷鎺楁倷鐎电骞堥柣鐔哥矊闁帮綁濡撮崘顔煎窛閻庢稒锚閻濇棃姊虹紒妯荤叆闁告艾顑夐幃陇绠涘☉娆戝幈濡炪倖鍔х徊璺ㄧ不閺嶃劊浜滈柕澹啩妲愰梺鍝勬湰缁嬫垿鍩㈡惔銈囩杸闁哄洨濯崯瀣⒒娴ｅ憡鎯堥柣顒€銈稿畷浼村冀椤撶偠鎽曢梺鎼炲労閸撴岸寮插┑瀣厓鐟滄粓宕滈悢椋庢殾闁靛繈鍊曠粻缁樸亜閺冨倹娅曢柛姗€浜堕弻锝嗘償椤栨粎校闂佺顑呴幊搴ㄦ偩瀹勬壆鏆嗛柍褜鍓熼崺鈧い鎺嶇贰閸熷繘鏌涢悩鎰佹疁妤犵偞鍔欓幖褰掝敃閿濆懎浼庨梻渚€鈧偛鑻晶鎾煛瀹€瀣埌閾伙綁鎮归崶顏勭毢缂佷礁鍢查埞鎴︽倷閼碱剙顣堕梺绋匡攻缁诲倿锝炶箛鏇犵＜婵☆垵顕ч鎾寸箾閹炬潙鍤柛銊╀憾瀵偊顢涢悙绮规嫼闁荤喐鐟ョ€氼參濡甸悢璁跨懓顭ㄦ惔婵堢泿濡炪値鍋勭换鎴犵矉閹烘柡鍋撻敐搴濈敖妞わ附婢橀—鍐Χ閸℃瑥顫х紓浣割儐閸ㄥ墎绮嬪鍛傛棃鍩€椤掑嫬鐓橀柟杈鹃檮閸婄兘鏌涘▎蹇ｆ▓婵☆偓绻濆娲捶椤撗呭姼濡炪値鍘鹃崗姗€鐛崘顔芥櫢闁绘ê鍟挎禍婊堟⒑缁嬭法绠洪柛瀣姍瀹曘垺绂掔€ｎ偀鎷洪梺鍛婄箓鐎氼剟鍩€椤掆偓濠€閬嶅焵椤掑倻鎳楅柛銉戝懐鏆伴梻浣稿閸嬪棝宕伴崱妯碱洸婵犲﹤鐗婇悡銉︾節闂堟稒顥為柛锝囧厴閺屾稓鈧絻鍔岄悘鏌ユ煛瀹€瀣？濞寸媴绠撳畷婊嗩槼闁告帗鐩铏规嫚閳ヨ櫕鐏€闂佸搫鎳愭繛鈧柣娑卞櫍瀹曞爼濡搁敃鈧鎾绘⒑閸涘﹦绠撻悗姘煎墯椤ㄦ瑩姊?(Context) ---
   const aiContextData = useMemo(() => {
@@ -116,7 +355,10 @@ export default function Page() {
         return `${col.title}(${done}/${items.length})`;
     });
 
-    const memoSummary = memos.slice(0, 5).map(m => m.content);
+    const memoSummary = memos
+      .slice(0, 5)
+      .map((m) => getMemoTextContent(m.content))
+      .filter((content) => content.length > 0);
 
     return {
       nowStr, timePeriod, daysLeft,
@@ -242,6 +484,156 @@ export default function Page() {
     return map;
   }, [boardColumns, boardItems]);
 
+  const showToast = (message: string, tone: "success" | "error" = "success") => {
+    setToast({ message, tone });
+  };
+
+  const syncMemoDraftFromEditor = () => {
+    if (!memoEditorRef.current) return;
+    const normalized = normalizeMemoHtml(memoEditorRef.current.innerHTML);
+    setMemoDraft(normalized);
+    setMemoSaveState("idle");
+  };
+
+  const openMemoToolbarAtSelection = (clientX: number, clientY: number) => {
+    const editor = memoEditorRef.current;
+    const shell = memoEditorShellRef.current;
+    const selection = window.getSelection();
+
+    if (!editor || !shell || !selection || selection.rangeCount === 0 || selection.isCollapsed) {
+      setMemoToolbar((current) => (current.visible ? { ...current, visible: false } : current));
+      return false;
+    }
+
+    const range = selection.getRangeAt(0);
+    const commonAncestor = range.commonAncestorContainer;
+    const anchorNode = selection.anchorNode;
+    const focusNode = selection.focusNode;
+
+    if (
+      !editor.contains(commonAncestor) ||
+      !anchorNode ||
+      !focusNode ||
+      !editor.contains(anchorNode) ||
+      !editor.contains(focusNode)
+    ) {
+      setMemoToolbar((current) => (current.visible ? { ...current, visible: false } : current));
+      return false;
+    }
+
+    const shellRect = shell.getBoundingClientRect();
+    const toolbarWidth = memoToolbarRef.current?.offsetWidth ?? 264;
+    const left = Math.min(
+      Math.max(clientX - shellRect.left - toolbarWidth / 2, 12),
+      Math.max(shellRect.width - toolbarWidth - 12, 12)
+    );
+    const top = Math.min(
+      Math.max(clientY - shellRect.top + 12, 12),
+      Math.max(shellRect.height - 56, 12)
+    );
+
+    setMemoToolbar({ visible: true, top, left });
+    return true;
+  };
+
+  const applyMemoFormat = (command: string, value?: string) => {
+    if (!memoEditorRef.current) return;
+    document.execCommand(command, false, value);
+    syncMemoDraftFromEditor();
+  };
+
+  const clearMemoFormat = () => {
+    if (!memoEditorRef.current) return;
+    document.execCommand("removeFormat");
+    document.execCommand("formatBlock", false, "p");
+    syncMemoDraftFromEditor();
+  };
+
+  const getRemainingStudyDays = () => {
+    const todayDate = new Date();
+    const monthEnd = endOfMonth(todayDate);
+    const days: string[] = [];
+    for (
+      let cursor = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
+      cursor <= monthEnd;
+      cursor = addDays(cursor, 1)
+    ) {
+      if (cursor.getDay() !== 0) {
+        days.push(format(cursor, "yyyy-MM-dd"));
+      }
+    }
+    return days;
+  };
+
+  const buildRoundRobinAssignments = (days: string[]) => {
+    const queues = boardColumns
+      .map((column) => ({
+        column,
+        items: boardItems
+          .filter((item) => item.column_id === column.id && !item.completed)
+          .sort((a, b) => a.position - b.position),
+      }))
+      .filter((queue) => queue.items.length > 0);
+
+    const assignments: Array<{ day: string; course: BoardItem; column: BoardColumn }> = [];
+    let pointer = 0;
+
+    for (const day of days) {
+      const activeQueues = queues.filter((queue) => queue.items.length > 0);
+      if (activeQueues.length === 0) break;
+
+      if (pointer >= activeQueues.length) pointer = 0;
+      const currentQueue = activeQueues[pointer];
+      const course = currentQueue.items.shift();
+
+      if (course) {
+        assignments.push({ day, course, column: currentQueue.column });
+      }
+
+      pointer = activeQueues.length <= 1 ? 0 : (pointer + 1) % activeQueues.length;
+    }
+
+    return assignments;
+  };
+
+  const getAutoScheduledCourseTitle = (rawTitle: string) => {
+    const trimmedTitle = rawTitle.trim();
+    if (!trimmedTitle) return rawTitle;
+
+    const cleanedTitle = trimmedTitle
+      .replace(/^\s*[（(]\d+[)）]\s*/, "")
+      .replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*/, "")
+      .replace(/^\s*第?\d+(?:\.\d+)*(?:课|讲|节|章|集|篇)\s*[-—_:：.、）)]*\s*/u, "")
+      .replace(/^\s*[一二三四五六七八九十百千]+\s*(?:课|讲|节|章|集|篇|[-—_:：.、）)])\s*/u, "")
+      .replace(/^\s*\d+(?:\.\d+)+\s*[-—_:：.、）)]*\s*/, "")
+      .replace(/^\s*\d+\s*[-—_:：.、）)]\s*/, "")
+      .replace(/^\s*\d+\s+/u, "")
+      .trim();
+
+    return cleanedTitle || trimmedTitle;
+  };
+
+  const monthlyProjectionStats = useMemo(() => {
+    const scheduledCountByColumn = new Map<string, number>();
+    const assignments = buildRoundRobinAssignments(getRemainingStudyDays());
+
+    assignments.forEach(({ column }) => {
+      scheduledCountByColumn.set(column.id, (scheduledCountByColumn.get(column.id) ?? 0) + 1);
+    });
+
+    const projectionByColumn = new Map<string, { scheduledThisMonth: number; expectedRemaining: number }>();
+    boardColumns.forEach((column) => {
+      const stats = boardColumnStats.get(column.id) || { total: 0, completed: 0, pending: 0 };
+      const scheduledThisMonth = scheduledCountByColumn.get(column.id) ?? 0;
+      projectionByColumn.set(column.id, {
+        scheduledThisMonth,
+        expectedRemaining: Math.max(0, stats.pending - scheduledThisMonth),
+      });
+    });
+
+    return projectionByColumn;
+  }, [boardColumns, boardColumnStats, boardItems]);
+
   // --- Interactions ---
 
   async function handleAuth() {
@@ -279,14 +671,255 @@ export default function Page() {
     }
   };
 
+  const handleAutoScheduleMonthVideos = async () => {
+    if (!session?.user?.id || isAutoScheduling) return;
+
+    const userId = session.user.id;
+    const todayDate = new Date();
+    const todayStr = format(todayDate, "yyyy-MM-dd");
+    const monthEndStr = format(endOfMonth(todayDate), "yyyy-MM-dd");
+    const previousTodos = todos;
+
+    setIsAutoScheduling(true);
+
+    try {
+      const studyDays = getRemainingStudyDays();
+      if (studyDays.length === 0) {
+        showToast("本月剩余时间里没有可排课的学习日。", "error");
+        return;
+      }
+
+      const [{ data: autoTodoRows, error: autoTodoError }, { data: autoScheduleRows, error: autoScheduleError }] = await Promise.all([
+        supabase
+          .from("todos")
+          .select("id, day, text, completed, position, inserted_at, user_id, is_auto_scheduled")
+          .eq("user_id", userId)
+          .eq("is_auto_scheduled", true)
+          .gte("day", todayStr)
+          .lte("day", monthEndStr),
+        supabase
+          .from("daily_schedule_items")
+          .select("id, schedule_date")
+          .eq("user_id", userId)
+          .eq("is_auto_scheduled", true)
+          .not("schedule_date", "is", null)
+          .gte("schedule_date", todayStr)
+          .lte("schedule_date", monthEndStr),
+      ]);
+
+      if (autoTodoError) throw autoTodoError;
+      if (autoScheduleError) throw autoScheduleError;
+
+      const autoTodosInRange = (autoTodoRows as Todo[] | null) ?? [];
+      const autoScheduleItemsInRange = ((autoScheduleRows as Array<{ id: string; schedule_date: string | null }> | null) ?? []);
+
+      let completedScheduleItemIds = new Set<string>();
+      let completedScheduleDays = new Set<string>();
+
+      if (autoScheduleItemsInRange.length > 0) {
+        const { data: completedChecks, error: completedCheckError } = await supabase
+          .from("daily_schedule_checks")
+          .select("item_id, check_date")
+          .eq("user_id", userId)
+          .eq("completed", true)
+          .in("item_id", autoScheduleItemsInRange.map((item) => item.id))
+          .gte("check_date", todayStr)
+          .lte("check_date", monthEndStr);
+
+        if (completedCheckError) throw completedCheckError;
+
+        completedScheduleItemIds = new Set(
+          ((completedChecks as Array<{ item_id: string; check_date: string }> | null) ?? []).map((item) => item.item_id)
+        );
+
+        completedScheduleDays = new Set(
+          autoScheduleItemsInRange
+            .filter((item) => completedScheduleItemIds.has(item.id) && item.schedule_date)
+            .map((item) => item.schedule_date as string)
+        );
+      }
+
+      const completedTodoDays = new Set(
+        autoTodosInRange.filter((todo) => todo.completed).map((todo) => todo.day)
+      );
+
+      const occupiedDays = new Set<string>([...completedTodoDays, ...completedScheduleDays]);
+      const deletableTodoIds = autoTodosInRange.filter((todo) => !todo.completed).map((todo) => todo.id);
+      const deletableScheduleIds = autoScheduleItemsInRange
+        .filter((item) => !completedScheduleItemIds.has(item.id))
+        .map((item) => item.id);
+
+      if (deletableTodoIds.length > 0) {
+        const { error: deleteTodoError } = await supabase.from("todos").delete().in("id", deletableTodoIds);
+        if (deleteTodoError) throw deleteTodoError;
+      }
+
+      if (deletableScheduleIds.length > 0) {
+        const { error: deleteScheduleError } = await supabase
+          .from("daily_schedule_items")
+          .delete()
+          .in("id", deletableScheduleIds);
+        if (deleteScheduleError) throw deleteScheduleError;
+      }
+
+      const availableDays = studyDays.filter((day) => !occupiedDays.has(day));
+      if (availableDays.length === 0) {
+        setTodos(previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id)));
+        setScheduleRefreshToken((value) => value + 1);
+        showToast("本月剩余学习日都已有完成记录，无需重新排课。");
+        return;
+      }
+
+      const assignments = buildRoundRobinAssignments(availableDays);
+      if (assignments.length === 0) {
+        setTodos(previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id)));
+        setScheduleRefreshToken((value) => value + 1);
+        showToast("长期看板里没有可排的未完成视频课。", "error");
+        return;
+      }
+
+      const optimisticTodos: Todo[] = assignments.map(({ day, course }, index) => ({
+        id: `auto-temp-${day}-${course.id}-${index}`,
+        user_id: userId,
+        day,
+        text: getAutoScheduledCourseTitle(course.content),
+        completed: false,
+        inserted_at: new Date().toISOString(),
+        position: new Date().getTime() + index,
+        is_auto_scheduled: true,
+      }));
+
+      const nextTodoBase = previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id));
+      setTodos([...nextTodoBase, ...optimisticTodos]);
+
+      const todoInsertRows = assignments.map(({ day, course }, index) => ({
+        user_id: userId,
+        day,
+        text: getAutoScheduledCourseTitle(course.content),
+        completed: false,
+        position: new Date().getTime() + index,
+        is_auto_scheduled: true,
+      }));
+
+      const scheduleInsertRows = assignments.map(({ day, course, column }, index) => ({
+        user_id: userId,
+        period: "afternoon",
+        schedule_date: day,
+        start_time: "13:30",
+        end_time: "17:00",
+        title: getAutoScheduledCourseTitle(course.content),
+        note: `自动排课｜${column.title}`,
+        is_auto_scheduled: true,
+        position: 900000 + index,
+      }));
+
+      const [{ data: insertedTodos, error: insertTodoError }, { error: insertScheduleError }] = await Promise.all([
+        supabase.from("todos").insert(todoInsertRows).select("*"),
+        supabase.from("daily_schedule_items").insert(scheduleInsertRows),
+      ]);
+
+      if (insertTodoError) throw insertTodoError;
+      if (insertScheduleError) throw insertScheduleError;
+
+      setTodos([...nextTodoBase, ...((insertedTodos as Todo[] | null) ?? [])]);
+      setScheduleRefreshToken((value) => value + 1);
+      showToast(`成功排满本月剩余的 ${assignments.length} 个学习日！`);
+    } catch (error) {
+      if (monthCursor) {
+        const startObj = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
+        const endObj = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
+        const start = format(startObj, "yyyy-MM-dd");
+        const end = format(endObj, "yyyy-MM-dd");
+        const { data: latestTodos } = await supabase
+          .from("todos")
+          .select("*")
+          .gte("day", start)
+          .lte("day", end)
+          .order("position");
+        if (latestTodos) setTodos(latestTodos as Todo[]);
+      } else {
+        setTodos(previousTodos);
+      }
+      setScheduleRefreshToken((value) => value + 1);
+
+      const errorMessage =
+        error && typeof error === "object" && "message" in error && typeof error.message === "string"
+          ? error.message
+          : "智能排课失败，请稍后重试。";
+      showToast(errorMessage, "error");
+    } finally {
+      setIsAutoScheduling(false);
+    }
+  };
+
   // --- CRUD ---
   async function addTodo() { if (!newTodoText.trim()) return; const newPos = new Date().getTime(); const { data, error } = await supabase.from("todos").insert({ day: selectedDay, text: newTodoText.trim(), completed: false, position: newPos, user_id: session.user.id }).select("*").single(); if (error) return alert(error.message); setTodos((prev) => [...prev, data as Todo]); setNewTodoText(""); }
   async function toggleTodo(t: Todo) { const newStatus = !t.completed; const { data, error } = await supabase.from("todos").update({ completed: newStatus }).eq("id", t.id).select("*").single(); if (error) return alert(error.message); setTodos((prev) => prev.map((x) => (x.id === t.id ? (data as Todo) : x))); }
   async function deleteTodo(t: Todo) { const { error } = await supabase.from("todos").delete().eq("id", t.id); if (!error) setTodos((prev) => prev.filter((x) => x.id !== t.id)); }
   async function addCountdown() { if (!newCountdownTitle.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("countdowns").insert({ title: newCountdownTitle.trim(), target_date: newCountdownDate, user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); await supabase.from("todos").insert({ day: newCountdownDate, text: `倒计时：${newCountdownTitle.trim()}`, user_id: session.user.id, completed: false, position: pos }); setCountdowns((prev) => [...prev, data as Countdown]); setNewCountdownTitle(""); }
   async function deleteCountdown(id: string) { const { error } = await supabase.from("countdowns").delete().eq("id", id); if (!error) setCountdowns((prev) => prev.filter((x) => x.id !== id)); }
-  async function addMemo() { if (!newMemoContent.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("memos").insert({ content: newMemoContent.trim(), user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); setMemos((prev) => [data as Memo, ...prev]); setNewMemoContent(""); }
-  async function deleteMemo(id: string) { const { error } = await supabase.from("memos").delete().eq("id", id); if (!error) setMemos((prev) => prev.filter((x) => x.id !== id)); }
+  async function saveMemoDocument(content: string) {
+    if (!session?.user?.id) return;
+
+    const normalizedContent = normalizeMemoHtml(content);
+    const orderedMemos = [...memos].sort((a, b) => a.position - b.position);
+    const primaryMemo = orderedMemos[0];
+    const extraMemoIds = orderedMemos.slice(1).map((memo) => memo.id);
+
+    setMemoSaveState("saving");
+
+    if (!normalizedContent || isMemoDocumentEmpty(normalizedContent)) {
+      const idsToDelete = orderedMemos.map((memo) => memo.id);
+      if (idsToDelete.length > 0) {
+        const { error } = await supabase.from("memos").delete().in("id", idsToDelete);
+        if (error) {
+          setMemoSaveState("error");
+          throw error;
+        }
+      }
+      setMemos([]);
+      setMemoSaveState("saved");
+      return;
+    }
+
+    if (primaryMemo) {
+      const { error: updateError } = await supabase
+        .from("memos")
+        .update({ content: normalizedContent })
+        .eq("id", primaryMemo.id);
+      if (updateError) {
+        setMemoSaveState("error");
+        throw updateError;
+      }
+
+      if (extraMemoIds.length > 0) {
+        const { error: deleteExtraError } = await supabase.from("memos").delete().in("id", extraMemoIds);
+        if (deleteExtraError) {
+          setMemoSaveState("error");
+          throw deleteExtraError;
+        }
+      }
+
+      setMemos([{ ...primaryMemo, content: normalizedContent }]);
+      setMemoSaveState("saved");
+      return;
+    }
+
+    const pos = 1000;
+    const { data, error } = await supabase
+      .from("memos")
+      .insert({ content: normalizedContent, user_id: session.user.id, position: pos })
+      .select("*")
+      .single();
+
+    if (error) {
+      setMemoSaveState("error");
+      throw error;
+    }
+
+    setMemos([data as Memo]);
+    setMemoSaveState("saved");
+  }
   async function addBoardColumn() { if (!newColumnTitle.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("board_columns").insert({ title: newColumnTitle.trim(), user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); setBoardColumns(prev => [...prev, data as BoardColumn]); setNewColumnTitle(""); }
   async function deleteBoardColumn(id: string) { if (!confirm("确定删除该列吗？")) return; const { error } = await supabase.from("board_columns").delete().eq("id", id); if (!error) { setBoardColumns(prev => prev.filter(c => c.id !== id)); setBoardItems(prev => prev.filter(i => i.column_id !== id)); } }
   async function addBoardItem(columnId: string, textOverride?: string) { const text = textOverride || newItemText[columnId]; if (!text?.trim()) return; const pos = new Date().getTime(); const { data, error } = await supabase.from("board_items").insert({ column_id: columnId, content: text.trim(), user_id: session.user.id, position: pos }).select("*").single(); if (error) return alert(error.message); setBoardItems(prev => [...prev, data as BoardItem]); if (!textOverride) setNewItemText(prev => ({...prev, [columnId]: ""})); }
@@ -462,7 +1095,21 @@ export default function Page() {
           <div className="flex flex-col gap-6 h-full">
             {/* Todos Card */}
             <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col flex-1 max-h-[500px]">
-              <h3 className="font-bold text-lg text-slate-800 mb-4">{format(new Date(selectedDay), "M/d", { locale: zhCN })} 待办事项</h3>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h3 className="font-bold text-lg text-slate-800">{format(new Date(selectedDay), "M/d", { locale: zhCN })} 待办事项</h3>
+                <button
+                  type="button"
+                  onClick={handleAutoScheduleMonthVideos}
+                  disabled={isAutoScheduling}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                    isAutoScheduling
+                      ? "cursor-not-allowed bg-slate-200 text-slate-500"
+                      : "bg-[#EEF4FF] text-[#2E5BFF] hover:bg-[#E2ECFF]"
+                  }`}
+                >
+                  {isAutoScheduling ? "排课中..." : "一键排本月视频课"}
+                </button>
+              </div>
               
               <div className="flex gap-2 mb-5">
                 <input className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2 outline-none focus:border-black transition-all text-sm" placeholder="添加待办" value={newTodoText} onChange={e => setNewTodoText(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddTodoWithAI()} />
@@ -481,7 +1128,12 @@ export default function Page() {
                                                   <div {...provided.dragHandleProps} className="mr-2 opacity-0 group-hover:opacity-40 cursor-grab"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
                                                   <div className="flex items-center gap-3 flex-1">
                                                       <div className="w-4 h-4 rounded border border-slate-300 hover:border-black cursor-pointer flex-shrink-0" onClick={() => handleToggleTodoWithAI(t)} />
-                                                      {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-sm font-medium text-slate-700 select-none cursor-text w-full">{t.text}</span> )}
+                                                      {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : (
+                                                        <div className="flex min-w-0 items-center gap-2 w-full">
+                                                          <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-sm font-medium text-slate-700 select-none cursor-text min-w-0 flex-1 truncate">{t.text}</span>
+                                                          {t.is_auto_scheduled && <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">排课</span>}
+                                                        </div>
+                                                      )}
                                                   </div>
                                                   <button onClick={() => deleteTodo(t)} className="w-6 h-6 flex items-center justify-center text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                               </div>
@@ -498,7 +1150,10 @@ export default function Page() {
                           <div key={t.id} className="flex items-center p-2 rounded-lg opacity-50 hover:opacity-80 transition-all">
                               <div className="flex items-center gap-3 flex-1">
                                   <div className="w-4 h-4 rounded border-none bg-slate-200 flex items-center justify-center cursor-pointer" onClick={() => toggleTodo(t)}><svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></div>
-                                  <span className="text-sm font-medium text-slate-500 line-through">{t.text}</span>
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <span className="text-sm font-medium text-slate-500 line-through truncate">{t.text}</span>
+                                    {t.is_auto_scheduled && <span className="shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-500">排课</span>}
+                                  </div>
                               </div>
                               <button onClick={() => deleteTodo(t)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                           </div>
@@ -508,33 +1163,70 @@ export default function Page() {
             </div>
 
             {/* Memos Card */}
-            <div className="bg-white rounded-3xl shadow-sm p-6 flex-1 min-h-[250px] flex flex-col">
-              <h3 className="font-bold text-lg mb-4 text-slate-800">备忘录</h3>
-              {isBrowserReady && (
-                  <Droppable droppableId="memos" type="MEMO">
-                      {(provided) => (
-                          <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-2 overflow-y-auto custom-scrollbar flex-1 pr-1">
-                              {memos.map((m, index) => (
-                                  <Draggable key={m.id} draggableId={m.id} index={index}>
-                                      {(provided) => (
-                                          <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group flex justify-between items-center text-sm text-slate-700 bg-slate-50 border border-slate-100 px-3 py-2.5 rounded-xl hover:bg-slate-100 transition-all cursor-grab active:cursor-grabbing">
-                                              <div className="flex-1 break-all font-medium">{editTarget?.id === m.id && editTarget?.type === 'MEMO' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(m.id, m.content, 'MEMO')} className="cursor-text block">{m.content}</span> )}</div>
-                                              <button onClick={() => deleteMemo(m.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
-                                          </div>
-                                      )}
-                                  </Draggable>
-                              ))}
-                              {provided.placeholder}
-                              <input className="w-full bg-transparent border border-slate-100 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-slate-300 placeholder-slate-300 mt-2" placeholder="添加备忘" value={newMemoContent} onChange={e => setNewMemoContent(e.target.value)} onKeyDown={e => e.key === "Enter" && addMemo()} />
-                          </div>
-                      )}
-                  </Droppable>
-              )}
+            <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col min-h-[320px] max-h-[500px] overflow-hidden">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h3 className="font-bold text-lg text-slate-800">备忘录</h3>
+                <span className="text-xs text-slate-400">
+                  {memoSaveState === "saving" ? "保存中..." : memoSaveState === "error" ? "保存失败" : memoSaveState === "saved" ? "已保存" : "自动保存"}
+                </span>
+              </div>
+              <div className="flex-1 min-h-0 rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
+                <div ref={memoEditorShellRef} className="relative h-full min-h-0 rounded-2xl bg-white px-5 py-4 shadow-inner shadow-slate-100/80 overflow-hidden">
+                  {memoToolbar.visible && (
+                    <div
+                      ref={memoToolbarRef}
+                      className="absolute z-20 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/95 px-2 py-2 shadow-lg shadow-slate-200/70 backdrop-blur"
+                      style={{ top: memoToolbar.top, left: memoToolbar.left }}
+                    >
+                      {MEMO_TOOLBAR_BUTTONS.map((button) => (
+                        <button
+                          key={button.key}
+                          type="button"
+                          onMouseDown={(event) => {
+                            event.preventDefault();
+                            applyMemoFormat(button.command, button.value);
+                          }}
+                          className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800"
+                        >
+                          {button.label}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onMouseDown={(event) => {
+                          event.preventDefault();
+                          clearMemoFormat();
+                        }}
+                        className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                      >
+                        清除
+                      </button>
+                    </div>
+                  )}
+                  {!memoDraft && (
+                    <div className="pointer-events-none absolute inset-x-5 top-4 whitespace-pre-line text-sm leading-7 text-slate-300">
+                      {"在这里随意记录想法、计划、灵感。\n\n支持直接换行。选中文字后右键可打开格式工具。"}
+                    </div>
+                  )}
+                  <div
+                    ref={memoEditorRef}
+                    contentEditable
+                    suppressContentEditableWarning
+                    className="h-full min-h-[220px] max-h-full overflow-y-auto pr-1 text-sm leading-7 text-slate-700 outline-none custom-scrollbar [&_blockquote]:border-l-2 [&_blockquote]:border-slate-200 [&_blockquote]:pl-4 [&_h3]:mb-3 [&_h3]:mt-4 [&_h3]:text-base [&_h3]:font-bold [&_li]:ml-5 [&_li]:list-disc [&_ol]:ml-5 [&_ol]:list-decimal [&_p]:min-h-[1.75rem] [&_p]:whitespace-pre-wrap [&_strong]:font-semibold [&_ul]:ml-1"
+                    onInput={syncMemoDraftFromEditor}
+                    onBlur={syncMemoDraftFromEditor}
+                    onContextMenu={(event) => {
+                      const opened = openMemoToolbarAtSelection(event.clientX, event.clientY);
+                      if (opened) event.preventDefault();
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
           <div className="flex flex-col h-full">
-            <DailySchedule userId={session.user.id} date={selectedDay} />
+            <DailySchedule userId={session.user.id} date={selectedDay} refreshToken={scheduleRefreshToken} />
           </div>
         </div>
 
@@ -552,6 +1244,7 @@ export default function Page() {
                               {boardColumns.map((col, index) => {
                                   const items = groupedBoardItems.get(col.id) || [];
                                   const stats = boardColumnStats.get(col.id) || { total: 0, completed: 0, pending: 0 };
+                                  const projection = monthlyProjectionStats.get(col.id) || { scheduledThisMonth: 0, expectedRemaining: stats.pending };
                                   const progressPercent = stats.total === 0 ? 0 : (stats.completed / stats.total) * 100;
                                   return (
                                       <Draggable key={col.id} draggableId={col.id} index={index}>
@@ -574,6 +1267,12 @@ export default function Page() {
                                                               <div className="mt-2 flex items-center justify-between text-[11px] font-medium">
                                                                   <span className="text-emerald-600">已完成 {stats.completed}</span>
                                                                   <span className="text-amber-600">未完成 {stats.pending}</span>
+                                                              </div>
+                                                              <div className="mt-2 rounded-xl bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500">
+                                                                  <div className="flex items-center justify-between gap-3">
+                                                                      <span>本月预计学习 {projection.scheduledThisMonth} 节</span>
+                                                                      <span className="font-semibold text-slate-700">月底预计剩余 {projection.expectedRemaining} 节</span>
+                                                                  </div>
                                                               </div>
                                                           </div>
                                                       </div>
@@ -615,6 +1314,19 @@ export default function Page() {
               )}
           </div>
         </section>
+        {toast && (
+          <div className="fixed bottom-6 right-6 z-50">
+            <div
+              className={`rounded-2xl px-4 py-3 text-sm font-medium shadow-xl backdrop-blur ${
+                toast.tone === "success"
+                  ? "bg-slate-900 text-white"
+                  : "bg-red-50 text-red-600 border border-red-100"
+              }`}
+            >
+              {toast.message}
+            </div>
+          </div>
+        )}
         <XiaoluFloat
           messages={messages}
           input={input}

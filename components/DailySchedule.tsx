@@ -11,10 +11,12 @@ type ScheduleItem = {
   id: string;
   user_id: string;
   period: SchedulePeriod;
+  schedule_date: string | null;
   start_time: string;
   end_time: string;
   title: string;
   note: string | null;
+  is_auto_scheduled: boolean | null;
   position: number;
 };
 
@@ -84,6 +86,17 @@ function sortByPeriodAndPosition(items: ScheduleItem[]) {
   });
 }
 
+function resolveItemsForDate(items: ScheduleItem[], date: string) {
+  const baseItems = items.filter((item) => !item.schedule_date);
+  const datedItems = items.filter((item) => item.schedule_date === date);
+  const overriddenPeriods = new Set(datedItems.map((item) => item.period));
+
+  return sortByPeriodAndPosition([
+    ...baseItems.filter((item) => !overriddenPeriods.has(item.period)),
+    ...datedItems,
+  ]);
+}
+
 function toGrouped(items: ScheduleItem[]) {
   const grouped: Record<SchedulePeriod, ScheduleItem[]> = {
     morning: [],
@@ -96,7 +109,15 @@ function toGrouped(items: ScheduleItem[]) {
   return grouped;
 }
 
-export default function DailySchedule({ userId, date }: { userId: string; date: string }) {
+export default function DailySchedule({
+  userId,
+  date,
+  refreshToken,
+}: {
+  userId: string;
+  date: string;
+  refreshToken?: number;
+}) {
   const [items, setItems] = useState<ScheduleItem[]>([]);
   const [checkMap, setCheckMap] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
@@ -115,7 +136,7 @@ export default function DailySchedule({ userId, date }: { userId: string; date: 
       .order("position", { ascending: true });
 
     if (!error && data) {
-      setItems(sortByPeriodAndPosition(data as ScheduleItem[]));
+      setItems(resolveItemsForDate(data as ScheduleItem[], date));
     }
   }
 
@@ -148,7 +169,7 @@ export default function DailySchedule({ userId, date }: { userId: string; date: 
     return () => {
       mounted = false;
     };
-  }, [userId, date]);
+  }, [userId, date, refreshToken]);
 
   async function toggleCheck(itemId: string) {
     const checked = !!checkMap[itemId];
@@ -216,10 +237,12 @@ export default function DailySchedule({ userId, date }: { userId: string; date: 
       await supabase.from("daily_schedule_items").insert({
         user_id: userId,
         period: form.period,
+        schedule_date: null,
         start_time: form.start_time,
         end_time: form.end_time,
         title: form.title.trim(),
         note: form.note.trim() || null,
+        is_auto_scheduled: false,
         position: nextPosition,
       });
     }
@@ -358,9 +381,16 @@ export default function DailySchedule({ userId, date }: { userId: string; date: 
                                 </div>
 
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-semibold text-slate-800">
-                                    {item.start_time} - {item.end_time} | {item.title}
-                                  </p>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-sm font-semibold text-slate-800">
+                                      {item.start_time} - {item.end_time} | {item.title}
+                                    </p>
+                                    {item.is_auto_scheduled && (
+                                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+                                        自动排课
+                                      </span>
+                                    )}
+                                  </div>
                                   {item.note && <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.note}</p>}
                                 </div>
 
