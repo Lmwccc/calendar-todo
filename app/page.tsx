@@ -229,6 +229,19 @@ export default function Page() {
     return map;
   }, [boardColumns, boardItems]);
 
+  const boardColumnStats = useMemo(() => {
+    const map = new Map<string, { total: number; completed: number; pending: number }>();
+    boardColumns.forEach((col) => map.set(col.id, { total: 0, completed: 0, pending: 0 }));
+    boardItems.forEach((item) => {
+      const current = map.get(item.column_id);
+      if (!current) return;
+      current.total += 1;
+      if (item.completed) current.completed += 1;
+      else current.pending += 1;
+    });
+    return map;
+  }, [boardColumns, boardItems]);
+
   // --- Interactions ---
 
   async function handleAuth() {
@@ -538,13 +551,33 @@ export default function Page() {
                           <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar items-start min-h-[300px]">
                               {boardColumns.map((col, index) => {
                                   const items = groupedBoardItems.get(col.id) || [];
+                                  const stats = boardColumnStats.get(col.id) || { total: 0, completed: 0, pending: 0 };
+                                  const progressPercent = stats.total === 0 ? 0 : (stats.completed / stats.total) * 100;
                                   return (
                                       <Draggable key={col.id} draggableId={col.id} index={index}>
                                           {(provided) => (
                                               <div ref={provided.innerRef} {...provided.draggableProps} className="min-w-[260px] w-[260px] bg-slate-50 border border-slate-100 rounded-2xl flex flex-col max-h-[400px]">
-                                                  <div {...provided.dragHandleProps} className="p-4 pb-2 flex justify-between items-center cursor-grab active:cursor-grabbing">
-                                                      <h3 className="font-bold text-slate-700 text-sm">{editTarget?.id === col.id && editTarget?.type === 'COL' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(col.id, col.title, 'COL')} className="cursor-text">{col.title}</span> )}</h3>
-                                                      <button onClick={() => deleteBoardColumn(col.id)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                                                  <div {...provided.dragHandleProps} className="p-4 pb-3 flex justify-between items-start gap-3 cursor-grab active:cursor-grabbing">
+                                                      <div className="min-w-0 flex-1">
+                                                          <h3 className="font-bold text-slate-700 text-sm">{editTarget?.id === col.id && editTarget?.type === 'COL' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(col.id, col.title, 'COL')} className="cursor-text">{col.title}</span> )}</h3>
+                                                          <div className="mt-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-sm">
+                                                              <div className="flex items-baseline justify-between gap-3">
+                                                                  <span className="text-[11px] font-medium text-slate-500">完成进度</span>
+                                                                  <span className="text-sm font-bold text-slate-700">{stats.completed}/{stats.total}</span>
+                                                              </div>
+                                                              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                                                                  <div
+                                                                      className="h-full rounded-full bg-slate-700 transition-all duration-300"
+                                                                      style={{ width: `${progressPercent}%` }}
+                                                                  />
+                                                              </div>
+                                                              <div className="mt-2 flex items-center justify-between text-[11px] font-medium">
+                                                                  <span className="text-emerald-600">已完成 {stats.completed}</span>
+                                                                  <span className="text-amber-600">未完成 {stats.pending}</span>
+                                                              </div>
+                                                          </div>
+                                                      </div>
+                                                      <button onClick={() => deleteBoardColumn(col.id)} className="mt-0.5 text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
                                                   </div>
                                                   <Droppable droppableId={col.id} type="BOARD_ITEM">
                                                       {(provided) => (
