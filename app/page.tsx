@@ -233,6 +233,7 @@ export default function Page() {
   const memoEditorRef = useRef<HTMLDivElement | null>(null);
   const memoEditorShellRef = useRef<HTMLDivElement | null>(null);
   const memoToolbarRef = useRef<HTMLDivElement | null>(null);
+  const lastTodayKeyRef = useRef("");
     
   // --- Loading States ---
   const [isRecognizing, setIsRecognizing] = useState<{ [key: string]: boolean }>({});
@@ -386,11 +387,36 @@ export default function Page() {
     const now = new Date();
     setToday(now);
     setMonthCursor(now);
-    setSelectedDay(format(now, "yyyy-MM-dd"));
+    const todayKey = format(now, "yyyy-MM-dd");
+    setSelectedDay(todayKey);
+    lastTodayKeyRef.current = todayKey;
     setNewCountdownDate(format(addDays(now, 30), "yyyy-MM-dd"));
-    const timer = setInterval(() => setToday(new Date()), 60000 * 60);
+    const timer = setInterval(() => setToday(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!today) return;
+
+    const todayKey = format(today, "yyyy-MM-dd");
+    const previousTodayKey = lastTodayKeyRef.current;
+    if (!previousTodayKey) {
+      lastTodayKeyRef.current = todayKey;
+      return;
+    }
+
+    if (todayKey === previousTodayKey) return;
+
+    const shouldFollowToday = selectedDay === previousTodayKey;
+    setSelectedDay((current) => (current === previousTodayKey ? todayKey : current));
+    setMonthCursor((current) => {
+      if (!current) return today;
+      const currentMonthKey = format(current, "yyyy-MM");
+      const previousMonthKey = previousTodayKey.slice(0, 7);
+      return shouldFollowToday && currentMonthKey === previousMonthKey ? today : current;
+    });
+    lastTodayKeyRef.current = todayKey;
+  }, [today, selectedDay]);
 
   const getHolidayLabel = (d: Date) => {
     const solar = Solar.fromDate(d);
@@ -695,7 +721,7 @@ export default function Page() {
   };
 
   const getRemainingStudyDays = () => {
-    const todayDate = new Date();
+    const todayDate = today ?? new Date();
     const monthEnd = endOfMonth(todayDate);
     const days: string[] = [];
     for (
@@ -710,12 +736,30 @@ export default function Page() {
     return days;
   };
 
-  const buildRoundRobinAssignments = (days: string[]) => {
+  const getFutureStudyDays = (count: number) => {
+    if (count <= 0) return [];
+
+    const todayDate = today ?? new Date();
+    const days: string[] = [];
+    let cursor = addDays(new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()), 1);
+
+    while (days.length < count) {
+      if (cursor.getDay() !== 0) {
+        days.push(format(cursor, "yyyy-MM-dd"));
+      }
+      cursor = addDays(cursor, 1);
+    }
+
+    return days;
+  };
+
+  const buildRoundRobinAssignments = (days: string[], excludedBoardItemIds?: Set<string>) => {
+    const excludedIds = excludedBoardItemIds ?? new Set<string>();
     const queues = boardColumns
       .map((column) => ({
         column,
         items: boardItems
-          .filter((item) => item.column_id === column.id && !item.completed)
+          .filter((item) => item.column_id === column.id && !item.completed && !excludedIds.has(item.id))
           .sort((a, b) => a.position - b.position),
       }))
       .filter((queue) => queue.items.length > 0);
@@ -777,7 +821,7 @@ export default function Page() {
     });
 
     return projectionByColumn;
-  }, [boardColumns, boardColumnStats, boardItems]);
+  }, [boardColumns, boardColumnStats, boardItems, today]);
 
   // --- Interactions ---
 
@@ -820,79 +864,66 @@ export default function Page() {
     if (!session?.user?.id || isAutoScheduling) return;
 
     const userId = session.user.id;
-    const todayDate = new Date();
+    const todayDate = today ?? new Date();
     const todayStr = format(todayDate, "yyyy-MM-dd");
-    const monthEndStr = format(endOfMonth(todayDate), "yyyy-MM-dd");
     const previousTodos = todos;
+    const visibleMonthDate = monthCursor ?? todayDate;
+    const visibleMonthStart = format(startOfWeek(startOfMonth(visibleMonthDate), { weekStartsOn: 0 }), "yyyy-MM-dd");
+    const visibleMonthEnd = format(endOfWeek(endOfMonth(visibleMonthDate), { weekStartsOn: 0 }), "yyyy-MM-dd");
 
     setIsAutoScheduling(true);
 
     try {
-      const studyDays = getRemainingStudyDays();
-      if (studyDays.length === 0) {
-        showToast("本月剩余时间里没有可排课的学习日。", "error");
-        return;
-      }
-
-      const [{ data: autoTodoRows, error: autoTodoError }, { data: autoScheduleRows, error: autoScheduleError }] = await Promise.all([
+      const [
+        { data: autoTodoRows, error: autoTodoError },
+        { data: autoScheduleRows, error: autoScheduleError },
+        { data: todayAutoTodoRows, error: todayAutoTodoError },
+        { data: todayAutoScheduleRows, error: todayAutoScheduleError },
+      ] = await Promise.all([
         supabase
           .from("todos")
           .select("id, day, text, completed, position, inserted_at, user_id, is_auto_scheduled, linked_board_item_id")
           .eq("user_id", userId)
           .eq("is_auto_scheduled", true)
-          .gte("day", todayStr)
-          .lte("day", monthEndStr),
+          .gt("day", todayStr),
         supabase
           .from("daily_schedule_items")
-          .select("id, schedule_date")
+          .select("id, schedule_date, linked_board_item_id")
           .eq("user_id", userId)
           .eq("is_auto_scheduled", true)
           .not("schedule_date", "is", null)
-          .gte("schedule_date", todayStr)
-          .lte("schedule_date", monthEndStr),
+          .gt("schedule_date", todayStr),
+        supabase
+          .from("todos")
+          .select("linked_board_item_id")
+          .eq("user_id", userId)
+          .eq("is_auto_scheduled", true)
+          .eq("day", todayStr),
+        supabase
+          .from("daily_schedule_items")
+          .select("linked_board_item_id")
+          .eq("user_id", userId)
+          .eq("is_auto_scheduled", true)
+          .eq("schedule_date", todayStr),
       ]);
 
       if (autoTodoError) throw autoTodoError;
       if (autoScheduleError) throw autoScheduleError;
+      if (todayAutoTodoError) throw todayAutoTodoError;
+      if (todayAutoScheduleError) throw todayAutoScheduleError;
 
       const autoTodosInRange = (autoTodoRows as Todo[] | null) ?? [];
-      const autoScheduleItemsInRange = ((autoScheduleRows as Array<{ id: string; schedule_date: string | null }> | null) ?? []);
-
-      let completedScheduleItemIds = new Set<string>();
-      let completedScheduleDays = new Set<string>();
-
-      if (autoScheduleItemsInRange.length > 0) {
-        const { data: completedChecks, error: completedCheckError } = await supabase
-          .from("daily_schedule_checks")
-          .select("item_id, check_date")
-          .eq("user_id", userId)
-          .eq("completed", true)
-          .in("item_id", autoScheduleItemsInRange.map((item) => item.id))
-          .gte("check_date", todayStr)
-          .lte("check_date", monthEndStr);
-
-        if (completedCheckError) throw completedCheckError;
-
-        completedScheduleItemIds = new Set(
-          ((completedChecks as Array<{ item_id: string; check_date: string }> | null) ?? []).map((item) => item.item_id)
-        );
-
-        completedScheduleDays = new Set(
-          autoScheduleItemsInRange
-            .filter((item) => completedScheduleItemIds.has(item.id) && item.schedule_date)
-            .map((item) => item.schedule_date as string)
-        );
-      }
-
-      const completedTodoDays = new Set(
-        autoTodosInRange.filter((todo) => todo.completed).map((todo) => todo.day)
+      const autoScheduleItemsInRange =
+        ((autoScheduleRows as Array<{ id: string; schedule_date: string | null; linked_board_item_id: string | null }> | null) ?? []);
+      const todayLockedBoardItemIds = new Set<string>(
+        [
+          ...(((todayAutoTodoRows as Array<{ linked_board_item_id: string | null }> | null) ?? []).map((row) => row.linked_board_item_id)),
+          ...(((todayAutoScheduleRows as Array<{ linked_board_item_id: string | null }> | null) ?? []).map((row) => row.linked_board_item_id)),
+        ].filter((value): value is string => Boolean(value))
       );
 
-      const occupiedDays = new Set<string>([...completedTodoDays, ...completedScheduleDays]);
-      const deletableTodoIds = autoTodosInRange.filter((todo) => !todo.completed).map((todo) => todo.id);
-      const deletableScheduleIds = autoScheduleItemsInRange
-        .filter((item) => !completedScheduleItemIds.has(item.id))
-        .map((item) => item.id);
+      const deletableTodoIds = autoTodosInRange.map((todo) => todo.id);
+      const deletableScheduleIds = autoScheduleItemsInRange.map((item) => item.id);
 
       if (deletableTodoIds.length > 0) {
         const { error: deleteTodoError } = await supabase.from("todos").delete().in("id", deletableTodoIds);
@@ -907,19 +938,25 @@ export default function Page() {
         if (deleteScheduleError) throw deleteScheduleError;
       }
 
-      const availableDays = studyDays.filter((day) => !occupiedDays.has(day));
-      if (availableDays.length === 0) {
-        setTodos(previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id)));
+      const nextTodoBase = previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id));
+
+      const remainingTaskCount = boardItems.filter(
+        (item) => !item.completed && !todayLockedBoardItemIds.has(item.id)
+      ).length;
+
+      if (remainingTaskCount === 0) {
+        setTodos(nextTodoBase);
         setScheduleRefreshToken((value) => value + 1);
-        showToast("本月剩余学习日都已有完成记录，无需重新排课。");
+        showToast("今天之后没有可重新安排的未完成视频课。");
         return;
       }
 
-      const assignments = buildRoundRobinAssignments(availableDays);
+      const futureStudyDays = getFutureStudyDays(remainingTaskCount);
+      const assignments = buildRoundRobinAssignments(futureStudyDays, todayLockedBoardItemIds);
       if (assignments.length === 0) {
-        setTodos(previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id)));
+        setTodos(nextTodoBase);
         setScheduleRefreshToken((value) => value + 1);
-        showToast("长期看板里没有可排的未完成视频课。", "error");
+        showToast("今天之后没有可重新安排的未完成视频课。", "error");
         return;
       }
 
@@ -933,9 +970,8 @@ export default function Page() {
         position: new Date().getTime() + index,
         is_auto_scheduled: true,
         linked_board_item_id: course.id,
-      }));
+      })).filter((todo) => todo.day >= visibleMonthStart && todo.day <= visibleMonthEnd);
 
-      const nextTodoBase = previousTodos.filter((todo) => !deletableTodoIds.includes(todo.id));
       setTodos([...nextTodoBase, ...optimisticTodos]);
 
       const todoInsertRows = assignments.map(({ day, course }, index) => ({
@@ -969,9 +1005,12 @@ export default function Page() {
       if (insertTodoError) throw insertTodoError;
       if (insertScheduleError) throw insertScheduleError;
 
-      setTodos([...nextTodoBase, ...((insertedTodos as Todo[] | null) ?? [])]);
+      const visibleInsertedTodos = (((insertedTodos as Todo[] | null) ?? [])).filter(
+        (todo) => todo.day >= visibleMonthStart && todo.day <= visibleMonthEnd
+      );
+      setTodos([...nextTodoBase, ...visibleInsertedTodos]);
       setScheduleRefreshToken((value) => value + 1);
-      showToast(`成功排满本月剩余的 ${assignments.length} 个学习日！`);
+      showToast(`已重新安排今天之后的全部课程，共 ${assignments.length} 个学习日。`);
     } catch (error) {
       if (monthCursor) {
         const startObj = startOfWeek(startOfMonth(monthCursor), { weekStartsOn: 0 });
@@ -1303,7 +1342,7 @@ export default function Page() {
                       : "bg-[#EEF4FF] text-[#2E5BFF] hover:bg-[#E2ECFF]"
                   }`}
                 >
-                  {isAutoScheduling ? "排课中..." : "一键排本月视频课"}
+                  {isAutoScheduling ? "排课中..." : "一键排完全部视频课"}
                 </button>
               </div>
               
