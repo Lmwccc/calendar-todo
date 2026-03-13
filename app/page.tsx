@@ -207,6 +207,7 @@ export default function Page() {
 
   // --- Data State ---
   const [todos, setTodos] = useState<Todo[]>([]);
+  const [currentMonthAutoTodos, setCurrentMonthAutoTodos] = useState<Todo[]>([]);
   const [countdowns, setCountdowns] = useState<Countdown[]>([]);
   const [memos, setMemos] = useState<Memo[]>([]);
   const [boardColumns, setBoardColumns] = useState<BoardColumn[]>([]);
@@ -440,9 +441,13 @@ export default function Page() {
     const endObj = endOfWeek(endOfMonth(monthCursor), { weekStartsOn: 0 });
     const start = format(startObj, "yyyy-MM-dd");
     const end = format(endObj, "yyyy-MM-dd");
+    const projectionMonthBase = today ?? new Date();
+    const projectionMonthStart = format(startOfMonth(projectionMonthBase), "yyyy-MM-dd");
+    const projectionMonthEnd = format(endOfMonth(projectionMonthBase), "yyyy-MM-dd");
 
     const run = async () => {
       const { data: t } = await supabase.from("todos").select("*").gte("day", start).lte("day", end).order('position'); if(t) setTodos(t as Todo[]);
+      const { data: projectionTodos } = await supabase.from("todos").select("*").eq("is_auto_scheduled", true).gte("day", projectionMonthStart).lte("day", projectionMonthEnd).order('position'); if(projectionTodos) setCurrentMonthAutoTodos(projectionTodos as Todo[]);
       const { data: c } = await supabase.from("countdowns").select("*").order("position"); if(c) setCountdowns(c as Countdown[]);
       const { data: m } = await supabase.from("memos").select("*").order("position"); if(m) setMemos(m as Memo[]);
       const { data: bc } = await supabase.from("board_columns").select("*").order("position"); if(bc) setBoardColumns(bc as BoardColumn[]);
@@ -461,7 +466,7 @@ export default function Page() {
 
     };
     run();
-  }, [session?.user?.id, monthCursor, setMessages, append]);
+  }, [session?.user?.id, monthCursor, today, scheduleRefreshToken, setMessages, append]);
 
   // --- Logic Helpers ---
   const calendarDays = useMemo(() => {
@@ -804,11 +809,17 @@ export default function Page() {
 
   const monthlyProjectionStats = useMemo(() => {
     const scheduledCountByColumn = new Map<string, number>();
-    const assignments = buildRoundRobinAssignments(getRemainingStudyDays());
 
-    assignments.forEach(({ column }) => {
-      scheduledCountByColumn.set(column.id, (scheduledCountByColumn.get(column.id) ?? 0) + 1);
-    });
+    currentMonthAutoTodos
+      .filter((todo) => todo.linked_board_item_id)
+      .forEach((todo) => {
+        const linkedBoardItem = boardItems.find((item) => item.id === todo.linked_board_item_id);
+        if (!linkedBoardItem) return;
+        scheduledCountByColumn.set(
+          linkedBoardItem.column_id,
+          (scheduledCountByColumn.get(linkedBoardItem.column_id) ?? 0) + 1
+        );
+      });
 
     const projectionByColumn = new Map<string, { scheduledThisMonth: number; expectedRemaining: number }>();
     boardColumns.forEach((column) => {
@@ -821,7 +832,7 @@ export default function Page() {
     });
 
     return projectionByColumn;
-  }, [boardColumns, boardColumnStats, boardItems, today]);
+  }, [boardColumns, boardColumnStats, boardItems, currentMonthAutoTodos]);
 
   // --- Interactions ---
 
@@ -1580,4 +1591,7 @@ export default function Page() {
     </DragDropContext>
   );
 }
+
+
+
 
