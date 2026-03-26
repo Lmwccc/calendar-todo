@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI UX Pro Max"
+  short_description: "High-polish UI and UX execution for product work"
+  default_prompt: "Use this skill to design, critique, or implement polished, intentional product interfaces and UX flows."
