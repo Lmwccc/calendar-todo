@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -8,6 +8,7 @@ import {
   createEmptyChartRows,
   getMetricLabel,
   getSuggestedColumnsForCategory,
+  inspectSizeChart,
   normalizeChartRows,
   parseSizeChartText,
   recommendSize,
@@ -15,8 +16,10 @@ import {
   type RecommendationResult,
   type SizeAdvisorCategory,
   type SizeAdvisorProfile,
+  type SizeChartIssue,
   type SizeChartRow,
 } from "@/lib/sizeAdvisor";
+import { recognizeSizeChartImage } from "@/lib/sizeAdvisorOcr";
 
 type ProfileDraft = {
   title: string;
@@ -48,6 +51,7 @@ type ChartEditorProps = {
   columns: string[];
   rows: SizeChartRow[];
   warnings: string[];
+  issues: SizeChartIssue[];
   busy: boolean;
   onRawTextChange: (value: string) => void;
   onParseAgain: () => void;
@@ -131,6 +135,18 @@ function dropColumnAtIndex(columns: string[], rows: SizeChartRow[], columnIndex:
   return { columns: nextColumns, rows: nextRows };
 }
 
+function removeIssuesForColumn(issues: SizeChartIssue[], columnName: string) {
+  return issues.filter((issue) => issue.columnName !== columnName);
+}
+
+function removeIssuesForRow(issues: SizeChartIssue[], rowId: string) {
+  return issues.filter((issue) => issue.rowId !== rowId);
+}
+
+function removeIssuesForCell(issues: SizeChartIssue[], rowId: string, columnName: string) {
+  return issues.filter((issue) => !(issue.rowId === rowId && issue.columnName === columnName));
+}
+
 function metricSummary(profile: SizeAdvisorProfile) {
   const entries = Object.entries(profile.preferred_metrics);
   if (entries.length === 0) return "还没有稳定可比的维度";
@@ -138,24 +154,6 @@ function metricSummary(profile: SizeAdvisorProfile) {
     .slice(0, 4)
     .map(([key, value]) => `${getMetricLabel(key)} ${value}`)
     .join(" / ");
-}
-
-async function recognizeImage(file: File) {
-  const { createWorker } = await import("tesseract.js");
-  let worker = null;
-
-  try {
-    worker = await createWorker("eng+chi_sim");
-  } catch {
-    worker = await createWorker("eng");
-  }
-
-  try {
-    const result = await worker.recognize(file);
-    return result.data.text;
-  } finally {
-    await worker.terminate();
-  }
 }
 
 function ChartEditor(props: ChartEditorProps) {
@@ -168,6 +166,7 @@ function ChartEditor(props: ChartEditorProps) {
     columns,
     rows,
     warnings,
+    issues,
     busy,
     onRawTextChange,
     onParseAgain,
@@ -181,6 +180,39 @@ function ChartEditor(props: ChartEditorProps) {
     onRemoveRow,
   } = props;
   const [columnInputs, setColumnInputs] = useState(columns);
+  const [activeHeader, setActiveHeader] = useState<string | null>(null);
+  const [activeSizeRowId, setActiveSizeRowId] = useState<string | null>(null);
+  const [activeCell, setActiveCell] = useState<string | null>(null);
+  const headerIssueMap = useMemo(() => {
+    const next = new Map<string, SizeChartIssue[]>();
+    issues
+      .filter((issue) => issue.type === "header" && issue.columnName)
+      .forEach((issue) => {
+        const key = issue.columnName as string;
+        next.set(key, [...(next.get(key) ?? []), issue]);
+      });
+    return next;
+  }, [issues]);
+  const sizeIssueMap = useMemo(() => {
+    const next = new Map<string, SizeChartIssue[]>();
+    issues
+      .filter((issue) => issue.type === "size" && issue.rowId)
+      .forEach((issue) => {
+        const key = issue.rowId as string;
+        next.set(key, [...(next.get(key) ?? []), issue]);
+      });
+    return next;
+  }, [issues]);
+  const cellIssueMap = useMemo(() => {
+    const next = new Map<string, SizeChartIssue[]>();
+    issues
+      .filter((issue) => issue.type === "cell" && issue.rowId && issue.columnName)
+      .forEach((issue) => {
+        const key = `${issue.rowId}_${issue.columnName}`;
+        next.set(key, [...(next.get(key) ?? []), issue]);
+      });
+    return next;
+  }, [issues]);
 
   useEffect(() => {
     setColumnInputs(columns);
@@ -188,6 +220,10 @@ function ChartEditor(props: ChartEditorProps) {
 
   function commitColumnName(index: number) {
     onColumnChange(index, columnInputs[index] ?? "");
+  }
+
+  function getHeaderIssueKey(columnName: string, index: number) {
+    return `${columnName}_${index}`;
   }
 
   return (
@@ -274,20 +310,28 @@ function ChartEditor(props: ChartEditorProps) {
                       <th key={index} className="min-w-[120px] px-3 py-3 text-left text-xs font-semibold text-slate-500">
                         <div className="flex items-center gap-2">
                           <input
+                            onFocus={() => setActiveHeader(getHeaderIssueKey(column, index))}
                             value={columnInputs[index] ?? ""}
                             onChange={(event) =>
                               setColumnInputs((prev) =>
                                 prev.map((item, itemIndex) => (itemIndex === index ? event.target.value : item))
                               )
                             }
-                            onBlur={() => commitColumnName(index)}
+                            onBlur={() => {
+                              setActiveHeader(null);
+                              commitColumnName(index);
+                            }}
                             onKeyDown={(event) => {
                               if (event.key === "Enter") {
                                 event.currentTarget.blur();
                               }
                             }}
                             placeholder={`字段${index + 1}`}
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 outline-none focus:border-blue-400"
+                            className={`w-full rounded-lg border px-2 py-1 text-xs text-slate-700 outline-none ${
+                              headerIssueMap.has(column) && activeHeader !== getHeaderIssueKey(column, index)
+                                ? "border-amber-300 bg-amber-50 focus:border-amber-400"
+                                : "border-slate-200 bg-slate-50 focus:border-blue-400"
+                            }`}
                           />
                           {columns.length > 1 && (
                             <button
@@ -310,19 +354,31 @@ function ChartEditor(props: ChartEditorProps) {
                     <tr key={row.id} className="border-b border-slate-100 last:border-b-0">
                       <td className="px-3 py-3 align-top">
                         <input
+                          onFocus={() => setActiveSizeRowId(row.id)}
                           value={row.size}
                           onChange={(event) => onRowSizeChange(row.id, event.target.value.toUpperCase())}
+                          onBlur={() => setActiveSizeRowId(null)}
                           placeholder="L"
-                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-700 outline-none focus:border-blue-400"
+                          className={`w-full rounded-lg border px-2 py-2 text-sm text-slate-700 outline-none ${
+                            sizeIssueMap.has(row.id) && activeSizeRowId !== row.id
+                              ? "border-amber-300 bg-amber-50 focus:border-amber-400"
+                              : "border-slate-200 bg-slate-50 focus:border-blue-400"
+                          }`}
                         />
                       </td>
                       {columns.map((column, columnIndex) => (
                         <td key={`${row.id}_${columnIndex}`} className="px-3 py-3 align-top">
                           <input
+                            onFocus={() => setActiveCell(`${row.id}_${column}`)}
                             value={row.values[column] ?? ""}
                             onChange={(event) => onCellChange(row.id, column, event.target.value)}
+                            onBlur={() => setActiveCell(null)}
                           placeholder="数值"
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-700 outline-none focus:border-blue-400"
+                            className={`w-full rounded-lg border px-2 py-2 text-sm text-slate-700 outline-none ${
+                              cellIssueMap.has(`${row.id}_${column}`) && activeCell !== `${row.id}_${column}`
+                                ? "border-amber-300 bg-amber-50 focus:border-amber-400"
+                                : "border-slate-200 bg-slate-50 focus:border-blue-400"
+                            }`}
                           />
                         </td>
                       ))}
@@ -343,6 +399,18 @@ function ChartEditor(props: ChartEditorProps) {
                 </tbody>
               </table>
             </div>
+            {issues.length > 0 && (
+              <div className="border-t border-amber-100 bg-amber-50/70 px-4 py-3">
+                <div className="space-y-1 text-xs text-amber-800">
+                  {issues.slice(0, 8).map((issue, index) => (
+                    <p key={`${issue.type}_${issue.rowId ?? "global"}_${issue.columnName ?? "none"}_${index}`}>
+                      {issue.message}
+                    </p>
+                  ))}
+                  {issues.length > 8 && <p>还有 {issues.length - 8} 条待检查项，可继续在表格中逐项修正。</p>}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -386,9 +454,13 @@ export default function SizeAdvisorPage() {
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
   const [profileDraft, setProfileDraft] = useState<ProfileDraft>(makeProfileDraft("短袖"));
   const [profileWarnings, setProfileWarnings] = useState<string[]>([]);
+  const [profileIssues, setProfileIssues] = useState<SizeChartIssue[]>([]);
+  const [profileHasManualEdits, setProfileHasManualEdits] = useState(false);
 
   const [analyzerDraft, setAnalyzerDraft] = useState<AnalyzerDraft>(makeAnalyzerDraft());
   const [analysisWarnings, setAnalysisWarnings] = useState<string[]>([]);
+  const [analysisIssues, setAnalysisIssues] = useState<SizeChartIssue[]>([]);
+  const [analyzerHasManualEdits, setAnalyzerHasManualEdits] = useState(false);
 
   const [isSavingCategory, setIsSavingCategory] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -456,6 +528,8 @@ export default function SizeAdvisorPage() {
     if (!profileEditorOpen && !editingProfileId) {
       setProfileDraft(makeProfileDraft(selectedCategory.name));
       setProfileWarnings([]);
+      setProfileIssues([]);
+      setProfileHasManualEdits(false);
     }
   }, [editingProfileId, profileEditorOpen, selectedCategory]);
 
@@ -471,6 +545,28 @@ export default function SizeAdvisorPage() {
   const selectedReferenceProfile = useMemo(
     () => categoryProfiles.find((profile) => profile.id === analyzerDraft.referenceId) ?? defaultProfile ?? null,
     [analyzerDraft.referenceId, categoryProfiles, defaultProfile]
+  );
+
+  const deferredProfileColumns = useDeferredValue(profileDraft.columns);
+  const deferredProfileRows = useDeferredValue(profileDraft.rows);
+  const deferredAnalyzerColumns = useDeferredValue(analyzerDraft.columns);
+  const deferredAnalyzerRows = useDeferredValue(analyzerDraft.rows);
+
+  const profileLiveIssues = useMemo(
+    () =>
+      inspectSizeChart(deferredProfileColumns, deferredProfileRows, {
+        categoryName: selectedCategory?.name,
+      }).issues,
+    [deferredProfileColumns, deferredProfileRows, selectedCategory?.name]
+  );
+
+  const analyzerLiveIssues = useMemo(
+    () =>
+      inspectSizeChart(deferredAnalyzerColumns, deferredAnalyzerRows, {
+        categoryName: selectedCategory?.name,
+        expectedColumns: selectedReferenceProfile?.chart_columns,
+      }).issues,
+    [deferredAnalyzerColumns, deferredAnalyzerRows, selectedCategory?.name, selectedReferenceProfile?.chart_columns]
   );
 
   const recommendation = useMemo<RecommendationResult | null>(() => {
@@ -694,10 +790,14 @@ export default function SizeAdvisorPage() {
   }
 
   function setProfileChart(columns: string[], rows: SizeChartRow[]) {
+    setProfileIssues([]);
+    setProfileHasManualEdits(true);
     setProfileDraft((prev) => ({ ...prev, columns, rows }));
   }
 
   function setAnalyzerChart(columns: string[], rows: SizeChartRow[]) {
+    setAnalysisIssues([]);
+    setAnalyzerHasManualEdits(true);
     setAnalyzerDraft((prev) => ({ ...prev, columns, rows }));
   }
 
@@ -706,8 +806,12 @@ export default function SizeAdvisorPage() {
     setIsRecognizingProfile(true);
 
     try {
-      const text = await recognizeImage(file);
-      const parsed = parseSizeChartText(text);
+      const recognition = await recognizeSizeChartImage(file);
+      const text = recognition.rawText;
+      const parsed = parseSizeChartText(text, {
+        categoryName: selectedCategory.name,
+        structuredTable: recognition.structuredTable,
+      });
       const nextColumns = parsed.columns.length > 0 ? parsed.columns : getSuggestedColumnsForCategory(selectedCategory.name);
       const nextRows = parsed.rows.length > 0 ? parsed.rows : createEmptyChartRows(nextColumns);
 
@@ -722,6 +826,8 @@ export default function SizeAdvisorPage() {
         previewUrl: URL.createObjectURL(file),
       }));
       setProfileWarnings(parsed.warnings);
+      setProfileIssues(parsed.issues);
+      setProfileHasManualEdits(false);
     } catch (error) {
       const message =
         error && typeof error === "object" && "message" in error && typeof error.message === "string"
@@ -734,7 +840,10 @@ export default function SizeAdvisorPage() {
   }
 
   function parseProfileTextAgain() {
-    const parsed = parseSizeChartText(profileDraft.rawText);
+    const parsed = parseSizeChartText(profileDraft.rawText, {
+      categoryName: selectedCategory?.name,
+      expectedColumns: profileDraft.columns,
+    });
     const nextColumns =
       parsed.columns.length > 0
         ? parsed.columns
@@ -744,6 +853,8 @@ export default function SizeAdvisorPage() {
     const nextRows = parsed.rows.length > 0 ? parsed.rows : createEmptyChartRows(nextColumns);
     setProfileDraft((prev) => ({ ...prev, columns: nextColumns, rows: normalizeChartRows(nextColumns, nextRows) }));
     setProfileWarnings(parsed.warnings);
+    setProfileIssues(parsed.issues);
+    setProfileHasManualEdits(false);
   }
 
   async function handleAnalyzerImage(file: File) {
@@ -751,8 +862,13 @@ export default function SizeAdvisorPage() {
     setIsRecognizingAnalyzer(true);
 
     try {
-      const text = await recognizeImage(file);
-      const parsed = parseSizeChartText(text);
+      const recognition = await recognizeSizeChartImage(file);
+      const text = recognition.rawText;
+      const parsed = parseSizeChartText(text, {
+        categoryName: selectedCategory.name,
+        expectedColumns: selectedReferenceProfile?.chart_columns,
+        structuredTable: recognition.structuredTable,
+      });
       const nextColumns = parsed.columns.length > 0 ? parsed.columns : getSuggestedColumnsForCategory(selectedCategory.name);
       const nextRows = parsed.rows.length > 0 ? parsed.rows : createEmptyChartRows(nextColumns);
 
@@ -767,6 +883,8 @@ export default function SizeAdvisorPage() {
         previewUrl: URL.createObjectURL(file),
       }));
       setAnalysisWarnings(parsed.warnings);
+      setAnalysisIssues(parsed.issues);
+      setAnalyzerHasManualEdits(false);
     } catch (error) {
       const message =
         error && typeof error === "object" && "message" in error && typeof error.message === "string"
@@ -779,7 +897,10 @@ export default function SizeAdvisorPage() {
   }
 
   function parseAnalyzerTextAgain() {
-    const parsed = parseSizeChartText(analyzerDraft.rawText);
+    const parsed = parseSizeChartText(analyzerDraft.rawText, {
+      categoryName: selectedCategory?.name,
+      expectedColumns: selectedReferenceProfile?.chart_columns ?? analyzerDraft.columns,
+    });
     const nextColumns =
       parsed.columns.length > 0
         ? parsed.columns
@@ -789,6 +910,8 @@ export default function SizeAdvisorPage() {
     const nextRows = parsed.rows.length > 0 ? parsed.rows : createEmptyChartRows(nextColumns);
     setAnalyzerDraft((prev) => ({ ...prev, columns: nextColumns, rows: normalizeChartRows(nextColumns, nextRows) }));
     setAnalysisWarnings(parsed.warnings);
+    setAnalysisIssues(parsed.issues);
+    setAnalyzerHasManualEdits(false);
   }
 
   function saveAnalyzerAsReference() {
@@ -1141,11 +1264,15 @@ export default function SizeAdvisorPage() {
                         columns={profileDraft.columns}
                         rows={profileDraft.rows}
                         warnings={profileWarnings}
+                        issues={profileHasManualEdits ? profileLiveIssues : profileIssues}
                         busy={isRecognizingProfile}
                         onRawTextChange={(value) => setProfileDraft((prev) => ({ ...prev, rawText: value }))}
                         onParseAgain={parseProfileTextAgain}
                         onUpload={handleProfileImage}
                         onColumnChange={(index, value) => {
+                          setProfileHasManualEdits(true);
+                          const previousColumn = profileDraft.columns[index];
+                          setProfileIssues((prev) => removeIssuesForColumn(prev, previousColumn));
                           const next = renameColumn(profileDraft.columns, profileDraft.rows, index, value);
                           setProfileChart(next.columns, next.rows);
                         }}
@@ -1154,28 +1281,39 @@ export default function SizeAdvisorPage() {
                           setProfileChart(next.columns, next.rows);
                         }}
                         onRemoveColumn={(columnIndex) => {
+                          setProfileHasManualEdits(true);
+                          const removedColumn = profileDraft.columns[columnIndex];
+                          setProfileIssues((prev) => removeIssuesForColumn(prev, removedColumn));
                           const next = dropColumnAtIndex(profileDraft.columns, profileDraft.rows, columnIndex);
                           setProfileChart(next.columns, next.rows);
                         }}
                         onRowSizeChange={(rowId, value) =>
+                          (setProfileHasManualEdits(true),
+                          setProfileIssues((prev) => removeIssuesForRow(prev, rowId)),
                           setProfileDraft((prev) => ({
                             ...prev,
                             rows: prev.rows.map((row) => (row.id === rowId ? { ...row, size: value } : row)),
-                          }))
+                          })))
                         }
                         onCellChange={(rowId, columnName, value) =>
+                          (setProfileHasManualEdits(true),
+                          setProfileIssues((prev) => removeIssuesForCell(prev, rowId, columnName)),
                           setProfileDraft((prev) => ({
                             ...prev,
                             rows: prev.rows.map((row) =>
                               row.id === rowId ? { ...row, values: { ...row.values, [columnName]: value } } : row
                             ),
-                          }))
+                          })))
                         }
                         onAddRow={() =>
-                          setProfileDraft((prev) => ({ ...prev, rows: [...prev.rows, makeManualRow(prev.columns)] }))
+                          (setProfileHasManualEdits(true),
+                          setProfileIssues((prev) => prev),
+                          setProfileDraft((prev) => ({ ...prev, rows: [...prev.rows, makeManualRow(prev.columns)] })))
                         }
                         onRemoveRow={(rowId) =>
-                          setProfileDraft((prev) => ({ ...prev, rows: prev.rows.filter((row) => row.id !== rowId) }))
+                          (setProfileHasManualEdits(true),
+                          setProfileIssues((prev) => removeIssuesForRow(prev, rowId)),
+                          setProfileDraft((prev) => ({ ...prev, rows: prev.rows.filter((row) => row.id !== rowId) })))
                         }
                       />
 
@@ -1242,11 +1380,15 @@ export default function SizeAdvisorPage() {
                       columns={analyzerDraft.columns}
                       rows={analyzerDraft.rows}
                       warnings={analysisWarnings}
+                      issues={analyzerHasManualEdits ? analyzerLiveIssues : analysisIssues}
                       busy={isRecognizingAnalyzer}
                       onRawTextChange={(value) => setAnalyzerDraft((prev) => ({ ...prev, rawText: value }))}
                       onParseAgain={parseAnalyzerTextAgain}
                       onUpload={handleAnalyzerImage}
                       onColumnChange={(index, value) => {
+                        setAnalyzerHasManualEdits(true);
+                        const previousColumn = analyzerDraft.columns[index];
+                        setAnalysisIssues((prev) => removeIssuesForColumn(prev, previousColumn));
                         const next = renameColumn(analyzerDraft.columns, analyzerDraft.rows, index, value);
                         setAnalyzerChart(next.columns, next.rows);
                       }}
@@ -1255,28 +1397,39 @@ export default function SizeAdvisorPage() {
                         setAnalyzerChart(next.columns, next.rows);
                       }}
                       onRemoveColumn={(columnIndex) => {
+                        setAnalyzerHasManualEdits(true);
+                        const removedColumn = analyzerDraft.columns[columnIndex];
+                        setAnalysisIssues((prev) => removeIssuesForColumn(prev, removedColumn));
                         const next = dropColumnAtIndex(analyzerDraft.columns, analyzerDraft.rows, columnIndex);
                         setAnalyzerChart(next.columns, next.rows);
                       }}
                       onRowSizeChange={(rowId, value) =>
+                        (setAnalyzerHasManualEdits(true),
+                        setAnalysisIssues((prev) => removeIssuesForRow(prev, rowId)),
                         setAnalyzerDraft((prev) => ({
                           ...prev,
                           rows: prev.rows.map((row) => (row.id === rowId ? { ...row, size: value } : row)),
-                        }))
+                        })))
                       }
                       onCellChange={(rowId, columnName, value) =>
+                        (setAnalyzerHasManualEdits(true),
+                        setAnalysisIssues((prev) => removeIssuesForCell(prev, rowId, columnName)),
                         setAnalyzerDraft((prev) => ({
                           ...prev,
                           rows: prev.rows.map((row) =>
                             row.id === rowId ? { ...row, values: { ...row.values, [columnName]: value } } : row
                           ),
-                        }))
+                        })))
                       }
                       onAddRow={() =>
-                        setAnalyzerDraft((prev) => ({ ...prev, rows: [...prev.rows, makeManualRow(prev.columns)] }))
+                        (setAnalyzerHasManualEdits(true),
+                        setAnalysisIssues((prev) => prev),
+                        setAnalyzerDraft((prev) => ({ ...prev, rows: [...prev.rows, makeManualRow(prev.columns)] })))
                       }
                       onRemoveRow={(rowId) =>
-                        setAnalyzerDraft((prev) => ({ ...prev, rows: prev.rows.filter((row) => row.id !== rowId) }))
+                        (setAnalyzerHasManualEdits(true),
+                        setAnalysisIssues((prev) => removeIssuesForRow(prev, rowId)),
+                        setAnalyzerDraft((prev) => ({ ...prev, rows: prev.rows.filter((row) => row.id !== rowId) })))
                       }
                     />
                   </section>
