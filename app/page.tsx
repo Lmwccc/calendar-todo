@@ -1290,7 +1290,50 @@ export default function Page() {
     }
   };
 
-  if (!session) return <div className="min-h-screen flex items-center justify-center p-4 bg-[#EAF1FB]"><div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 space-y-6"><div className="text-center space-y-2"><h1 className="text-3xl font-bold text-gray-800">欢迎回来</h1></div><div className="space-y-4"><input className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3 outline-none focus:border-blue-300" placeholder="邮箱" value={email} onChange={(e) => setEmail(e.target.value)} /><input type="password" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-5 py-3 outline-none focus:border-blue-300" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} /><button className="w-full rounded-2xl bg-black text-white font-bold py-3.5" onClick={handleAuth}>{loading ? "处理中..." : authMode === "login" ? "登录" : "注册"}</button></div><button className="w-full text-center text-sm text-slate-500 hover:text-black" onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "创建账号" : "返回登录"}</button></div></div>;
+  if (!session) {
+    return (
+      <div className="app-shell flex min-h-screen items-center justify-center p-4">
+        <div className="surface-card w-full max-w-md rounded-[2rem] p-8 shadow-[0_32px_80px_rgba(124,87,43,0.14)]">
+          <div className="mb-8 text-center">
+            <p className="editorial-kicker mb-4">Welcome Back</p>
+            <h1 className="font-display text-4xl text-slate-900">欢迎回来</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-500">
+              登录你的个人工作台，继续管理日历、待办、日程和学习进度。
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <input
+              className="w-full rounded-2xl border border-white/60 bg-white/80 px-5 py-3 outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+              placeholder="邮箱"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <input
+              type="password"
+              className="w-full rounded-2xl border border-white/60 bg-white/80 px-5 py-3 outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+              placeholder="密码"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              className="w-full rounded-full bg-slate-900 py-3.5 font-bold text-white shadow-[0_18px_38px_rgba(15,23,42,0.18)] transition hover:-translate-y-0.5 hover:bg-slate-800"
+              onClick={handleAuth}
+            >
+              {loading ? "处理中..." : authMode === "login" ? "登录" : "注册"}
+            </button>
+          </div>
+
+          <button
+            className="mt-5 w-full text-center text-sm text-slate-500 transition hover:text-slate-900"
+            onClick={() => setAuthMode(authMode === "login" ? "signup" : "login")}
+          >
+            {authMode === "login" ? "创建账号" : "返回登录"}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
@@ -1301,24 +1344,27 @@ export default function Page() {
       <Sidebar />
 
       {/* 闂傚倸鍊搁崐鎼佸磹閹间礁纾归柟闂寸绾惧綊鏌熼梻瀵割槮缁炬儳缍婇弻鐔兼⒒鐎靛壊妲紒鐐劤缂嶅﹪寮婚悢鍏尖拻閻庨潧澹婂Σ顔剧磼閻愵剙鍔ょ紓宥咃躬瀵鎮㈤崗灏栨嫽闁诲酣娼ф竟濠偽ｉ鍓х＜闁绘劦鍓欓崝銈囩磽瀹ュ拑韬€殿喖顭烽幃銏ゅ礂鐏忔牗瀚介梺璇查叄濞佳勭珶婵犲伣锝夘敊閸撗咃紲闂佺粯鍔﹂崜娆撳礉閵堝洨纾界€广儱鎷戦煬顒傗偓娈垮枛椤兘骞冮姀銈呯閻忓繑鐗楃€氫粙姊虹拠鏌ュ弰婵炰匠鍕彾濠电姴浼ｉ敐澶樻晩闁告挆鍜冪床闂備浇顕栭崹搴ㄥ礃閿濆棗鐦遍梻鍌欒兌椤㈠﹤鈻嶉弴銏犵闁搞儺鍓欓悘鎶芥煛閸愩劎澧曠紒鈧崘鈹夸簻闊洤娴烽ˇ锕€霉濠婂牏鐣洪柡灞诲妼閳规垿宕卞▎蹇撴瘓缂傚倷闄嶉崝宀勫Χ閹间礁钃熼柣鏂垮悑閸庡矂鏌涘┑鍕姢鐞氾箓姊绘担鍛婃儓闁活厼顦辩槐鐐寸瑹閳ь剟濡存担鍓叉建闁逞屽墴楠炲啫鈻庨幘宕囶啇濡炪倖鎸鹃崳銉ノ涜濮婂宕掑▎鎴犵崲濠电偘鍖犻崗鐐☉閳诲酣骞嬮悙瀛橆唶闂備礁婀遍崕銈夈€冮幇顔剧闁哄秲鍔庣弧鈧梻鍌氱墛娓氭宕曢幇鐗堢厸闁告侗鍠氶崣鈧梺鍝勬湰缁嬫垿鍩ユ径鎰闁绘劕妯婂缁樹繆閻愵亜鈧垿宕曢弻銉﹀殞濡わ絽鍟悡姗€鏌熺€电浠滅紒鐘靛█濮婅櫣绮欓崠鈩冩暰濡炪們鍔屽Λ婵嬬嵁閸儱惟闁冲搫鍊搁埀顒€顭烽弻锕€螣娓氼垱楔闂佹寧绋掔粙鎴﹀煘閹达附鍊烽柡澶嬪灩娴滃爼姊洪悷鎵紞闁稿鍊曢悾鐑藉醇閺囥劍鏅㈡繛杈剧秮閺呰尙绱撻幘鍓佺＝闁稿本鐟чˇ锔姐亜閹存繃顥犻柍褜鍓涢悷鎶藉炊閵娿儮鍋撻崹顐犱簻闁圭儤鍨甸顏堟煃闁垮鐏撮柡宀嬬秮閹垽宕ㄦ繝鍕殥闂備焦濞婇弨鍗烆潖閼姐倖顫曢柟鐑橆殢閺佸鏌涘☉鍗炲箻濞寸姵鎮傞幃妤冩喆閸曨剛顦ㄩ梺鎼炲妼濞硷繝鎮伴鈧畷鍫曨敆婢跺娅嶆繝鐢靛Т鑹岄柛瀣尵缁辨帡濡搁妷顔惧悑濠殿喖锕紓姘跺Φ閹版澘绠抽柟瀛樼矊閺嬪牓姊绘担鍛婃喐濠殿喚鏁婚幃褔鎮╁顔兼闂佸憡绋戦敃銉╁磿閻斿吋鐓冩い鎾跺仜椤ｆ娊鏌熼搹顐ｅ磳闁炽儻绠撴俊鎼佸煛娓氣偓閸炲爼姊洪棃娑氱疄闁搞劌鎼闁搞儺鍓氶埛鎺懨归敐鍛暈闁诡垰鐗撻幃璺侯潩閻撳簼鍠婇悗瑙勬礃缁诲牓鐛€ｎ亖鏀介柟閭﹀墯椤撳潡姊绘担鍛婅础闁惧繐閰ｅ畷鏉课旈崨顓狅紮闂備礁鐏濋鍥╃不妤ｅ啯鐓涘璺侯儏閻掗箖鏌涙惔锛勭闂囧绻濇繝鍌滃ⅱ闁伙絾妞介弻鈥崇暆閳ь剟宕伴弽褜娼栭柤濮愬€愰崑鎾绘偨濞堣法鍔告繝纰樷偓鑼煓婵﹨娅ｇ划娆撳礌閳ュ厖绱ｉ梻浣规偠閸ㄦ椽鎮￠敓鐘叉槬闁绘劕鎼粻锝夋煥閺冨洦顥夊ù婊冪秺濮婃椽宕烽鐘茬闁汇埄鍨遍〃鍛村煝閹捐妲肩紓浣虹帛缁嬫捇鍩€椤掍胶鈯曟い顓炴喘閹瞼鈧綆鍓涚壕鍏笺亜閺冨洤袚鐎规洖鐬奸埀顒侇問閸犳牠鈥﹂悜钘夌畺闁靛繈鍊栭崑鍌炲箹鐎涙绠橀柣鎰躬濮婄粯鎷呴崨濠傛殘濠电偠顕滅粻鎾崇暦濠婂牊鏅濋柍褜鍓濋悘瀣⒑缂佹ê濮囨い鏇ㄥ幘缁粯銈ｉ崘鈺佲偓鍨箾閹寸偟鎳愰柣鎺嶇矙閺岋綁顢橀悜鍥т紣濡炪値鍙€閸庡藝閹绢喗鐓涢柛婊€绀佹禍婊堝础闁秵鐓欓柣妤€鐗婄欢鑼磼閻樺樊鐓奸柟顔筋殔閳藉鈻嶉褌閭い銏℃崌楠炴绱掑Ο閿嬪闂備胶鍘ч～鏇㈠磹閺囥垹鍑犻柟瀵稿仧缁♀偓闂侀潧绻嗗Σ鍕嚀閸ф鐓ユ繝闈涚墕娴犳粍銇勯幘鐐藉仮鐎规洦浜濋幏鍛存偡閹殿喗袙闂傚倸鍊风欢姘焽瑜旈幃褔宕卞☉妯兼焾濡炪倖鍔х徊鑲╂崲閸℃せ鏀介柛灞剧閸熺偤鏌ｉ幘鍗炲姦闁哄矉绻濆畷鍫曞Ψ閵夈儺鐎遍梻鍌欑贰閸欏酣宕归崼鏇炶摕闁绘梻鈷堥弫濠囨偣閸ャ劌绲荤紒渚囧枛椤啴濡堕崘銊т痪閻庡厜鍋撻柟闂寸閺勩儵鏌嶈閸撴岸濡甸崟顖氱闁糕剝銇炴竟鏇熶繆閻愵亜鈧牕煤閳哄啫绶ら柛鎾楀懐鐒块梺鍦劋閺岋繝宕戦幘缁樻櫖闁瑰吀绀佹禍楣冩⒑缁嬫鍎愰柟鐟版搐椤曪絾绂掔€ｅ灚鏅ｉ梺缁樺姇缁夋煡宕濋幋锕€钃熼柡鍥╁枎缁剁偤鏌涢埄鍏╂垿鎮甸弮鍫熷€垫繛鍫濈仢閺嬬喐绻濋姀鈽呰€块柍銉︽瀹曟﹢顢欓崲澹洦鐓曢柟鎵虫櫅婵″灝霉閻樺啿鍔ゆい顏勫暣婵″爼宕橀妸銉€抽梻浣瑰濞诧附绂嶅鍫熷仼鐎瑰嫭鍣村ú顏嶆晜闁告洦鍘兼慨锔戒繆閻愵亜鈧牜鏁繝鍥ㄢ挃鐎广儱妫涢々鍙夌節婵犲倻澧涢柣鎾寸懇閺屾稑鈹戦崱妤婁紑闁哄秮鈧剚娓婚柕鍫濈箳閻ｅ灚銇勯妷锔藉暗婵″弶鍔欓獮鎺楀籍閳ь剛鈧碍宀搁弻娑樷枎韫囷絾鈻撳┑鈽嗗亞閸嬨倕顫忛搹鍏夊亾閸︻厼顎屾繛鍏煎姍閺屾盯濡搁妷褌铏庨梺浼欑悼閸忔﹢鐛幒妤€绠ｆい鎾跺枎閸忓﹥淇婇悙顏勨偓鏍箰妤ｅ啫纾婚柣鎰ゴ閺嬫梹鎱ㄥ璇蹭壕濠殿喖锕︾划顖炲箯閸涘瓨鎯為柣鐔稿椤愬ジ姊绘担绛嬫綈闁烩剝娲熼、姘愁槾闁告瑥鎳樺铏圭磼濡儵鎷婚梺鍛婎焼閸涱垯绗夐梺鍝勭Р閸斿秹宕ｈ箛鏂剧箚闁绘劙顤傞崵娆徝瑰鍫㈢暫婵﹨娅ｉ幏鐘诲灳閾忣偆浜堕梻浣藉吹閸ｏ妇绮婚幘璇叉瀬鐎广儱顦粻娑欍亜閹达絽袚闁哄倵鍋撻梻鍌欒兌绾爼宕滃┑瀣櫇闁冲搫鎳庨懜褰掓煕濞嗗浚妲虹紒鈾€鍋撻梻浣圭湽閸ㄨ棄顭囪閺嗏晜淇婇悙顏勨偓褏绱為崱娑樼獥婵﹩鍎甸敐澶婄疀闁哄鐏濆畵鍡涙⒑闂堟稓绠冲┑顔惧厴瀵槒顦叉い顏勫暣婵″爼宕卞Δ鈧～鍥⒑缁嬪尅鏀婚柣妤冨█閺佹劙鎮欓崫鍕祮闂侀潧楠忕槐鏇㈠储閻㈠憡鈷戠紓浣姑悘锕傛嫅闁秵鐓冮梺鍨儏缁椦囨煟閵夘喕閭鐐叉椤︽煡鏌熼钘夌仴閼挎劙鏌涢妷鎴濈Х閸氼偄顪冮妶鍐ㄧ仾缂佸鍨块敐鐐测攽鐎ｅ灚鏅㈡繛杈剧悼绾爼宕戦幘娲绘晬闁绘劗琛ラ幏娲⒑閸涘﹦鈽夐柨鏇樺€楃划顓烆潩鏉堚晝锛滈柣搴秵閸嬪嫰鎮橀柆宥嗙厽闊洦鎸搁弳锝嗘叏婵犲懏顏犵紒杈ㄥ笒椤粓宕奸敐鍌氫壕闁圭娴风粻鎯归敐鍛毐閻庢凹鍣ｉ妴鍛存煥鐎ｎ剛鐦堟繝鐢靛Т閸婃悂顢旈妷銉冪懓顭ㄩ崟顓犵厜闂佸搫鐬奸崰鎾诲焵椤掍胶鈯曟い顓炴川缁寮介鐔哄幈闂侀潧鐗嗛幊蹇涘窗濮椻偓閺岋紕浠﹂崜褎鍒涢梺绯曟櫇閸嬨倕鐣疯ぐ鎺濇晩闁告瑣鍎冲Λ顖炴⒒閸屾瑦绁版い鏇熺墵瀹曞綊宕￠悙宥嗙洴瀹曟﹢鍩￠埀顒傛崲閸℃稒鐓曟い鎰剁稻缁€鈧梺缁樺姇閿曨亪寮诲澶婁紶闁告洦鍋€閸嬫捇宕烽鐕佸仺濡炪倖鍔ч梽鍕煕閹烘鐓曢悘鐐插⒔閹冲懏銇勯敂鑲╃暤闁哄瞼鍠撻崰濠囧础閻愭壆鐩庨梺缁樻尪閸婃繈寮婚妸鈺佸嵆婵°倐鍋撳ù婊勫劤椤啴濡舵惔鈥茬凹缂備浇顕ч悧濠冪┍婵犲洤绠瑰ù锝堝€介妸鈺佺婵烇綆鍓欓悘顔界箾閹绘帞鎽犻柕鍥у婵偓闁挎稑瀚崚娑㈡⒑鐠団€虫灍闁荤啙鍥х闁圭儤姊归崰鍡涙煕閺囥劌浜藉ù?main 闂傚倸鍊搁崐鎼佸磹閹间礁纾归柟闂寸绾惧綊鏌熼梻瀵割槮缁炬儳缍婇弻鐔兼⒒鐎靛壊妲紒鐐劤缂嶅﹪寮婚悢鍏尖拻閻庨潧澹婂Σ顔剧磼閻愵剙鍔ょ紓宥咃躬瀵鎮㈤崗灏栨嫽闁诲酣娼ф竟濠偽ｉ鍓х＜闁绘劦鍓欓崝銈囩磽瀹ュ拑韬€殿喖顭烽幃銏ゅ礂鐏忔牗瀚介梺璇查叄濞佳勭珶婵犲伣锝夘敊閸撗咃紲闂佺粯鍔﹂崜娆撳礉閵堝洨纾界€广儱鎷戦煬顒傗偓娈垮枛椤兘骞冮姀銈呯閻忓繑鐗楃€氫粙姊虹拠鏌ュ弰婵炰匠鍕彾濠电姴浼ｉ敐澶樻晩闁告挆鍜冪床闂備浇顕栭崹搴ㄥ礃閿濆棗鐦遍梻鍌欒兌椤㈠﹤鈻嶉弴銏犵闁搞儺鍓欓悘鎶芥煛閸愩劎澧曠紒鈧崘鈹夸簻闊洤娴烽ˇ锕€霉濠婂牏鐣洪柡灞诲妼閳规垿宕卞▎蹇撴瘓缂傚倷闄嶉崝宀勫Χ閹间礁钃熼柣鏂垮悑閸庡矂鏌涘┑鍕姢鐞氾箓姊绘担鍛婃儓闁活厼顦辩槐鐐寸瑹閳ь剟濡存担鍓叉建闁逞屽墴楠炲啫鈻庨幘宕囶啇濡炪倖鎸鹃崳銉ノ涜濮婂宕掑▎鎴犵崲濠电偘鍖犻崗鐐☉閳诲酣骞嬮悙瀛橆唶闂備礁婀遍崕銈夈€冮幇顔剧闁哄秲鍔庣弧鈧梻鍌氱墛娓氭宕曢幇鐗堢厸闁告侗鍠氶崣鈧梺鍝勬湰缁嬫垿鍩ユ径鎰闁绘劕妯婂缁樹繆閻愵亜鈧垿宕曢弻銉﹀殞濡わ絽鍟悡姗€鏌熺€电浠滅紒鐘靛█濮婅櫣绮欓崠鈩冩暰濡炪們鍔屽Λ婵嬬嵁閸儱惟闁冲搫鍊搁埀顒€顭烽弻锕€螣娓氼垱楔闂佹寧绋掔粙鎴﹀煘閹达附鍊烽柡澶嬪灩娴滃爼姊洪悷鎵紞闁稿鍊曢悾鐑藉醇閺囥劍鏅㈡繛杈剧秮閺呰尙绱撻幘鍓佺＝闁稿本鐟чˇ锔姐亜閹存繃顥犻柍褜鍓涢悷鎶藉炊閵娿儮鍋撻崹顐犱簻闁圭儤鍨甸顏堟煃闁垮鐏撮柡宀嬬秮閹垽宕ㄦ繝鍕殥闂備焦濞婇弨鍗烆潖閼姐倖顫曢柟鐑橆殢閺佸鏌涘☉鍗炲箻濞寸姵鎮傞幃妤冩喆閸曨剛顦ㄩ梺鎼炲妼濞硷繝鎮伴鈧畷鍫曨敆娴ｉ晲缃曢梻浣稿閸嬩線宕硅ぐ鎺斿祦闁割偁鍎查埛鎺懨归敐鍛喐缂佸妞介弻娑氣偓锝庝悍闊剛鈧娲栫紞濠囩嵁瀹ュ鏁婄紒娑橆儐缂嶆姊绘担鐟邦嚋婵炲弶鐗犲畷鎰亹閹烘挸浜楅梺缁樻煥閸氬鎮¤箛娑氬彄闁搞儯鍔嶇粈鈧銈呴閻倿寮婚敐澶婄闁告劕寮堕崐顖炴⒑闁稓鈹掗柛鏂跨Ф閹广垹鈹戠€ｎ亞顦板銈嗘尵閸嬬喖顢曟總鍛娾拻濞达絿鍎ら崵鈧梺鎼炲灪閻擄繝鐛繝鍌ゆ建闁逞屽墴閻涱噣宕橀钘夆偓濠氭煠閹帒鍔ら柛鏃傚厴濮婃椽骞愭惔銏紩闂佺顑嗛幐鑽ゆ崲濞戙垹閱囬柣鏃囨閻ｈ櫣绱撴担铏瑰笡缂佽鐗撻獮鍐╃鐎ｎ偒妫冨┑鐐村灦椤ㄥ牓骞戦弴銏＄厽閹兼番鍩勯崯蹇涙煕閻樺磭澧甸柟顔哄劦閹剝鎯旈敐鍡橆啎闁荤喐绮庢晶妤冩暜閹烘鐓ラ柕鍫濇缁诲棝鏌曢崼婵嗏偓鍛婄閸撗呯＝濞达絽鎼牎闂佺粯顨堟繛鈧€殿喖顭烽弫鎰緞婵犲嫮鏉告俊鐐€栧濠氬储瑜庢穱濠偯洪鍛嫼闂佸憡绻傜€氼參宕抽搹鍦＜閻犲洩灏欐晶锔锯偓娈垮枦椤曆囧煡婢跺娼╂い鎰剁到婵即姊绘担铏瑰笡闁告棑绠撳畷婊冣槈濡攱鐏侀梺闈涚墕椤︿即鍩涢幋鐐村弿闁荤喓澧楅幖鎰版煃瑜滈崜姘洪弽顐㈠疾婵＄偑鍊栭幐鍫曞垂閸︻厾涓嶉柡宥冨妺缁诲棝鏌曢崼婵囧櫤闁革絽婀辩槐鎺楀焵椤掑嫬纾兼慨妯垮亹閸炵敻鏌ｉ悩鐑橆仩閻忓繈鍔岄～蹇撐旈埀顒勨€︾捄銊﹀枂闁告洦鍓涢ˇ鏉库攽椤旂》鍔熺紒顕呭灦楠炲繘宕ㄩ弶鎴濈獩婵犵數濮撮崐鐟扳枔濡崵绡€闁汇垽娼ф禒鈺傘亜閺囩喓鐭岀紒顔碱煼楠炴ê鐣烽崶銊︻啎婵犲痉鏉库偓鎰板磻閹炬番浜滄い鎰剁悼閻帡鏌涢埞鎯т壕婵＄偑鍊栫敮鎺斺偓姘煎枛閻ｅ灚绗熼埀顒勬偂椤愶箑鐐婇柕濠忓椤︻厾绱掗悙顒€鍔ら柛姘儐缁岃鲸绻濋崶鑸垫櫖濠电娀娼уΛ鏂啃уΔ鈧—鍐Χ閸℃ǚ鎷瑰┑鐐跺皺閸犳牕顕ｆ繝姘労闁告劑鍔庣粣鐐寸節閻㈤潧孝閻庢凹鍓熼妴鍌炴倻濡偐鐦堥梺鍐茬殱閸嬫捇鏌涘☉鍗炴灍闁绘繍浜炵槐鎾寸瑹閸パ勭亶濠碘槅鍋勯崯鎾Υ娴ｈ倽鏃€鎷呴悷閭︹偓鎾绘⒑缁嬭法绠伴柟鑺ョ矒閹嫭鎯旈～顓犵畾闂佺粯鍔︽禍婊堝焵椤掍胶澧电€规洘绻堥獮瀣晝閳ь剟寮伴妷鈺傜厱闁哄洢鍔岄埀顒傚█閹垽鎮℃惔锝呭Е婵＄偑鍊栫敮鎺斺偓姘煎弮瀹曟劙鎮介崨濠備画濠电偛妫楃换鎰邦敂椤忓棛纾奸柍褜鍓熷畷姗€顢欓悾灞藉箞闂備線娼ч…鍫ュ磿閺屻儱纾婚柕澶涘瘜濞堜粙鏌ｉ幇顓炵祷闁哄棴缍侀弻娑㈠煛鐎ｎ剛鐦堥悗瑙勬礃閿曘垽銆侀弮鍫濆耿妞ゆ挾濮寸花銉︾節閻㈤潧啸妞わ綀妫勫嵄闁告稒娼欓崹鍌炴煙閹増顥夐柛灞诲妿閹叉悂寮崼鐔蜂粧濡炪倖娲嶉崑鎾垛偓瑙勬礀閵堝憡淇婇悜鑺ユ櫆閻熸瑥瀚鐑樼節閻㈤潧浠╅柟娲讳簽瀵板﹥绂掔€ｎ亞鐤呴梺璺ㄥ枔婵绮诲鑸电厱妞ゆ劗濮撮崝婊堟煟閹惧瓨绀€闁宠鍨块幃鈺呭矗婢跺﹥顏℃俊鐐€戦崕閬嵥囬悽绋胯摕鐎广儱娲ㄧ壕鍏间繆椤栨稒銇熸俊顐㈠暣閹鈻撻崹顔界亶闂佺懓鎲℃繛濠傜暦鐟欏嫨鍋呴柛鎰╁妽椤ユ繈姊洪棃娑辨Ф闁稿海澧楃粩鐔煎即閵忊檧鎷洪梺闈╁瘜閸欌偓婵＄偓鎮傞弻娑㈡偐閹颁焦鐤侀梺绯曟櫆閻╊垶鐛幒妤€绠犻柕濞垮劤缁夋椽鏌℃担鐟板鐎规洏鍔戦、娆撳礂閸忚偐鏆梻鍌氬€烽懗鍫曘€佹繝鍕剨婵炲棙鎸撮埀顒婄畵瀹曞ジ濡烽妷褍骞嬮梻浣侯攰閹活亞鈧潧鐭傚顐ｇ節閸ャ劎鍘鹃梺璇″幗鐢帡宕濆鑸电厱闁绘劕妯婂Ο鈧┑顔硷功閸庛倕顭囬鍫濈妞ゆ洖鎳忚ⅵ闂傚倷绀侀幗婊堝窗鎼淬劍鍋ら柕濠忓閳瑰秴鈹戦悩鍙夊闁搞倕顑夊濠氬醇閻旀亽鈧帞绱掗幇顔间粶闁宠鍨块崺銉╁幢濡ゅ啩鍖栫紓鍌欑贰閸ｎ噣宕规导鏉戠厺鐎广儱鎷嬮崥瀣煕濞戝彉绨奸柡鍌楀亾闂傚倷鑳剁划顖炩€﹂崶鈺佸灊妞ゆ牗鍩冨Σ鍫㈡喐閺冨牆钃熸繛鎴炵懅缁♀偓闂佺琚崐妤呭触鐎ｎ喗鈷戦柣鎰閸旂數绱掗悩铏碍闁伙綁鏀辩缓鐣岀矙鐠囦勘鍔戦弻銊╁即濡も偓娴滈箖姊洪柅鐐茶嫰婢ь噣鏌涢姀锛勫弨闁糕晝鍋ら獮瀣晜閽樺姹楅梻浣告啞閻熴儵藝椤栫倛鍥煛閸涱喒鎷虹紓鍌欑劍钃遍悘蹇ｅ弮閺屾盯鎮㈤崨濠傚攭閻庢鍠涢褔鍩ユ径濞㈢喖鏌ㄧ€ｎ偅婢戦梻鍌欒兌绾爼宕滃┑瀣ㄢ偓鍐疀閺冨偆娴勬繝闈涘€搁幉锟犲煕閹达附鐓曟繝闈涙椤忣亝銇勯妷褍鈻堥柡灞剧洴閹晛鐣烽崶褉鎷伴柣搴㈩問閸犳盯顢氳閸┿儲寰勯幇顒夋綂闂佺粯蓱閸撴艾螞閻斿吋鈷戦柤濮愬€曟牎婵炲瓨绮堢划娆忕暦濠靛洦鍎熼柕蹇婃櫆椤斿嫰姊婚崒姘偓鎼佸磹妞嬪海鐭嗗〒姘ｅ亾妤犵偞鐗犻、鏇㈡晜閽樺澹掑┑鐘灱濞夋盯鎳熼婊勵偨闁靛牆鎲橀弮鍫熸櫜闁告侗鍘藉▓顓犵磽娴ｅ搫校鐎光偓閹间礁钃熼柨鐔哄Т缁€鍐煏婵炑冨枤閺夋悂姊绘担鍛婃儓闁瑰嘲顑夊畷婊堟偄閻撳氦鎽曞┑鐐村灟閸ㄥ綊宕￠幎鑺ョ厪濠电偛鐏濋崝姘辩磼閻樺弶鎯堥柍瑙勫灴閹瑩鎳犻鈧埛鍫ユ⒑閹肩偛濮€婵炲鐩敐鐐剁疀閺囩姷锛滃┑鈽嗗灥椤曆囶敁閹惧绠鹃柟鐐綑閸ゎ剟鏌涢妸锕€鈻曠€规洘绻堥獮鏍ㄦ媴閸忓瀚藉┑鐐舵彧缁插潡鈥﹂崼銏ｅС闁煎鍊楃壕濂告煙缂佹ê绗掗柍閿嬫⒒缁辨帡顢欑喊鍗炲壈濡炪倖鎸搁崥瀣嚗閸曨剛绡€闁告洦鍘藉В搴ㄦ⒒閸屾瑨鍏岀紒顕呭灦閵嗗啴宕ㄧ€涙ê浜卞┑鐘诧工閸氭ê鈽夐姀鐘栤晠鏌曟径鍫濈仾闁哄倵鍋撻梻鍌欑劍鐎笛呯矙閹寸姭鍋撳鐓庡缂佸倸绉电缓浠嬪川婵犲嫬骞堝┑鐘垫暩婵挳宕悧鍫熸珷闁汇垹鎲￠悡娆愩亜閺傝濡奸柛鐘冲哺閹繝濡烽埡鍌滃幈濡炪倖鍔х徊璺ㄧ不濮椻偓閺屻劌鈽夊▎鎴炲垱濠殿喖锕ㄥ▍锝囨閹烘嚦鐔访虹紒姗嗘濠碉紕鍋戦崐鎴﹀磿閺屻儱绠查柛銉戝苯娈ㄩ梺瑙勫劶濡嫬娲块梻浣告啞娓氭宕戦埀顒勬煕鐎ｎ偅宕屾鐐村浮楠炲顢橀悢宄板帪闂傚倷鐒︾€笛呮崲閸岀偛绠犵€广儱妫涢悵鍫曟煛閸ャ儱鐏柍閿嬪笒闇夐柨婵嗘噺閸熺偤鏌熼姘卞ⅵ闁哄矉绻濆畷濂割敃閵忕媭娼婚梺缁樻尪閸婃牜鎹㈠┑瀣棃婵炴垶鑹鹃埅杈ㄧ箾閹寸偞灏紒澶屾暩閹广垹鈽夐姀鐘殿吅闂佺粯鍔曢悘姘跺闯椤斿墽纾藉ù锝呮惈閳诲牏绱掗悩宕囧⒌鐎殿喖顭烽幃銏㈠枈鏉堛劍娅栭梻浣虹《閸撴繈銆冮崨鏉戠劦妞ゆ帊鐒﹂崐鎰版寠閻斿憡鍙忔俊顖氱仢閻撴劙鏌嶉柨瀣瑨闂囧鏌ㄥ┑鍡欏妞ゃ儱顦湁婵犲﹤鍟扮粔娲煛鐏炵晫孝闁伙綇绻濋獮宥夘敊鐏忔牕寰嶉梺璇叉唉椤煤濡厧鍨濈€光偓閸曨偆鍙€婵犮垼鍩栭崝鏇綖閸涘瓨鐓冮柕澶堝劚鐢娀鏌熼鍡欏埌闁宠鍨堕獮濠囨煕婵炑冩噹缁躲倕霉閻樺樊鍎忛柣銈庡枟閵囧嫰寮介顫捕闂佺粯鎸诲ú鐔煎蓟閻斿吋鍊绘俊顖濇娴犙囨⒑闁偛鑻晶顖炴偨椤栨稑娴柨婵堝仜閳规垹鈧綆鍋呭▍婊堟⒑閸涘﹣绶遍柛鎾寸懇钘熸慨姗嗗厴閺€浠嬫煟濡櫣浠涢柡鍡忔櫊閺屾稓鈧綆鍋撻懓璺ㄢ偓瑙勬礈婵炩偓闁诡喒鏅濋幏鐘绘嚑椤掆偓閳ь剛鍋ゅ娲濞戣京鍔搁梺绋垮婢瑰棛妲愰弮鍫濆嵆闁靛繆妾ч幏缁樼箾鏉堝墽绉繛鍜冪秮婵″瓨绻濋崶銊у幈闂佽鍎抽顓犵不濡偐纾兼い鏃傛櫕閹冲洦顨ラ悙宸剶闁诡喒鏅涢蹇涱敊缁涘锛呴梻浣藉吹閸犳劗鍒掓惔銏℃珷婵°倕鍟弳婊勪繆閵堝懏鍣洪柛瀣€块弻锟犲炊閳轰焦鐏佺紓浣哄█缁犳牠寮婚悢琛″亾閻㈡鐒鹃柛鎾村▕閺屾稖绠涢敐鍛拫闂佸搫鏈惄顖氼嚕椤曗偓瀹曟帒顫濋鐘亾妤ｅ啯鈷戦梻鍫熺⊕閹兼劙鎮楀顐㈠祮鐎规洘妞介弫鎾绘偐閼碱剨绱叉繝鐢靛Т閿曘倝宕銈囩＜闁冲搫鎳忛埛鎺懨归敐鍛暈闁诡垰鐗撻弻锟犲醇椤愩垹鈷嬮梺璇″灠鐎氫即銆佸☉銏″€烽梻鍫熺〒閵堬附绻濈喊妯活潑闁割煈鍨崇槐鐐差吋婢跺﹦鐫勯梺鍓插亝缁诲嫰宕濋敃鈧—鍐Χ閸℃鐟ㄩ柣搴㈠嚬閸撴稓鍒掓繝姘亹缂備焦顭囬崢鐢告⒑鐟欏嫷鍟忛柛鐘崇墵閵嗗倹绺介崨濠勫幐闂佸憡绮堢粈浣规櫠椤栨粎纾肩紓浣诡焽缁犵偞淇婇銏犳殭闁宠棄顦埢搴ょ疀閺囩姴鏄ョ紓鍌氬€搁崐鐑芥嚄閼哥數绠鹃柍褜鍓涚槐鎺楁偐瀹曞洤鈪瑰銈嗘穿缂嶄礁鐣锋總绋垮嵆闁绘劕鎼弫瑙勭節閻㈤潧鈻堟繛浣冲吘娑樼暆閸曨偆顔囬梺鍛婂姦娴滅偟澹曢挊澹濆綊鏁愰崨顓ф闂佺瀛╅幐楣冨焵椤掑喚娼愭繛鍙夌矒瀵偅绻濆鍗炵ウ婵犮垼鍩栭崝鏇犵不閻熸噴褰掓晲閸涱喗鍠愭俊銈囧Т濞差厼顫忓ú顏勭闁肩⒈鍓欑敮銉╂⒑閸濄儱校妞ゃ劌鎳橀崺銏ゅ箻缂佹ê娈ゅ銈嗗笒閸婂鏁嶅┑鍥╃閺夊牆澧介幃鍏笺亜椤撶偟澧﹂柛鈹惧亾濡炪倖宸婚崑鎾绘煙閼恒儳鐭岄柛鎺撳浮瀵噣宕堕妷銈嗙潖闂備礁婀遍崕銈夊垂瑜版帗鍋╅柛婵嗗閺€浠嬫煟閹邦剙绾фい銉у仱閺岀喓浜搁弽銊︾彋閻庢鍣崑濠傜暦閸楃偐妲堟繛鍡樺灥楠炲牓姊虹拠鑼闁稿绋掗弲鑸电鐎ｎ偄鍓归梺闈涚墕椤︿即鎮￠弴銏＄厽闁哄啫鍊搁崢鎾煕濞嗗繐顏柟渚垮妽缁绘繈宕橀埞澶歌檸闁诲氦顫夊ú锕傚磻婵犲倻鏆﹂柣鏃傚帶閸ㄥ倹銇勯幇顒傗枌缂佺姵鎸搁～蹇涙惞閸︻厾锛滃┑顔筋殔濡瑩鎮剧捄琛℃斀闁宠棄妫楁禍婵嬫煟閻斿弶娅呮い鏇秮瀵濡烽妷鈺佹暪闂備礁鎼ú銊╁窗鎼淬垻顩峰┑鍌氭啞閸婄敻鏌涜箛鎿冩Ц濞存粓绠栧娲焻閻愯尪瀚板褎鎸抽弻鐔碱敍濮樺啿顏梺瀹狀嚙濮橈妇绮诲☉娆戠瘈闁告劏鏅滃鎴︽⒒閸屾瑨鍏岀紒顕呭灦閺佸绱掗崜褑妾搁柛娆忓暣婵℃挳宕掗悙鑼舵憰闂侀潧顧€婵″洭宕㈡禒瀣拺閻熸瑥瀚崝銈嗐亜閺囥劌寮鐐诧躬瀹曠喖顢涘☉姘妇闂備焦鎮堕崕婊堝礃閸欍儳纾鹃梺璇插椤旀牠宕抽鈧畷鎶芥晲閸涱垱娈鹃梺璇″灦閸嬪﹤危閸濆嫧鏀芥い鏃€顑欏鎰亜閵娿儻宸ユい顐㈢箻閹煎綊鎮烽弶娆惧殭闂備礁鎼ú銊╁窗閹扮増鍋熼柕濞у懐锛濋梺绋挎湰濮樸劌鐨紓鍌欐祰閸╂牠鎳濇ィ鍐炬晪闁挎繂娲︾€氭碍绻涢弶鎴剱妞ゎ偄绉瑰娲濞戞氨顔婃繝娈垮枤閸忔ê鐣烽姀銈呯妞ゆ棁袙閹锋椽鏌ｉ悩鍙夌闁逞屽墮绾绢參鍩€椤掆偓椤兘寮诲☉姘勃闁诡垎鍐╃槗婵犵妲呴崑鍛垝瀹€鍕厴闁硅揪闄勯崑鎰箾閸喎顕滄繛鍫熷缁辨挻鎷呮禒瀣懙濠电偠灏欓崰搴ㄦ偩閻戣棄绠ｉ柨鏇楀亾缂佺媴缍侀弻銊╁即濡も偓娴滃墽绱掗悙顒€鍔ょ紓宥咃躬瀵鍨鹃幇浣告倯闁硅偐琛ラ埀顒冨皺閸戝綊姊绘担鍛婃儓婵☆偅鐟ч崚鎺戠暆閸曨偆鍘撮梺纭呮彧闂勫嫰宕戦幇鐗堢厵缂備焦锚娣囶垰霉鐏忔牕浜鹃梻鍌氬€烽悞锕€顪冮崸妤€鍌ㄩ柣鎾冲濞戞鏃堝川椤斿墽鏆㈤梻鍌氬€烽悞锔锯偓绗涘懏宕查柛宀€鍋為崑瀣攽閻樺弶绁╅柡浣稿€块弻锝呂熼崗鍏兼瘎缂佺偓鍎抽妶鎼佸蓟閿濆憘鐔煎箰鎼达絽娑ф俊鐐€戦崕閬嶆偋閹捐钃熼柍銉ョ－閺嗗棝鏌嶈閸撶喎鐣锋导鏉戝唨妞ゆ挾鍋熼悾鍝勨攽閻樿宸ラ柛姘耿閹垽鎮滃Ο铏瑰酱闂備浇澹堟竟鍫ュ春閺嶎厼姹查弶鍫涘妿缁♀偓闂佹眹鍨藉褎绂掑鍫熺厽閹烘娊宕濇惔銊ョ闁圭儤鍩堥崥瀣煕閵夋垵鍟版禍浼存煟鎼达紕鐣柛搴ㄤ憾钘濇い鏍ㄤ緱閺€浼存⒒閸屾瑧顦﹂柟娴嬧偓瓒佹椽鏁冮崒姘€梺瑙勵問閸犳碍绋夊鍡欑闁瑰瓨鐟ラ悘顏堟煟閹惧瓨绀嬮柡宀€鍠栭獮鎴﹀箛椤掑倹顕楅梻浣告啞閺屻劎绮旇ぐ鎺戣摕婵炴垶鍩冮崑鎾绘晲閸℃鍙嗛梺纭呮珪閸旀绔熼弴銏″癄濠㈣绻傜紞濠囧极閹版澘宸濇い鏃囨閸撶敻姊洪崫銉ユ瀾闁诡喖鍊搁～蹇涙惞閸︻厾鐓撳┑鐐叉閸庢娊宕滈銏♀拺缂佸灏呴弨鑽ょ磼鐠囨彃鈧潡銆佸鑸垫櫜闁搞儯鍔岄悵鏉库攽閻愬瓨缍戞い鎴濇閿濈偛顓兼径瀣ф嫼闂傚倸鐗婄粙鎾剁不閸愭祴鏀芥い鏃€鍎抽崢瀵糕偓瑙勬磸閸ㄤ粙鐛鈧、娆戞喆閿濆棗顏归梻浣藉吹婵潙煤閻樿鐒垫い鎺嗗亾缁剧虎鍙冮崺鈧い鎺嗗亾妞ゎ厾鍏樺璇测槈濮橆偅鍕冮梺璇″瀻閸愨晝妲楀┑鐘殿暯濡插懘宕戦崨顖氬灊鐎光偓閸曨偆鍘撮梺纭呮彧闂勫嫰宕戦幇顓犵闁割偆鍠庨婊勭箾閸喎顥嬬紒杈ㄦ尰閹峰懏绂掔€ｎ亝鎳欐繝鐢靛仩鐏忔瑩宕版惔銊﹀仼闁绘垼妫勭粻锝夋煥閺囨浜剧紓浣哄缂嶄線寮婚妸鈺佸嵆婵°倐鍋撳ù婊冨⒔缁辨帡鎮欓鈧崝銈囩磽瀹ュ拑韬€殿喖顭烽崹楣冨箛娴ｅ憡鍊梺纭呭亹鐞涖儵鍩€椤掑啫鐨洪柛鎴濈秺濮婄粯鎷呴崨濠冨創濠碘槅鍋呴悷褔宕氶幒妤€绠婚悹鍥蔼閹芥洟姊虹紒妯荤叆闁告艾顑夊畷鎰磼濡湱绠氬銈嗙墬缁诲倿宕ヨぐ鎺撶厱婵☆垳绮崐鎰叏婵犲懏顏犵紒顔界懃閳诲酣骞嗚婢瑰姊绘担鐑樺殌闁硅绻濋獮鍐磼閻愬瓨娅滈梺缁樺姈缁佹挳寮ㄦ禒瀣€甸柨婵嗛娴滄粌霉濠婂嫷娈滈柡宀€鍠栭幊鏍煛閸曞﹤顦版穱濠囧箵閹烘挸娅ｅ銈庡幖濞差厼鐣峰鍡╂Ь缂佹儳褰炵划娆撳蓟濞戞矮娌柛鎾楀嫬娅橀梺鑽ゅУ閸旀帡宕￠幎钘夎摕婵炴垯鍨洪崑鎰偓瑙勬礀濞层倝鍩涘畝鍕拺閻犲洠鈧櫕娈梺鎼炲劀閸滀礁鏅梺璇叉唉椤煤閺嶎灐娲晝閳ь剟鍩㈤幘璇茬畾鐟滃寮ㄩ懞銉ｄ簻闁哄倹顑欏鐔访归悩宕囩煉闁哄本绋撻埀顒婄秵閸嬪懐浜告导瀛樼厪闁搞儜鍐句純婵犳鍠掗崑鎾绘⒑閹稿海鈽夐悗姘煎弮瀹曡櫕瀵肩€涙ǚ鎷洪柣鐘叉礌閳ь剝娅曢悘鍫熺節閳封偓閸℃ぅ鎾剁磼閸屾稑娴柡浣稿暣瀹曟帒鈽夊Ο鍏碱€嶆繝鐢靛О閸ㄧ厧鈻斿☉鈶┾偓锕傤敆閳ь剛鍙呭銈嗘尵閸犳挾寮ч埀顒勬⒑濮瑰洤鐏叉繛浣冲啯姣勯梻鍌欐祰濡椼劎绮堟笟鈧獮澶愭晸閻樿尙鐤勯梺闈浥堥弲婊堝磹婵犳碍鐓㈡俊顖欒濡插綊鏌ｆ惔顔煎⒋婵﹥妞藉畷銊︾節閸曘劍顫嶉梻浣瑰濞插繘宕曢棃娑氭殾闁挎繂鐗忛悿鈧┑鐐村灦閻熝囧储閸涘﹦绡€闁靛骏绲剧涵鐐亜閹存繃鍣归柍缁樻崌椤㈡瑩鎮欓鈧弸鎴︽⒑缂佹﹩娈旈柣妤€妫涚划顓烆潩閼哥數鍘辨繝鐢靛Т閸嬪棝鎮℃總鍛婄厸鐎光偓鐎ｎ剛鏆犻柧浼欑到閵嗘帒顫濋悡搴ｄ画缂佹鍨垮缁樻媴娓氼垳鍔稿銈嗗灥閹虫劗鍒掗弮鍫濈妞ゆ棁鍋愰崢鎾⒑绾懏褰ч梻鍕瀹曟劙鎮滈懞銉у幐婵犮垼娉涢鍛存倶閳轰急褰掓偐濞嗗繑澶勯柍閿嬪灴閺岀喖鎳栭埡浣风捕婵犲痉銈呅撳ǎ鍥э躬閹瑩骞嶉鍓у幆婵°倗濮烽崑娑㈠疮閹绢喖鏋侀柟鍓х帛閸嬫劙鏌熺紒妯虹瑨缂佷緡鍣ｅ缁樼瑹閳ь剙顭囪椤ㄣ儴绠涢弴鐕佹綗闂佸搫娲㈤崹褰掑磼閵娿儍褰掓偐瀹割喖鍓遍梺鎶芥敱閸ㄥ灝顫忓ú顏嶆晝闁挎繂娲犲Σ鍫ユ倵鐟欏嫭灏俊顐ｇ箞瀵鈽夊锝呬壕闁挎繂绨奸幃宥夋椤掑澧伴柍褜鍓氶鏍窗閺嶎厽鍋夊┑鍌滎焾缁犳牗绻濇繝鍌氭偐闁绘柨鍚嬮崵鍐煃閸濆嫸宸ラ柡鍜佸弮濮婂宕掑▎鎺戝帯濡炪値鍘奸悧蹇涘箲閵忋倕绠虫俊銈傚亾闁稿被鍔庨幉鍛婃償閵娿儳鐤勯梺闈涱煭缁犳垹娆㈤悙纰樺亾閸忓浜鹃梺閫炲苯澧板瑙勬礃缁虹晫绮欑捄銊╃崜闂備礁澹婇崑鍛矙閹寸偘绻嗛柤娴嬫櫇绾惧吋淇婇悜鍥╃暠闁硅櫕鍔楁竟鏇熺附缁嬭法楠囬梺鍓插亝缁嬫垶淇婇懖鈺冪＜婵°倓绀佸ù顕€鏌熼挊澶屽煟闁轰焦鍔栧鍕偓锝庡墮楠炴ɑ绻濋悽闈涗沪婵炲吋鐟╅、鏍幢濡炵粯鐎洪梺鎼炲労閸撴岸鎮″☉姗嗙唵閻犺桨璀﹀Σ娲煟椤撶喓鎳勯柟渚垮妽缁绘繈宕熼鐐殿偧闂備胶鎳撻崲鏌ュ箠閹邦喖鍨濋柣銏㈩暯閸嬫捇鏁愭惔婵堝嚬闂佷紮绲奸崡鍐差潖缂佹ɑ濯撮柛娑橈攻閸犳劖绻濆▓鍨珝婵炰匠鍛疾婵犵數濮撮敃銈夋偋閸℃瑧鐭嗛柛鈩冪⊕閻撴瑩鏌ｉ幋鐏活亪鎮樺澶嬬厸閻庯綆浜濋幑锝夋煃瑜滈崜娑㈠极婵犳艾纾诲┑鐘叉搐绾惧鏌涘☉妯兼憼闁稿骸瀛╅妵鍕冀閵婏妇娈ら梺鍝勬４闂勫嫰骞堥妸銉富閻犲洩寮撴竟鏇㈡⒒娴ｅ搫浠洪柛搴ｇ帛娣囧﹪宕堕鈧悞鍨亜閹烘埊鍔熺紒澶愭涧闇夋繝濠傛噹娴犙呯磼椤旇姤鐓ラ悡銈嗐亜韫囨挻鍣介柛妯圭矙濮婃椽鎮烽幍顔昏檸闂佸摜鍣ラ崑鍛村疾閸撲讲鍋撳☉娆欎緵婵炲牅绮欓弻锝夊箛椤掑倹鎲奸悗瑙勬礀閺堫剟銆冮妷鈺傚€烽柡澶嬪灦鐠囩偤鎮楀▓鍨珮闁告挾鍠庨悾宄邦煥閸♀晜鞋婵＄偑鍊ч懙褰掑疾閻樺樊娼栧┑鐘宠壘绾惧吋鎱ㄥ鍡楀幋闁稿鎸婚ˇ鐗堟償閿濆洨鍔跺┑鐐存尰閸╁啴宕戦幘鎼闁绘劕顕晶鍨亜閵忊剝绀嬪┑鈥崇埣瀹曞崬顪冮崜褏姊炬繝纰夌磿閸嬫垿宕愰弽顓炵鐟滃繒鍒掓繝姘闁绘鏁搁悞鍏肩節閵忥絽鐓愰柛鏃€鐗犻幃鈥斥枎閹炬潙鈧灚绻涢幋鐐垫噽闁绘帞鏅槐鎺楁偐椤旂厧濮﹂梺鍝勬湰閻╊垱淇婇崼鏇炲耿婵☆垳鈷堝Σ褰掓⒒娴ｅ憡鎯堝璺烘喘瀹曟粌鈹戦崱鈺佹闂佸憡娲﹂崢鎼佸磻閹剧粯鏅查幖瀛樼箘閸戠懓顪冮妶鍡樷拹婵炶尙鍠庨～蹇涙惞閸︻厾锛滃┑鈽嗗灣閸庣敻骞忔繝姘拺闁告稑顭悞濂告煕閺囥劌浜介柛銈冨€濆铏圭磼濮楀棛鍔风紓渚囧櫘閸ㄥ爼骞冮敓鐘插嵆闁靛骏绱曢崢鎼佹⒑閹肩偛鍔橀柛搴ら哺娣囧﹥绺介崨濠勫帗閻熸粍绮撳畷婊堝Ω瑜忕粈濠偯归敐鍛棌闁搞倖娲熼弻鐔虹磼閵忕姵鐏堝銈庡亜閹虫﹢寮诲澶嬬叆妞ゆ牗鐭竟鏇㈡⒒娴ｅ摜绉烘い銉︽尵閸掓帡顢涘鍕簥濠电偞鍨堕悷锔剧礊閸ヮ剚鐓曢柟鐐殔閸犳岸宕甸妶澶嬧拺闁煎鍊曡ⅴ闂佺顑嗛幑鍥蓟閵娾晛鍗抽柣鎰ゴ閸嬫捇宕妷褏锛滈梺鍐叉惈閹冲繘鎮￠悢闀愮箚闁靛牆鍊告禍楣冩⒑缂佹﹩娈旂紒缁樺笧閸掓帞绱掑Ο绋夸簼闂佸憡鍔忛弲婵嬪储閸楃偐鏀介柣鎰綑閻忋儳鈧娲﹂崜鐔奉嚕閹间焦鍋勯柧蹇撴贡閿涙粓姊洪柅鐐茶嫰婢у鈧娲栭妶鍛婁繆閻戣姤鏅滈柟顖嗗啰顓兼繝寰锋澘鈧鎱ㄩ悜钘夌；婵炴垯鍨洪崐鑸电節闂堟侗鍎愰柛濠傜埣閺屻倗鍠婇崡鐐插箣闂佺顑嗛幐楣冨箟閹绢喖绀嬫い鎺戝亞濡差剟姊绘笟鈧褔鎮ч崱娑樼疅闁斥晛鍟伴埞宥呪攽閻樺弶澶勯柛濠傤煼閺岋箑螣閻氬绀嗛梺闈浤涢崟顐ｇ€鹃梻濠庡亜濞诧妇绮欓幋婢囧矗婢跺牅绨婚梺瑙勬緲婢у酣骞冮懖鈺冪＜闁抽敮鍋撻柛瀣崌濮婄粯鎷呴崷顓熻弴闂佹悶鍔忓Λ鍕€﹂崶顏嶆Ъ缂備礁鍊圭敮鎺椻€﹂妸鈺佺妞ゅ繐妫涢悾鐐繆閻愵亜鈧牠宕濊瀵板﹪宕稿Δ鈧粻鐘绘煕閵夘喚鍘涙繛鍫滅矙閺岋綁骞囬澶婃婵犫拃鍛毈闁哄本鐩崺锛勨偓锝庡墰閻﹀牓鎮楃憴鍕８闁告梹鍨块妴浣割潨閳ь剟骞冮姀銏″仒闁炽儱鍘栨竟鏇烆渻閵堝棗绗掗悗姘煎弮閸╂盯骞嬮悩鐢碉紲濡炪倖鐗楃粙鎺旂矆閳ь剚绻濋埛鈧崘銊ч獓闂侀潧娲ょ€氫即寮崘顔肩＜婵犲﹤鎳愰悰銉╂⒒娓氣偓濞佳兠洪敃鍌氱婵炲棙鎸惧畵渚€鏌熼悜姗嗘當缂佺姴顭烽幃妤€鈽夊▎妯煎姺閻熸粎澧楅幃鍌氼潖婵犳艾纾兼繛鍡樺灥婵′粙姊虹拠鈥虫灈闁绘牜鍘ч悾鐑藉即閻斿摜绉堕梺闈涱煭闂勫嫰鎮甸悜鑺ョ厵闁稿繗鍋愰弳姗€鏌涢弬璺ㄧ伇缂侇喖鐗婂鍕箛椤撶姴骞堟繝鐢靛仦閸ㄥ爼鏁冮锕€绀夐柣鏃囨绾惧ジ鏌ｅΟ鍨惞闁伙絾妞介弻鐔碱敊缁涘鐤侀梺璇″枦濡嫰鍩㈤幘鑸靛磯闁靛鍎辨瓏闂傚倷鐒﹂惇褰掑春閸曨垰鍨傚ù鐓庣摠閸嬪鏌ｉ幘鍐茬槰婵炲吋鐗犻弻褑绠涘鍏肩秷闂佸搫妫欑划宥夊Φ閸曨垰绫嶉柍褜鍓熷畷鏇㈠箮閽樺妲柣蹇曞仧閻℃柨銆掓繝姘厪闁割偅绻堥妤€霉濠婂嫮鐭岀紒杈ㄥ笧缁辨帒螣閾忚鍎屾繝纰樷偓鍐茬骇闁告梹鐟╅悰顕€骞掑Δ鈧粻鐘碘偓瑙勬礀濞层倝寮搁弮鍫熺厵濡炲楠稿瓭濡炪倖鏌ㄧ换姗€銆佸▎鎾村仭濡绀侀ˉ姘舵⒒娴ｇ瓔娼愰柛搴ゆ珪閺呰埖鎯旈敐鍜佹闂佽姤锚椤ャ垼銇愰幒鎾存珳闂佸憡渚楅崣搴∥涘畝鍕拺缂佸鐏濋銏ゆ煕閺冣偓閻熲晠鐛崘銊庢棃宕橀鍡欐殽婵犵數鍋為崹鍫曟晪闂佽桨绶℃禍顏堝蓟閻斿吋鍊绘慨妤€妫欓悾鍓佺磽娴ｅ搫校闁烩晩鍨跺濠氭晲閸涘倹妫冮崺鈧い鎺戝閸嬪鏌涢幇闈涙灈缂佺媭鍨辩换娑橆啅椤旇崵鍑归梺鎶芥敱閸ㄥ灝顫忔繝姘唶婵﹩鍘介悵鏃堟⒑娴兼瑩妾紒顔芥崌瀵鈽夊Ο婊呭枔缁辨帒螣鐞涒€充壕闁归偊鍙庡▓浠嬫煟閹邦垰鐨虹紒鐘差煼閺屸剝鎷呯憴鍕３闂佽鍠掗弲娑㈡偩閻戣棄鐐婄憸宥囩不閻愮儤鈷掑ù锝囩摂閸ゆ瑩鏌涢幋鐘虫珪缂佽京鍋ゅ畷鍗炍熺喊杈ㄩ敜闂備胶绮崹褰掑疾椤愶箑鐭楅柡鍥╁枂娴滄粓鏌熼悜妯虹仴妞ゅ浚浜弻锝夊箻鐠虹儤鐎剧紓浣虹帛閻╊垶鐛€ｎ亖鏀介柛鈩冭壘閻撴﹢姊绘担鍛婃儓妞ゆ垵娲畷浼村箻閼告娼熼梺鍦劋濮婅崵澹曢崗闂寸箚妞ゆ牗绻傛禍褰掓煟閵堝懎顏柟顔筋殘閹叉挳宕熼鍌︾喘闂備礁鎲″褰掑垂閸ф违濞达絿纭跺Σ鍫熸叏濡も偓濡盯宕ｉ崱娑欌拺闁告稑锕ユ径鍕煕閹惧銆掗柡渚囧櫍瀹曞崬螣閼测晝妲囬梻浣圭湽閸ㄨ棄顭囪閺嗏晠姊绘担鑺ャ€冮柣鎺炵畵楠炲啴宕掑杈ㄦ闂佺鎻梽鍕磹閻戣姤鐓曟繝闈涙椤忊晠鏌ｆ惔顔煎籍婵﹥妞藉畷婊堝箵閹哄秶鍑规繝鐢靛仦瑜板啰绮旇ぐ鎺戞槬闁逞屽墯閵囧嫰骞掗幋顖氬闂佷紮绲块弫鎼佸焵椤掑喚娼愭繛鍙夌墵閹儲绺介幖鐐╁亾娴ｈ倽鏃€鎷呴悷閭︹偓鎾绘煟閻斿摜鎳冮悗姘煎枦閵囨劙濡搁埡鍌楁嫽闂佺鏈悷銊╁礂瀹€鈧槐鎺楊敋閸涱厾浠搁悗娈垮枛椤攱淇婇幖浣哥厸濞达絽褰ㄩ弴銏＄厽閹兼惌鍨崇粔鐢告煕閻樺磭澧卞瑙勬礉閵囨劙骞掗幘璺哄箞婵＄偑鍊ら崢浠嬪垂閸偆顩查柤鎭掑劤缁犻箖鏌涢锝囩煂闁活厽鐟╅弻鈥崇暆鐎ｎ剛袦濡ょ姷鍋涘ú顓€佸☉姗嗘僵閺夊牜鐓堥崵鍕節閻㈤潧浠滄い鏇ㄥ幗閹便劍瀵奸弶鎴濈€繛瀵稿Т椤戝懘鎷戦悢鍝ョ闁瑰瓨鐟ラ悘鈺冪磼椤愩垻效闁哄苯绉烽¨渚€鏌涢幘瀵告创鐎规洜澧楃换婵嬪磼閵堝懏鍊┑鐘灱濞夋稖鐧岄梺鎸庢礀閸婂綊鎮￠弴銏＄厸闁搞儯鍎辨俊濂告煟韫囥儳绡€闁哄矉绻濆畷銊╊敊閸撗呭帨闂備礁鎼張顒勬儎椤栫偛鐏抽柨鏇炲€哥粻锝嗙節闂堟稒宸濆ù婊庝簽缁辨捇宕掑▎鎰垫▊缂備浇顔愮换婵嗙暦閹惰姤鏅查柛婊€鐒︾紞搴ㄦ⒑閹呯妞ゎ偄顦遍埀顒佺瀹€鎼佸蓟瀹ュ唯闁靛濡囪ぐ褔姊虹紒妯肩闁搞劌纾Σ鎰板箻鐎涙ê顎撻梺鎯х箳閹虫挾绮敍鍕＝濞达絿鐡旈崵娆撴煕婵犲倹鍋ラ柕鍡曠椤繈鎳滈崹顐ｇ彸濠电姰鍨煎▔娑㈡晝閿曞偆鏁婇柟鐑樺焾濞撳鏌曢崼婵囶棡闁抽攱甯￠弻宥呯暋閹殿喖顣哄銈庡幖濞诧妇鎹㈠┑瀣倞闁靛鍨虹€氬ジ姊绘担鍛婅础妞ゎ厼鐗嗛湁闁绘垼妫勯悡鈥愁熆閼搁潧濮堥柛濠傜仛閹便劌螣閻撳骸浠樻繝鈷€鍕唉闁哄矉绲介埥澶愬础閻愬褰庢俊銈囧Х閸嬫稑煤椤撱垹绠栫憸鏂跨暦閻撳寒娼╂い鎾跺剱娴兼粌鈹戦悩鍨毄闁稿濞€楠炴捇顢旈崱娆戭槸闂侀€炲苯澧柕鍥у椤㈡洟濮€閳哄倵鏋呴柣搴ゎ潐濞叉﹢宕归崸妤€绠栭柍鍝勫暟绾惧吋淇婇婊冨付妤犵偛鐗撳娲偡閺夋寧鍊梺璇″灠閻倸鐣锋导鏉戝唨妞ゆ挾鍠庨埀顒€鐖奸弻銊╁籍閸喐娈伴梺绋款儐閹搁箖骞夐幘顔肩妞ゆ帒鍋嗗Σ鐗堢節閻㈤潧浠滅€殿喖鐖奸弫瀣渻閵堝骸骞栨繛娴嬫櫇缁鈽夊Ο閿嬵潔濠碘槅鍨辨竟鏇㈠疾閻樿钃熼柡鍥ュ灩闁卞洦绻濋棃娑欐悙缂佹劖鐩鐑樺濞嗘垹袦缂備胶濮甸悧鏇綖韫囨洜纾兼俊顖濐嚙椤庢捇姊洪幆褏绠抽柟铏尵缁參鏁撻悩鏂ユ嫼闂侀潻瀵岄崣搴ㄦ倿妤ｅ啯鐓欓柤鎭掑劤閻﹥銇勯弴顏嗙К妞わ箑婀遍埀顒冾潐濞叉﹢鏁冮姀銈冣偓浣糕枎閹炬潙鐧勬繝銏ｆ硾椤﹂亶寮ィ鍐┾拻闁稿本鑹鹃埀顒勵棑濞嗐垽鏁撻悩鑼厬闂婎偄娲﹂弻褏鎹㈤崱娑欑厱闁靛鍠栨晶顕€鏌ｉ鐕佹疁闁哄本鐩崺鍕礃椤忎礁顫岄梻浣瑰▕閺€閬嶅垂閸ф钃熸繛鎴炃氬Σ鍫熸叏濡も偓閻楀﹪寮悙顒傜瘈闁靛骏绲剧涵楣冩倵濮橆偄宓嗙€殿喛顕ч埥澶婎潨閸℃ê缂撻梻渚€鈧偛鑻晶鎵磼椤旂⒈鐓肩€殿喕绮欓、姗€鎮欓悽鍨瘒闂傚倷鐒﹂弸濂稿疾濞戙垹鐤い鎰╁€栭浠嬫煟閹邦厾銈撮柡鈧禒瀣厽闁规壆澧楀☉褍霉濠婂牏鐣洪柡宀嬬節瀹曟帒螖閳ь剚绂嶉悙顒傜瘈缁炬澘顦辩壕鍧楁煕鐎ｎ偄鐏寸€规洘鍔欏鍊燁檨婵炲吋鐗曢埞鎴︽偐鐎圭姴顥濋弶鈺傜箞閺岋絾鎯旈婊呅ｆ繛瀛樼矊閻栫厧鐣烽鐐插窛閻庢稒顭囬崢顏呯節閵忥絽鐓愮紒瀣墱缁牏鈧綆鈧垻鎳撻…銊╁礋椤撶姷鍘戦梻渚€娼уú銈団偓姘嵆閻涱喖螣閸忕厧纾柡澶屽仦婢瑰棝骞戦弴鐔虹瘈缁剧増锚婢ц尙鎲搁弶鍨殻闁炽儻绠撻幃婊堟寠婢跺孩鎲伴梻浣瑰缁诲倿藝娴兼潙鐤鹃柡灞诲劜閻撴洟鏌曟径瀣仴闁哥噥鍋嗙划濠氭晲閸涱亝鏂€闂佺粯蓱椤旀牠寮抽鐐寸厱闁规儳顕粻鐐搭殽閻愭彃鏆ｇ€规洘甯￠幃娆撳矗婢跺瑩姘舵⒒娴ｈ鐏遍柡鍛洴瀹曨垶骞嶉鐓幮氶梺閫炲苯澧存慨濠冩そ瀹曘劍绻濋崒姘兼綂闂備礁鎼幊蹇曞垝閹捐绠栭柣銏㈩焾鎯熼梺鍐叉惈閸婄敻骞忔繝姘拺缂佸瀵у﹢浼存煟閻旀潙濮傜€规洘顨呴悾婵嬪焵椤掑嫭鍎夋い蹇撶墱閺佸洭鏌ｉ幇鐗堟锭闁绘挾鍠栭幃妤冩喆閸曨剛顦ㄧ紓渚囧枛閻倿宕洪悙鍝勭闁绘﹩鍋勬禍楣冩煥濠靛棛鍑圭紒銊ュ悑娣囧﹤顔忛鐓庘拫濠殿喖锕ュ钘夌暦閵婏妇绡€闁稿本顕撮弴銏♀拺闁告縿鍎辨牎闂佺粯顨嗙划宥囩博閻旂厧鍗抽柣鏃囨閻﹀牆鈹戦鏂や緵闁告﹢绠栧畷銏ゆ偨閸涘ň鎷虹紒缁㈠幖閹峰顭囬幇鐗堢厱闁哄啯鎸鹃悾鐢碘偓瑙勬礋濞佳囧煝鎼淬劌绠荤紒顔款潐鐎氬ジ姊洪懡銈呮瀺闂傚嫬绉瑰畷鎰板即閵忕姷鍔﹀銈嗗笂閼宠埖鏅堕鍌滅＜鐎光偓閸愵喖鎽电紓浣虹帛缁诲牆鐣烽崼鏇椻偓鏍敄椤掆偓濞诧箓鎮￠弴銏＄厸闁搞儯鍎辨俊濂告煛鐎ｎ偆娲撮柡灞剧☉椤粓宕奸姀銏㈡婵?*/}
-      <main className="flex-1 h-full overflow-y-auto p-4 md:p-8 text-slate-800 font-sans flex flex-col gap-6 relative custom-scrollbar">
+      <main className="custom-scrollbar relative flex-1 overflow-y-auto px-4 pb-8 pt-4 text-slate-800 md:px-8 md:pb-10 md:pt-8">
         <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
 
         {/* Main Grid: 3 Columns based on image layout */}
-        <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[1.3fr_1fr_350px] gap-6 w-full items-start">
+        <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 items-start gap-6 lg:grid-cols-[1.3fr_1fr_350px]">
           
           {/* --- Left Column: Calendar & Countdowns --- */}
-          <div className="flex flex-col gap-6 h-full">
+          <div className="flex h-full flex-col gap-6">
             {/* Calendar Card */}
-            <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col">
-              <header className="flex items-center justify-between mb-6">
+            <div className="surface-card flex flex-col rounded-[2rem] p-6 md:p-7">
+              <header className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-800">{monthCursor ? format(monthCursor, "M yyyy") : "..."}</h2>
+                  <div>
+                    <p className="editorial-kicker mb-2">Calendar</p>
+                    <h2 className="text-lg font-bold text-slate-900">{monthCursor ? format(monthCursor, "M yyyy") : "..."}</h2>
+                  </div>
                 </div>
-                <div className="flex gap-2 items-center text-sm font-medium text-slate-400">
-                  <button onClick={() => setMonthCursor(new Date(monthCursor!.getFullYear(), monthCursor!.getMonth() - 1, 1))} className="hover:text-slate-800 transition-colors">上一月</button>
-                  <button onClick={() => { const n = new Date(); setMonthCursor(n); setSelectedDay(format(n, "yyyy-MM-dd")); }} className="hover:text-slate-800 transition-colors px-2">今天</button>
-                  <button onClick={() => setMonthCursor(new Date(monthCursor!.getFullYear(), monthCursor!.getMonth() + 1, 1))} className="hover:text-slate-800 transition-colors">下一月</button>
+                <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
+                  <button onClick={() => setMonthCursor(new Date(monthCursor!.getFullYear(), monthCursor!.getMonth() - 1, 1))} className="rounded-full border border-[rgba(148,163,184,0.2)] bg-white/70 px-3 py-1.5 transition hover:border-slate-300 hover:text-slate-900">上一月</button>
+                  <button onClick={() => { const n = new Date(); setMonthCursor(n); setSelectedDay(format(n, "yyyy-MM-dd")); }} className="rounded-full bg-slate-900 px-3 py-1.5 text-white shadow-[0_14px_26px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-800">今天</button>
+                  <button onClick={() => setMonthCursor(new Date(monthCursor!.getFullYear(), monthCursor!.getMonth() + 1, 1))} className="rounded-full border border-[rgba(148,163,184,0.2)] bg-white/70 px-3 py-1.5 transition hover:border-slate-300 hover:text-slate-900">下一月</button>
                 </div>
               </header>
               
@@ -1352,7 +1398,7 @@ export default function Page() {
                           {dayTodos.map(t => {
                               const colorStyles = TODO_COLOR_STYLES[getTodoColor(t.color)];
                               return (
-                                <div key={t.id} className={`text-[10px] leading-tight truncate px-1 py-[3px] rounded w-11/12 text-center transition-all ${t.completed ? colorStyles.calendarDone : colorStyles.calendar}`}>
+                                <div key={t.id} className={`w-11/12 truncate rounded-full px-2 py-1 text-center text-[10px] leading-tight transition-all ${t.completed ? colorStyles.calendarDone : colorStyles.calendar}`}>
                                     {t.text}
                                 </div>
                               );
@@ -1366,13 +1412,16 @@ export default function Page() {
             </div>
 
             {/* Countdowns Card */}
-            <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col flex-1">
+            <div className="surface-card flex flex-1 flex-col rounded-[2rem] p-6 md:p-7">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-lg text-slate-800">倒计时</h3>
+                <div>
+                  <p className="editorial-kicker mb-2">Milestones</p>
+                  <h3 className="text-lg font-bold text-slate-900">倒计时</h3>
+                </div>
                 <div className="flex gap-2">
-                  <input className="w-20 bg-slate-50 border-none rounded-lg px-2 py-1 text-xs outline-none focus:bg-slate-100" placeholder="标题" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} />
-                  <input type="date" className="w-5 text-transparent bg-slate-50 rounded-lg text-xs outline-none cursor-pointer" style={{color:'transparent'}} value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} title="选择日期" />
-                  <button onClick={handleAddCountdownWithAI} className="text-slate-400 hover:text-black font-bold">+</button>
+                  <input className="w-24 rounded-full border border-[rgba(148,163,184,0.18)] bg-white/80 px-3 py-1.5 text-xs outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100" placeholder="标题" value={newCountdownTitle} onChange={e => setNewCountdownTitle(e.target.value)} />
+                  <input type="date" className="w-8 cursor-pointer rounded-full border border-[rgba(148,163,184,0.18)] bg-white/80 px-2 py-1.5 text-xs text-transparent outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100" style={{color:'transparent'}} value={newCountdownDate} onChange={e => setNewCountdownDate(e.target.value)} title="选择日期" />
+                  <button onClick={handleAddCountdownWithAI} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 font-bold text-white transition hover:-translate-y-0.5 hover:bg-slate-800">+</button>
                 </div>
               </div>
               
@@ -1385,20 +1434,20 @@ export default function Page() {
                                   return (
                                       <Draggable key={c.id} draggableId={c.id} index={index}>
                                           {(provided) => (
-                                              <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group relative cursor-grab active:cursor-grabbing">
-                                                  <div className="flex justify-between items-baseline mb-2">
-                                                      <div className="font-bold text-slate-800 text-base">
+                                              <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className="group relative cursor-grab rounded-[1.5rem] border border-[rgba(148,163,184,0.14)] bg-white/75 px-4 py-4 transition hover:-translate-y-0.5 hover:border-[rgba(148,163,184,0.24)] hover:shadow-[0_18px_34px_rgba(148,163,184,0.16)] active:cursor-grabbing">
+                                                  <div className="mb-2 flex items-baseline justify-between">
+                                                      <div className="text-base font-bold text-slate-900">
                                                           {editTarget?.id === c.id && editTarget?.type === 'COUNTDOWN' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(c.id, c.title, 'COUNTDOWN')} className="cursor-text">{c.title}</span> )}
                                                       </div>
                                                       <div className="text-right">
-                                                          <span className={`text-xl font-bold ${isPast ? "text-slate-500" : "text-slate-800"}`}>{days}</span>
+                                                          <span className={`font-mono text-xl font-bold ${isPast ? "text-slate-500" : "text-slate-900"}`}>{days}</span>
                                                           <span className="text-xs font-medium text-slate-400 ml-1">{isPast ? "已过" : "剩余"}</span>
                                                       </div>
                                                   </div>
-                                                  <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                                                      <div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-slate-300" : "bg-blue-300"}`} style={{width: `${progress}%`}}></div>
+                                                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                                                      <div className={`h-full rounded-full transition-all duration-1000 ${isPast ? "bg-slate-300" : "bg-blue-400"}`} style={{width: `${progress}%`}}></div>
                                                   </div>
-                                                  <button onClick={(e) => {e.stopPropagation(); deleteCountdown(c.id)}} className="absolute top-0 right-16 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onPointerDown={e => e.stopPropagation()}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                                  <button onClick={(e) => {e.stopPropagation(); deleteCountdown(c.id)}} className="absolute right-4 top-3 flex h-7 w-7 items-center justify-center rounded-full text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100" onPointerDown={e => e.stopPropagation()}><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                               </div>
                                           )}
                                       </Draggable>
@@ -1415,7 +1464,7 @@ export default function Page() {
           {/* --- Middle Column: Todos & Memos --- */}
           <div className="flex flex-col gap-6 h-full">
             {/* Todos Card */}
-            <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col flex-1 max-h-[500px]">
+            <div className="surface-card flex max-h-[500px] flex-1 flex-col rounded-[2rem] p-6 md:p-7">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h3 className="font-bold text-lg text-slate-800">{format(new Date(selectedDay), "M/d", { locale: zhCN })} 待办事项</h3>
                 <button
@@ -1434,8 +1483,8 @@ export default function Page() {
               
               <div className="mb-5 space-y-3">
                 <div className="flex gap-2">
-                  <input className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2 outline-none focus:border-black transition-all text-sm" placeholder="添加待办" value={newTodoText} onChange={e => setNewTodoText(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddTodoWithAI()} />
-                  <button onClick={handleAddTodoWithAI} className="bg-black text-white px-4 py-2 rounded-xl text-sm transition-all hover:bg-slate-800">添加</button>
+                  <input className="flex-1 rounded-full border border-[rgba(148,163,184,0.18)] bg-white/80 px-4 py-2.5 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100" placeholder="添加待办" value={newTodoText} onChange={e => setNewTodoText(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddTodoWithAI()} />
+                  <button onClick={handleAddTodoWithAI} className="rounded-full bg-slate-900 px-5 py-2.5 text-sm text-white transition hover:-translate-y-0.5 hover:bg-slate-800">添加</button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-medium text-slate-500">颜色</span>
@@ -1468,19 +1517,19 @@ export default function Page() {
                                           {(provided, snapshot) => {
                                               const colorStyles = TODO_COLOR_STYLES[getTodoColor(t.color)];
                                               return (
-                                              <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center p-2 rounded-lg transition-all ${snapshot.isDragging ? "shadow-md bg-white rotate-1" : "hover:bg-slate-50"}`}>
-                                                  <div {...provided.dragHandleProps} className="mr-2 opacity-0 group-hover:opacity-40 cursor-grab"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
+                                              <div ref={provided.innerRef} {...provided.draggableProps} className={`group flex items-center rounded-[1.25rem] border border-transparent p-3 transition-all ${snapshot.isDragging ? "rotate-1 border-[rgba(148,163,184,0.18)] bg-white shadow-[0_24px_40px_rgba(148,163,184,0.22)]" : "hover:border-[rgba(148,163,184,0.18)] hover:bg-white/80"}`}>
+                                                  <div {...provided.dragHandleProps} className="mr-2 cursor-grab opacity-0 transition group-hover:opacity-40"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg></div>
                                                   <div className="flex items-center gap-3 flex-1">
                                                       <div className="w-4 h-4 rounded border border-slate-300 hover:border-black cursor-pointer flex-shrink-0" onClick={() => handleToggleTodoWithAI(t)} />
                                                       {editTarget?.id === t.id && editTarget?.type === 'TODO' ? renderEditInput() : (
                                                         <div className="flex min-w-0 items-center gap-2 w-full">
                                                           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${colorStyles.dot}`} />
-                                                          <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="text-sm font-medium text-slate-700 select-none cursor-text min-w-0 flex-1 truncate">{t.text}</span>
+                                                          <span onDoubleClick={() => startEdit(t.id, t.text, 'TODO')} className="min-w-0 flex-1 cursor-text truncate text-sm font-medium text-slate-800 select-none">{t.text}</span>
                                                           {t.is_auto_scheduled && <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">排课</span>}
                                                         </div>
                                                       )}
                                                   </div>
-                                                  <button onClick={() => deleteTodo(t)} className="w-6 h-6 flex items-center justify-center text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                                  <button onClick={() => deleteTodo(t)} className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-400 group-hover:opacity-100"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                               </div>
                                           )}}
                                       </Draggable>
@@ -1490,11 +1539,11 @@ export default function Page() {
                           )}
                       </Droppable>
                   )}
-                  {completedTodos.length > 0 && <div className="mt-4 pt-4 border-t border-slate-100 space-y-1">
+                  {completedTodos.length > 0 && <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
                       {completedTodos.map(t => {
                           const colorStyles = TODO_COLOR_STYLES[getTodoColor(t.color)];
                           return (
-                          <div key={t.id} className="flex items-center p-2 rounded-lg opacity-50 hover:opacity-80 transition-all">
+                          <div key={t.id} className="flex items-center rounded-[1.1rem] border border-transparent p-3 opacity-60 transition-all hover:border-[rgba(148,163,184,0.14)] hover:bg-white/70 hover:opacity-90">
                               <div className="flex items-center gap-3 flex-1">
                                   <div className="w-4 h-4 rounded border-none bg-slate-200 flex items-center justify-center cursor-pointer" onClick={() => toggleTodo(t)}><svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></div>
                                   <div className="flex min-w-0 items-center gap-2">
@@ -1503,7 +1552,7 @@ export default function Page() {
                                     {t.is_auto_scheduled && <span className="shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-500">排课</span>}
                                   </div>
                               </div>
-                              <button onClick={() => deleteTodo(t)} className="text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                              <button onClick={() => deleteTodo(t)} className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                           </div>
                       )})}
                   </div>}
@@ -1511,15 +1560,18 @@ export default function Page() {
             </div>
 
             {/* Memos Card */}
-            <div className="bg-white rounded-3xl shadow-sm p-6 flex flex-col min-h-[320px] max-h-[500px] overflow-hidden">
+            <div className="surface-card flex min-h-[320px] max-h-[500px] flex-col overflow-hidden rounded-[2rem] p-6 md:p-7">
               <div className="mb-4 flex items-center justify-between gap-3">
-                <h3 className="font-bold text-lg text-slate-800">备忘录</h3>
+                <div>
+                  <p className="editorial-kicker mb-2">Notes</p>
+                  <h3 className="text-lg font-bold text-slate-900">备忘录</h3>
+                </div>
                 <span className="text-xs text-slate-400">
                   {memoSaveState === "saving" ? "保存中..." : memoSaveState === "error" ? "保存失败" : memoSaveState === "saved" ? "已保存" : "自动保存"}
                 </span>
               </div>
-              <div className="flex-1 min-h-0 rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
-                <div ref={memoEditorShellRef} className="relative h-full min-h-0 rounded-2xl bg-white px-5 py-4 shadow-inner shadow-slate-100/80 overflow-hidden">
+              <div className="surface-card-muted flex-1 min-h-0 rounded-[1.75rem] p-3">
+                <div ref={memoEditorShellRef} className="relative h-full min-h-0 overflow-hidden rounded-[1.5rem] bg-white px-5 py-4 shadow-inner shadow-slate-200/70">
                   {memoToolbar.visible && (
                     <div
                       ref={memoToolbarRef}
@@ -1584,16 +1636,19 @@ export default function Page() {
         </div>
 
         {/* --- Bottom Row: Board --- */}
-        <section className="max-w-[1400px] mx-auto w-full pt-4 pb-10">
-          <div className="bg-white rounded-3xl shadow-sm p-6">
+        <section className="mx-auto w-full max-w-[1400px] pb-10 pt-2">
+          <div className="surface-card rounded-[2rem] p-6 md:p-7">
               <header className="flex items-center gap-3 mb-6">
-                  <h2 className="text-xl font-bold text-slate-800">长期看板</h2>
+                  <div>
+                    <p className="editorial-kicker mb-2">Roadmap</p>
+                    <h2 className="text-xl font-bold text-slate-900">长期看板</h2>
+                  </div>
                   <span className="text-sm font-medium text-slate-400">项目进度</span>
               </header>
               {isBrowserReady && (
                   <Droppable droppableId="board" type="BOARD_COLUMN" direction="horizontal">
                       {(provided) => (
-                          <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar items-start min-h-[300px]">
+                          <div {...provided.droppableProps} ref={provided.innerRef} className="custom-scrollbar flex min-h-[300px] items-start gap-4 overflow-x-auto pb-4">
                               {boardColumns.map((col, index) => {
                                   const items = groupedBoardItems.get(col.id) || [];
                                   const stats = boardColumnStats.get(col.id) || { total: 0, completed: 0, pending: 0 };
@@ -1602,11 +1657,11 @@ export default function Page() {
                                   return (
                                       <Draggable key={col.id} draggableId={col.id} index={index}>
                                           {(provided) => (
-                                              <div ref={provided.innerRef} {...provided.draggableProps} className="min-w-[260px] w-[260px] bg-slate-50 border border-slate-100 rounded-2xl flex flex-col max-h-[400px]">
-                                                  <div {...provided.dragHandleProps} className="p-4 pb-3 flex justify-between items-start gap-3 cursor-grab active:cursor-grabbing">
+                                              <div ref={provided.innerRef} {...provided.draggableProps} className="surface-card-muted flex max-h-[400px] min-w-[260px] w-[260px] flex-col rounded-[1.75rem]">
+                                                  <div {...provided.dragHandleProps} className="flex cursor-grab items-start justify-between gap-3 p-4 pb-3 active:cursor-grabbing">
                                                       <div className="min-w-0 flex-1">
-                                                          <h3 className="font-bold text-slate-700 text-sm">{editTarget?.id === col.id && editTarget?.type === 'COL' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(col.id, col.title, 'COL')} className="cursor-text">{col.title}</span> )}</h3>
-                                                          <div className="mt-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-sm">
+                                                          <h3 className="text-sm font-bold text-slate-800">{editTarget?.id === col.id && editTarget?.type === 'COL' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(col.id, col.title, 'COL')} className="cursor-text">{col.title}</span> )}</h3>
+                                                          <div className="mt-3 rounded-[1.25rem] border border-white/80 bg-white/85 px-3 py-2 shadow-sm">
                                                               <div className="flex items-baseline justify-between gap-3">
                                                                   <span className="text-[11px] font-medium text-slate-500">完成进度</span>
                                                                   <span className="text-sm font-bold text-slate-700">{stats.completed}/{stats.total}</span>
@@ -1621,7 +1676,7 @@ export default function Page() {
                                                                   <span className="text-emerald-600">已完成 {stats.completed}</span>
                                                                   <span className="text-amber-600">未完成 {stats.pending}</span>
                                                               </div>
-                                                              <div className="mt-2 rounded-xl bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500">
+                                                              <div className="mt-2 rounded-[1rem] bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500">
                                                                   <div className="flex items-center justify-between gap-3">
                                                                       <span>本月预计学习 {projection.scheduledThisMonth} 节</span>
                                                                       <span className="font-semibold text-slate-700">月底预计剩余 {projection.expectedRemaining} 节</span>
@@ -1629,18 +1684,18 @@ export default function Page() {
                                                               </div>
                                                           </div>
                                                       </div>
-                                                      <button onClick={() => deleteBoardColumn(col.id)} className="mt-0.5 text-slate-300 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                                                      <button onClick={() => deleteBoardColumn(col.id)} className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-red-50 hover:text-red-400"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
                                                   </div>
                                                   <Droppable droppableId={col.id} type="BOARD_ITEM">
                                                       {(provided) => (
-                                                          <div {...provided.droppableProps} ref={provided.innerRef} className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar min-h-[50px]">
+                                                          <div {...provided.droppableProps} ref={provided.innerRef} className="custom-scrollbar min-h-[50px] flex-1 space-y-2 overflow-y-auto p-3">
                                                               {items.map((item, idx) => (
                                                                   <Draggable key={item.id} draggableId={item.id} index={idx}>
                                                                       {(provided) => (
-                                                                          <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className={`group flex items-start gap-2 p-2 rounded-xl bg-white border border-slate-100 shadow-sm transition-all cursor-grab active:cursor-grabbing ${item.completed ? "opacity-60" : ""}`}>
+                                                                          <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps} className={`group flex cursor-grab items-start gap-2 rounded-[1rem] border border-slate-100 bg-white px-3 py-3 shadow-sm transition-all active:cursor-grabbing ${item.completed ? "opacity-60" : "hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(148,163,184,0.16)]"}`}>
                                                                               <div onClick={() => handleToggleBoardItemWithAI(item)} className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center cursor-pointer flex-shrink-0 ${item.completed ? "bg-slate-200 border-slate-200" : "border-slate-300"}`}>{item.completed && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}</div>
                                                                               <span className={`text-xs leading-tight break-all flex-1 ${item.completed ? "text-slate-400 line-through" : "text-slate-700 font-medium"}`}>{editTarget?.id === item.id && editTarget?.type === 'ITEM' ? renderEditInput() : ( <span onDoubleClick={() => startEdit(item.id, item.content, 'ITEM')} className="cursor-text block w-full">{item.content}</span> )}</span>
-                                                                              <button onClick={() => deleteBoardItem(item.id)} className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                                                                              <button onClick={() => deleteBoardItem(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-400 group-hover:opacity-100"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
                                                                           </div>
                                                                       )}
                                                                   </Draggable>
@@ -1649,8 +1704,8 @@ export default function Page() {
                                                           </div>
                                                       )}
                                                   </Droppable>
-                                                  <div className="p-2 border-t border-slate-100 flex gap-2">
-                                                      <input className="flex-1 bg-white border-none rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-slate-200 placeholder-slate-400" placeholder="添加任务" value={newItemText[col.id] || ""} onChange={e => setNewItemText({...newItemText, [col.id]: e.target.value})} onKeyDown={e => e.key === "Enter" && addBoardItem(col.id)} />
+                                                  <div className="flex gap-2 border-t border-slate-100 p-3">
+                                                      <input className="flex-1 rounded-full border border-[rgba(148,163,184,0.18)] bg-white/90 px-3 py-2 text-xs outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100 placeholder-slate-400" placeholder="添加任务" value={newItemText[col.id] || ""} onChange={e => setNewItemText({...newItemText, [col.id]: e.target.value})} onKeyDown={e => e.key === "Enter" && addBoardItem(col.id)} />
                                                   </div>
                                               </div>
                                           )}
@@ -1658,8 +1713,8 @@ export default function Page() {
                                   );
                               })}
                               {provided.placeholder}
-                              <div className="min-w-[260px] h-[50px] bg-slate-50 border border-slate-200 border-dashed rounded-2xl flex items-center justify-center gap-2 p-2 hover:border-slate-300 transition-all group">
-                                  <input className="bg-transparent text-sm outline-none placeholder-slate-400 font-medium text-slate-600 w-full px-2" placeholder="+ 新建列" value={newColumnTitle} onChange={e => setNewColumnTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addBoardColumn()} />
+                              <div className="flex h-[56px] min-w-[260px] items-center justify-center gap-2 rounded-[1.75rem] border border-dashed border-slate-300 bg-white/60 p-2 transition-all hover:border-slate-400 hover:bg-white/80 group">
+                                  <input className="w-full bg-transparent px-3 text-sm font-medium text-slate-700 outline-none placeholder-slate-400" placeholder="+ 新建列" value={newColumnTitle} onChange={e => setNewColumnTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addBoardColumn()} />
                               </div>
                           </div>
                       )}
@@ -1670,10 +1725,10 @@ export default function Page() {
         {toast && (
           <div className="fixed bottom-6 right-6 z-50">
             <div
-              className={`rounded-2xl px-4 py-3 text-sm font-medium shadow-xl backdrop-blur ${
+              className={`rounded-[1.25rem] px-4 py-3 text-sm font-medium shadow-xl backdrop-blur ${
                 toast.tone === "success"
                   ? "bg-slate-900 text-white"
-                  : "bg-red-50 text-red-600 border border-red-100"
+                  : "border border-red-100 bg-red-50 text-red-600"
               }`}
             >
               {toast.message}

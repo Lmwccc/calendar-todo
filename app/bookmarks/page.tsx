@@ -197,11 +197,11 @@ export default function BookmarksPage() {
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主页登录...</p></div>;
 
   return (
-    <div className="flex h-screen bg-[#EAF1FB] overflow-hidden">
+    <div className="app-shell flex h-screen overflow-hidden">
       <Sidebar />
-      <main className="flex-1 h-full overflow-y-auto p-4 md:p-8 custom-scrollbar relative">
-        <div className="max-w-[1200px] mx-auto w-full flex flex-col gap-6">
-          <header className="bg-white rounded-3xl shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <main className="custom-scrollbar relative flex-1 h-full overflow-y-auto p-4 md:p-8">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+          <header className="surface-card flex flex-col gap-4 rounded-[2rem] p-6 md:flex-row md:items-center md:justify-between">
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">🔗 账号书签夹</h1>
             <button onClick={openAddModal} className="bg-black text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md hover:bg-slate-800 transition-colors">+ 添加书签</button>
           </header>
@@ -209,7 +209,7 @@ export default function BookmarksPage() {
           {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
               {/* 分类栏 */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+              <div className="custom-scrollbar surface-card flex items-center gap-2 overflow-x-auto rounded-[1.75rem] px-4 py-4">
                 <button onClick={() => setActiveCategory("全部")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all flex-shrink-0 ${activeCategory === "全部" ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}>
                   全部
                 </button>
@@ -264,7 +264,7 @@ export default function BookmarksPage() {
               {/* 书签卡片网格 */}
               <Droppable droppableId="bookmarks-grid" direction="horizontal" type="ITEM">
                 {(provided) => (
-                  <div {...provided.droppableProps} ref={provided.innerRef} className="flex flex-wrap gap-6 pb-10 min-h-[200px]">
+                  <div {...provided.droppableProps} ref={provided.innerRef} className="flex min-h-[200px] flex-wrap gap-6 pb-10">
                     {filteredBookmarks.length === 0 ? (
                       <div className="w-full py-16 flex flex-col items-center justify-center text-slate-400 gap-3 border-2 border-dashed border-slate-200 rounded-3xl">
                         <svg className="w-10 h-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
@@ -274,7 +274,7 @@ export default function BookmarksPage() {
                       filteredBookmarks.map((bookmark, index) => (
                         <Draggable key={bookmark.id} draggableId={bookmark.id} index={index}>
                           {(provided, snapshot) => (
-                            <div ref={provided.innerRef} {...provided.draggableProps} className={`w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] bg-white rounded-2xl p-5 border flex flex-col justify-between h-[150px] group transition-all duration-200 ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50 scale-105" : "border-slate-50 shadow-sm hover:shadow-md"}`}>
+                            <div ref={provided.innerRef} {...provided.draggableProps} className={`surface-card group flex h-[150px] w-full flex-col justify-between rounded-[1.8rem] border p-5 transition-all duration-200 md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] ${snapshot.isDragging ? "scale-105 border-blue-400 shadow-2xl z-50" : "border-white/50 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_rgba(148,163,184,0.16)]"}`}>
                               <div className="flex justify-between items-start">
                                 <div className="flex flex-col min-w-0 pr-2">
                                   <div className="flex items-center gap-2 mb-1.5">
@@ -305,8 +305,8 @@ export default function BookmarksPage() {
 
         {/* 书签编辑弹窗 */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-md rounded-[2rem] shadow-2xl p-6 flex flex-col gap-5 animate-in fade-in zoom-in duration-200">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div className="flex w-full max-w-md flex-col gap-5 rounded-[2rem] bg-white p-6 shadow-[0_30px_80px_rgba(15,23,42,0.2)] animate-in fade-in zoom-in duration-200">
               <h3 className="text-xl font-bold text-slate-800">{editingId ? "编辑书签" : "添加新书签"}</h3>
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">标签页名称</label>
@@ -331,8 +331,8 @@ export default function BookmarksPage() {
 
         {/* 新建分类弹窗 */}
         {isCatModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-6 flex flex-col gap-5 animate-in fade-in zoom-in duration-200">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div className="flex w-full max-w-sm flex-col gap-5 rounded-[2rem] bg-white p-6 shadow-[0_30px_80px_rgba(15,23,42,0.2)] animate-in fade-in zoom-in duration-200">
               <h3 className="text-xl font-bold text-slate-800">新建独立分类</h3>
               <div>
                 <input autoFocus className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" placeholder="例如：设计资源、接口文档..." value={newCatName} onChange={e => setNewCatName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddCategory()} />

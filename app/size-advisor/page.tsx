@@ -227,7 +227,7 @@ function ChartEditor(props: ChartEditorProps) {
   }
 
   return (
-    <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+    <section className="surface-card rounded-[2rem] p-6">
       <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h3 className="text-xl font-bold text-slate-800">{heading}</h3>
@@ -251,7 +251,7 @@ function ChartEditor(props: ChartEditorProps) {
 
       <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="space-y-3">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="surface-card-muted rounded-[1.5rem] p-4">
             <div className="mb-2 flex items-center justify-between gap-3">
               <span className="text-sm font-semibold text-slate-700">OCR 原文</span>
               <button
@@ -415,7 +415,7 @@ function ChartEditor(props: ChartEditorProps) {
         </div>
 
         <div className="space-y-3">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="surface-card-muted rounded-[1.5rem] p-4">
             <p className="text-sm font-semibold text-slate-700">图片预览</p>
             <p className="mt-1 text-xs text-slate-500">{imageName || "还没有上传图片"}</p>
             <div className="mt-3 flex min-h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-dashed border-slate-200 bg-white">
@@ -427,7 +427,7 @@ function ChartEditor(props: ChartEditorProps) {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="surface-card-muted rounded-[1.5rem] p-4">
             <p className="text-sm font-semibold text-slate-700">使用建议</p>
             <div className="mt-2 space-y-2 text-xs leading-5 text-slate-500">
               <p>尽量把列名改成清晰的部位名称，例如肩宽、胸围、衣长、袖长、腰围、臀围。</p>
@@ -946,7 +946,7 @@ export default function SizeAdvisorPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#EAF1FB]">
+    <div className="app-shell flex h-screen overflow-hidden">
       <Sidebar />
       <main className="custom-scrollbar flex-1 overflow-y-auto p-4 md:p-8">
         <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-6">
@@ -961,11 +961,11 @@ export default function SizeAdvisorPage() {
                 </p>
               </div>
               <div className="grid min-w-[280px] gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl bg-slate-50 p-4">
+                <div className="surface-card-muted rounded-[1.5rem] p-4">
                   <p className="text-xs font-semibold text-slate-500">类别数</p>
                   <p className="mt-2 text-3xl font-bold text-slate-800">{categories.length}</p>
                 </div>
-                <div className="rounded-2xl bg-slate-50 p-4">
+                <div className="surface-card-muted rounded-[1.5rem] p-4">
                   <p className="text-xs font-semibold text-slate-500">参考款数</p>
                   <p className="mt-2 text-3xl font-bold text-slate-800">{profiles.length}</p>
                 </div>
@@ -997,14 +997,14 @@ export default function SizeAdvisorPage() {
           )}
 
           {statusMessage && (
-            <div className="rounded-[2rem] border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-700 shadow-sm">
+            <div className="rounded-[1.75rem] border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-700 shadow-sm">
               {statusMessage}
             </div>
           )}
 
           <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
             <aside className="space-y-6">
-              <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+              <section className="surface-card rounded-[2rem] p-6">
                 <h2 className="text-lg font-bold text-slate-800">新增类别</h2>
                 <p className="mt-1 text-sm text-slate-500">例如：短袖、衬衫、卫衣、牛仔裤。</p>
                 <div className="mt-4 space-y-3">
@@ -1033,7 +1033,7 @@ export default function SizeAdvisorPage() {
                 </div>
               </section>
 
-              <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+              <section className="surface-card rounded-[2rem] p-6">
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="text-lg font-bold text-slate-800">类别列表</h2>
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">{categories.length}</span>
@@ -1086,7 +1086,7 @@ export default function SizeAdvisorPage() {
 
             <section className="space-y-6">
               {!selectedCategory ? (
-                <div className="rounded-[2rem] bg-white p-10 text-center shadow-sm">
+                <div className="surface-card rounded-[2rem] p-10 text-center">
                   <h2 className="text-2xl font-bold text-slate-800">先选一个类别</h2>
                   <p className="mt-3 text-sm leading-6 text-slate-500">
                     建议从“短袖”这种你最常买的品类开始，先保存一件合身参考款，再去比对新的尺码表。
@@ -1094,7 +1094,7 @@ export default function SizeAdvisorPage() {
                 </div>
               ) : (
                 <>
-                  <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+                  <section className="surface-card rounded-[2rem] p-6">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                       <div>
                         <p className="text-sm font-semibold text-blue-500">当前类别</p>
@@ -1102,11 +1102,11 @@ export default function SizeAdvisorPage() {
                         <p className="mt-2 text-sm text-slate-500">{selectedCategory.description || "还没有填写类别说明。"}</p>
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-2xl bg-slate-50 p-4">
+                        <div className="surface-card-muted rounded-[1.5rem] p-4">
                           <p className="text-xs font-semibold text-slate-500">默认参考款</p>
                           <p className="mt-2 text-lg font-bold text-slate-800">{defaultProfile?.title || "还未设置"}</p>
                         </div>
-                        <div className="rounded-2xl bg-slate-50 p-4">
+                        <div className="surface-card-muted rounded-[1.5rem] p-4">
                           <p className="text-xs font-semibold text-slate-500">默认参考尺码</p>
                           <p className="mt-2 text-lg font-bold text-slate-800">{defaultProfile?.preferred_size || "-"}</p>
                         </div>
@@ -1114,7 +1114,7 @@ export default function SizeAdvisorPage() {
                     </div>
                   </section>
 
-                  <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+                  <section className="surface-card rounded-[2rem] p-6">
                     <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div>
                         <h2 className="text-xl font-bold text-slate-800">参考款管理</h2>
@@ -1152,7 +1152,7 @@ export default function SizeAdvisorPage() {
                         </div>
                       ) : (
                         categoryProfiles.map((profile) => (
-                          <div key={profile.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
+                          <div key={profile.id} className="surface-card-muted rounded-[1.5rem] p-5">
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <div className="flex items-center gap-2">
@@ -1198,7 +1198,7 @@ export default function SizeAdvisorPage() {
                   </section>
 
                   {profileEditorOpen && (
-                    <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+                    <section className="surface-card rounded-[2rem] p-6">
                       <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                         <div>
                           <h2 className="text-xl font-bold text-slate-800">{editingProfileId ? "编辑参考款" : "新增参考款"}</h2>
@@ -1332,7 +1332,7 @@ export default function SizeAdvisorPage() {
                     </section>
                   )}
 
-                  <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+                  <section className="surface-card rounded-[2rem] p-6">
                     <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                       <div>
                         <h2 className="text-xl font-bold text-slate-800">上传待选款并开始推荐</h2>
@@ -1363,7 +1363,7 @@ export default function SizeAdvisorPage() {
                           )}
                         </select>
                       </div>
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
+                      <div className="surface-card-muted rounded-[1.5rem] px-4 py-4">
                         <p className="text-sm font-semibold text-slate-700">推荐逻辑</p>
                         <p className="mt-2 text-sm leading-6 text-slate-500">
                           系统会先归一化列名，再计算新尺码表与参考款之间的重叠维度差值，最后按加权距离给出最接近的推荐尺码。
@@ -1434,7 +1434,7 @@ export default function SizeAdvisorPage() {
                     />
                   </section>
 
-                  <section className="rounded-[2rem] bg-white p-6 shadow-sm">
+                  <section className="surface-card rounded-[2rem] p-6">
                     <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                       <div>
                         <h2 className="text-xl font-bold text-slate-800">推荐结果</h2>

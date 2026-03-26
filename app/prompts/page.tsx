@@ -190,19 +190,19 @@ export default function PromptsPage() {
   if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主看板页面登录...</p></div>;
 
   return (
-    <div className="flex h-screen bg-[#EAF1FB] overflow-hidden">
+    <div className="app-shell flex h-screen overflow-hidden">
       <Sidebar />
-      <main className="flex-1 h-full overflow-y-auto p-4 md:p-8 custom-scrollbar relative">
-        <div className="max-w-[1200px] mx-auto w-full flex flex-col gap-6">
+      <main className="custom-scrollbar relative flex-1 h-full overflow-y-auto p-4 md:p-8">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
           
-          <header className="bg-white rounded-3xl shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <header className="surface-card flex flex-col gap-4 rounded-[2rem] p-6 md:flex-row md:items-center md:justify-between">
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">✨ 提示词库</h1>
             <div className="flex items-center gap-3">
               <div className="relative">
                 <input type="text" placeholder="搜索提示词..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-[200px] md:w-[260px] bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-blue-300 transition-all text-slate-700" />
                 <svg className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
               </div>
-              <div className="hidden md:flex bg-slate-100 p-1 rounded-xl items-center">
+              <div className="hidden items-center rounded-full bg-[rgba(255,255,255,0.7)] p-1 ring-1 ring-[rgba(148,163,184,0.14)] md:flex">
                 <button onClick={() => setViewMode("card")} className={`px-3 py-1.5 rounded-lg text-sm transition-all ${viewMode === "card" ? "bg-white shadow-sm font-bold text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>卡片</button>
                 <button onClick={() => setViewMode("list")} className={`px-3 py-1.5 rounded-lg text-sm transition-all ${viewMode === "list" ? "bg-white shadow-sm font-bold text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>列表</button>
               </div>
@@ -212,7 +212,7 @@ export default function PromptsPage() {
 
           {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
-              <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar">
+              <div className="custom-scrollbar surface-card flex items-center gap-2 overflow-x-auto rounded-[1.75rem] px-4 py-4">
                 <button onClick={() => setActiveCategory("全部")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all flex-shrink-0 ${activeCategory === "全部" ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}>
                   全部
                 </button>
@@ -266,7 +266,7 @@ export default function PromptsPage() {
 
               <Droppable droppableId="prompts-grid" direction={viewMode === "card" ? "horizontal" : "vertical"} type="ITEM">
                 {(provided) => (
-                  <div {...provided.droppableProps} ref={provided.innerRef} className={`flex flex-wrap pb-10 min-h-[200px] ${viewMode === "card" ? "gap-6" : "gap-3 flex-col"}`}>
+                    <div {...provided.droppableProps} ref={provided.innerRef} className={`min-h-[200px] pb-10 ${viewMode === "card" ? "flex flex-wrap gap-6" : "flex flex-col gap-3"}`}>
                     {filteredPrompts.length === 0 ? (
                       <div className="w-full py-16 flex flex-col items-center justify-center text-slate-400 gap-3 border-2 border-dashed border-slate-200 rounded-3xl">
                         <svg className="w-10 h-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -278,7 +278,7 @@ export default function PromptsPage() {
                           {(provided, snapshot) => (
                             <div 
                               ref={provided.innerRef} {...provided.draggableProps}
-                              className={`bg-white rounded-3xl border transition-shadow transition-colors duration-200 group flex ${viewMode === "card" ? "w-full md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)] h-[340px] flex-col p-6" : "w-full h-auto flex-row items-center justify-between p-4 px-5"} ${snapshot.isDragging ? "border-blue-400 shadow-2xl z-50 scale-105" : "border-slate-50 shadow-sm hover:shadow-md"}`}
+                              className={`group flex border transition-all duration-200 ${viewMode === "card" ? "surface-card h-[340px] w-full flex-col rounded-[2rem] p-6 md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)]" : "surface-card w-full flex-row items-center justify-between rounded-[1.6rem] p-4 px-5"} ${snapshot.isDragging ? "scale-105 border-blue-400 shadow-2xl z-50" : "border-white/50 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_rgba(148,163,184,0.16)]"}`}
                             >
                               {viewMode === "card" ? (
                                 <>
@@ -291,7 +291,7 @@ export default function PromptsPage() {
                                     </div>
                                   </div>
                                   <h3 className="font-bold text-lg text-slate-800 mb-2 line-clamp-1" title={prompt.title}>{prompt.title}</h3>
-                                  <div className="flex-1 bg-slate-50/80 hover:bg-slate-50 rounded-xl p-3 mb-4 overflow-y-auto custom-scrollbar border border-transparent hover:border-blue-100 transition-colors cursor-text" onDoubleClick={() => openEditModal(prompt)}>
+                                  <div className="custom-scrollbar surface-card-muted mb-4 flex-1 cursor-text overflow-y-auto rounded-[1.4rem] border border-transparent p-4 transition-colors hover:border-blue-100" onDoubleClick={() => openEditModal(prompt)}>
                                     <p className="text-sm text-slate-600 whitespace-pre-wrap">{prompt.content}</p>
                                   </div>
                                   <div className="flex items-center justify-between border-t border-slate-100 pt-3">
@@ -328,13 +328,13 @@ export default function PromptsPage() {
 
         {/* 提示词编辑弹窗 */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] bg-white shadow-[0_30px_80px_rgba(15,23,42,0.2)] animate-in fade-in zoom-in duration-200">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-[rgba(248,250,252,0.75)] p-6">
                 <h3 className="text-xl font-bold text-slate-800">{editingId ? "编辑提示词" : "新建提示词"}</h3>
                 <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-200 text-slate-400 transition-colors">✕</button>
               </div>
-              <div className="p-6 flex-1 overflow-y-auto space-y-5 custom-scrollbar">
+              <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto p-6">
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-2">标题</label>
                   <input type="text" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
@@ -349,7 +349,7 @@ export default function PromptsPage() {
                   <textarea className="w-full flex-1 min-h-[200px] bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400 focus:bg-white transition-all text-slate-800 resize-none custom-scrollbar" value={formData.content} onChange={e => setFormData({...formData, content: e.target.value})}></textarea>
                 </div>
               </div>
-              <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
+              <div className="flex justify-end gap-3 border-t border-slate-100 bg-[rgba(248,250,252,0.75)] p-6">
                 <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-medium text-slate-600 hover:bg-slate-200 transition-colors">取消</button>
                 <button onClick={handleSavePrompt} className="bg-black hover:bg-slate-800 text-white px-8 py-2.5 rounded-xl font-bold transition-all shadow-md">保存</button>
               </div>
@@ -359,8 +359,8 @@ export default function PromptsPage() {
 
         {/* 新建分类弹窗 */}
         {isCatModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-6 flex flex-col gap-5 animate-in fade-in zoom-in duration-200">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div className="flex w-full max-w-sm flex-col gap-5 rounded-[2rem] bg-white p-6 shadow-[0_30px_80px_rgba(15,23,42,0.2)] animate-in fade-in zoom-in duration-200">
               <h3 className="text-xl font-bold text-slate-800">新建独立分类</h3>
               <div>
                 <input autoFocus className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 outline-none focus:border-blue-400" placeholder="例如：工作、写作..." value={newCatName} onChange={e => setNewCatName(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddCategory()} />
