@@ -553,6 +553,25 @@ async function testProviderSelectionLimitsRequests() {
   }
 }
 
+async function testExplicitEmptyProviderSelectionDisablesProviderRequests() {
+  service.clearWeatherProviderRuntimeState?.();
+  let calls = 0;
+  const result = await service.getWeatherDashboardData({
+    city: "31.95,118.63",
+    unit: "c",
+    providers: [],
+    fetcher: async () => {
+      calls += 1;
+      return { ok: true, status: 200, json: async () => makeOpenMeteoPayload() };
+    },
+    now: new Date("2026-04-27T01:00:00.000Z"),
+  });
+
+  assert.equal(calls, 0);
+  assert.equal(result.mode, "mock");
+  assert.equal(result.sourceReports.length, 0);
+}
+
 async function testSuccessfulProviderResultIsCachedBriefly() {
   service.clearWeatherProviderRuntimeState?.();
   const originalEnv = {
@@ -708,6 +727,7 @@ await testQWeatherPrivateKeyAcceptsVercelEscapedPem();
 await testMissingProviderKeysAreReported();
 await testCaiyunRateLimitIsCooledDown();
 await testProviderSelectionLimitsRequests();
+await testExplicitEmptyProviderSelectionDisablesProviderRequests();
 await testSuccessfulProviderResultIsCachedBriefly();
 await testCaiyunMissingTimeFieldsDoNotFailNormalization();
 await testCaiyunProbabilityNormalizationAcceptsPercentOrRatio();

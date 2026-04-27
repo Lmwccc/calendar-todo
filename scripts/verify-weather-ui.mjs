@@ -124,9 +124,13 @@ for (const settingsBridge of [
 ]) {
   assert(weatherPage.includes(settingsBridge), `Expected overview display settings bridge "${settingsBridge}".`);
 }
-for (const storageKey of ["WEATHER_SOURCES_KEY", "WEATHER_REFRESH_KEY"]) {
+for (const storageKey of ["WEATHER_SOURCES_KEY", "WEATHER_DELETED_SOURCE_IDS_KEY", "WEATHER_AUTO_REFRESH_KEY", "WEATHER_REFRESH_KEY"]) {
   assert(weatherPage.includes(storageKey), `Expected weather page to define ${storageKey}.`);
 }
+assert(weatherPage.includes("deletedSourceIdsRef"), "Expected deleted sources to persist and filter backend source reports.");
+assert(weatherPage.includes("onSettingsChange={persistWeatherSettings}"), "Expected settings changes to persist immediately instead of requiring a later save before refresh.");
+assert(weatherPage.includes("onToggleAutoRefresh={() => persistAutoRefreshEnabled(!autoRefreshEnabled)}"), "Expected auto refresh toggle to persist across reloads.");
+assert(weatherPage.includes("params.set(\"providers\", providerIds.join(\",\"))"), "Expected dashboard refresh to exclude user-deleted built-in providers.");
 assert(weatherPage.includes("WEATHER_DISMISSED_BANNERS_KEY"), "Expected weather page to persist dismissed overview banners.");
 assert(weatherPage.includes("dismissedOverviewBanners"), "Expected weather page to track dismissed overview banners.");
 assert(weatherPage.includes("aria-label=\"隐藏缓存状态提示\""), "Expected cache banner to expose a hide button.");

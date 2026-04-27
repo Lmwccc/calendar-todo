@@ -123,10 +123,13 @@ type DismissedOverviewBanners = {
 const WEATHER_CITY_KEY = "weather.defaultCity";
 const WEATHER_SETTINGS_KEY = "weather.settings";
 const WEATHER_SOURCES_KEY = "weather.sources";
+const WEATHER_DELETED_SOURCE_IDS_KEY = "weather.deletedSourceIds";
+const WEATHER_AUTO_REFRESH_KEY = "weather.autoRefreshEnabled";
 const WEATHER_REFRESH_KEY = "weather.refreshState";
 const WEATHER_DISMISSED_BANNERS_KEY = "weather.dismissedOverviewBanners";
 const WEATHER_TIME_ZONE = "Asia/Shanghai";
 const DEFAULT_LAST_UPDATED = new Date(2024, 4, 16, 7, 45);
+const BUILT_IN_WEATHER_SOURCE_IDS = ["openmeteo", "weatherapi", "qweather", "caiyun"];
 
 const defaultWeatherSettings: WeatherSettings = {
   refreshMinutes: 30,
@@ -463,11 +466,13 @@ function updateWeatherSourceWithReport(source: WeatherSource, report: WeatherSou
   };
 }
 
-function applyWeatherSourceReports(currentSources: WeatherSource[], sourceReports: WeatherSourceReport[]) {
+function applyWeatherSourceReports(currentSources: WeatherSource[], sourceReports: WeatherSourceReport[], deletedSourceIds: string[] = []) {
   if (!sourceReports.length) return currentSources;
 
+  const deletedIds = new Set(deletedSourceIds);
+  const activeReports = sourceReports.filter((report) => !deletedIds.has(report.id));
   const currentById = new Map(currentSources.map((source) => [source.id, source]));
-  const reportIds = new Set(sourceReports.map((report) => report.id));
+  const reportIds = new Set(activeReports.map((report) => report.id));
   const staleReplicaSourceIds = new Set(["ecmwf", "noaa", "cma", "moji"]);
   const sourceFromReport = (report: WeatherSourceReport): WeatherSource =>
     currentById.get(report.id) || {
@@ -483,9 +488,9 @@ function applyWeatherSourceReports(currentSources: WeatherSource[], sourceReport
       latency: null,
     };
 
-  const syncedSources: WeatherSource[] = sourceReports.map((report) => updateWeatherSourceWithReport(sourceFromReport(report), report));
+  const syncedSources: WeatherSource[] = activeReports.map((report) => updateWeatherSourceWithReport(sourceFromReport(report), report));
 
-  const customSources = currentSources.filter((source) => !reportIds.has(source.id) && !staleReplicaSourceIds.has(source.id));
+  const customSources = currentSources.filter((source) => !reportIds.has(source.id) && !staleReplicaSourceIds.has(source.id) && !deletedIds.has(source.id));
   return [...syncedSources, ...customSources];
 }
 
@@ -1939,7 +1944,9 @@ export default function WeatherPage() {
   const [dashboardData, setDashboardData] = useState<WeatherDashboardData>(defaultDashboardData);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherMessage, setWeatherMessage] = useState("当前使用本地模拟数据，刷新后会尝试连接真实天气 API。");
+  const [deletedSourceIds, setDeletedSourceIds] = useState<string[]>([]);
   const sourcesRef = useRef(sources);
+  const deletedSourceIdsRef = useRef(deletedSourceIds);
 
   const enabledCount = sources.filter((source) => source.enabled).length;
   const agreement = useMemo(
@@ -1964,6 +1971,20 @@ export default function WeatherPage() {
     sourcesRef.current = sources;
   }, [sources]);
 
+  useEffect(() => {
+    deletedSourceIdsRef.current = deletedSourceIds;
+  }, [deletedSourceIds]);
+
+  const persistWeatherSettings = useCallback((nextSettings: WeatherSettings) => {
+    setSettings(nextSettings);
+    window.localStorage.setItem(WEATHER_SETTINGS_KEY, JSON.stringify(nextSettings));
+  }, []);
+
+  const persistAutoRefreshEnabled = useCallback((nextEnabled: boolean) => {
+    setAutoRefreshEnabled(nextEnabled);
+    window.localStorage.setItem(WEATHER_AUTO_REFRESH_KEY, JSON.stringify(nextEnabled));
+  }, []);
+
   const loadWeatherDashboard = useCallback(async (
     targetCity: string,
     targetUnit: WeatherSettings["temperatureUnit"],
@@ -1976,6 +1997,9 @@ export default function WeatherPage() {
     setWeatherLoading(true);
     try {
       const params = new URLSearchParams({ city: targetCity, unit: targetUnit });
+      const deletedIds = new Set(deletedSourceIdsRef.current);
+      const providerIds = BUILT_IN_WEATHER_SOURCE_IDS.filter((id) => !deletedIds.has(id));
+      params.set("providers", providerIds.join(","));
       const response = await fetch(`/api/weather?${params.toString()}`);
       const payload = await response.json();
       if (!response.ok || !payload?.data) {
@@ -1986,7 +2010,7 @@ export default function WeatherPage() {
       setDashboardData(nextData);
       if (Array.isArray(nextData.sourceReports)) {
         setSources((current) => {
-          const nextSources = applyWeatherSourceReports(current, nextData.sourceReports);
+          const nextSources = applyWeatherSourceReports(current, nextData.sourceReports, deletedSourceIdsRef.current);
           window.localStorage.setItem(WEATHER_SOURCES_KEY, JSON.stringify(nextSources));
           return nextSources;
         });
@@ -2039,12 +2063,36 @@ export default function WeatherPage() {
       }
     }
 
+    const savedAutoRefresh = window.localStorage.getItem(WEATHER_AUTO_REFRESH_KEY);
+    if (savedAutoRefresh) {
+      try {
+        setAutoRefreshEnabled(JSON.parse(savedAutoRefresh) !== false);
+      } catch {
+        window.localStorage.removeItem(WEATHER_AUTO_REFRESH_KEY);
+      }
+    }
+
+    let initialDeletedSourceIds: string[] = [];
+    const savedDeletedSourceIds = window.localStorage.getItem(WEATHER_DELETED_SOURCE_IDS_KEY);
+    if (savedDeletedSourceIds) {
+      try {
+        const parsedDeletedSourceIds = JSON.parse(savedDeletedSourceIds);
+        if (Array.isArray(parsedDeletedSourceIds)) {
+          initialDeletedSourceIds = parsedDeletedSourceIds.filter((id) => typeof id === "string");
+          setDeletedSourceIds(initialDeletedSourceIds);
+          deletedSourceIdsRef.current = initialDeletedSourceIds;
+        }
+      } catch {
+        window.localStorage.removeItem(WEATHER_DELETED_SOURCE_IDS_KEY);
+      }
+    }
+
     const savedSources = window.localStorage.getItem(WEATHER_SOURCES_KEY);
     if (savedSources) {
       try {
         const parsedSources = JSON.parse(savedSources);
         if (Array.isArray(parsedSources)) {
-          setSources(parsedSources);
+          setSources(parsedSources.filter((source) => !initialDeletedSourceIds.includes(source.id)));
         }
       } catch {
         window.localStorage.removeItem(WEATHER_SOURCES_KEY);
@@ -2229,11 +2277,23 @@ export default function WeatherPage() {
     if (!source) return;
     if (!window.confirm(`确定删除来源「${source.name}」吗？`)) return;
 
+    setDeletedSourceIds((current) => {
+      const nextDeletedIds = Array.from(new Set([...current, id]));
+      deletedSourceIdsRef.current = nextDeletedIds;
+      window.localStorage.setItem(WEATHER_DELETED_SOURCE_IDS_KEY, JSON.stringify(nextDeletedIds));
+      return nextDeletedIds;
+    });
     persistWeatherSources((current) => current.filter((item) => item.id !== id));
     flashSourceMessage(`已删除来源：${source.name}`);
   };
 
   const handleCreateSource = (source: WeatherSource) => {
+    setDeletedSourceIds((current) => {
+      const nextDeletedIds = current.filter((id) => id !== source.id);
+      deletedSourceIdsRef.current = nextDeletedIds;
+      window.localStorage.setItem(WEATHER_DELETED_SOURCE_IDS_KEY, JSON.stringify(nextDeletedIds));
+      return nextDeletedIds;
+    });
     persistWeatherSources((current) => [source, ...current]);
     setSection("sources");
   };
@@ -2279,8 +2339,8 @@ export default function WeatherPage() {
   };
 
   const resetSettings = () => {
-    setSettings(defaultWeatherSettings);
-    setAutoRefreshEnabled(true);
+    persistWeatherSettings(defaultWeatherSettings);
+    persistAutoRefreshEnabled(true);
     window.localStorage.setItem(WEATHER_SETTINGS_KEY, JSON.stringify(defaultWeatherSettings));
     flashSettingsMessage("已恢复默认设置。");
   };
@@ -2289,11 +2349,15 @@ export default function WeatherPage() {
     window.localStorage.removeItem(WEATHER_CITY_KEY);
     window.localStorage.removeItem(WEATHER_SETTINGS_KEY);
     window.localStorage.removeItem(WEATHER_SOURCES_KEY);
+    window.localStorage.removeItem(WEATHER_DELETED_SOURCE_IDS_KEY);
+    window.localStorage.removeItem(WEATHER_AUTO_REFRESH_KEY);
     window.localStorage.removeItem(WEATHER_REFRESH_KEY);
     window.localStorage.removeItem(WEATHER_DISMISSED_BANNERS_KEY);
     setCity("南京市浦口区");
     setSettings(defaultWeatherSettings);
     setSources(initialSources);
+    setDeletedSourceIds([]);
+    deletedSourceIdsRef.current = [];
     setLastUpdated(new Date(DEFAULT_LAST_UPDATED));
     setRefreshCount(0);
     setDashboardData(defaultDashboardData);
@@ -2351,7 +2415,7 @@ export default function WeatherPage() {
               onSelectSuggestedCity={handleSelectSuggestedCity}
               onOpenSettings={handleOpenSettings}
               showConfidence={settings.confidence}
-              onToggleConfidence={() => setSettings((current) => ({ ...current, confidence: !current.confidence }))}
+              onToggleConfidence={() => persistWeatherSettings({ ...settings, confidence: !settings.confidence })}
               highlightDisagreement={settings.highlightDisagreement}
               lowConfidenceThreshold={settings.lowConfidenceThreshold}
               alertSettings={settings}
@@ -2382,9 +2446,9 @@ export default function WeatherPage() {
               city={city}
               setCity={setCity}
               autoRefreshEnabled={autoRefreshEnabled}
-              onToggleAutoRefresh={() => setAutoRefreshEnabled((value) => !value)}
+              onToggleAutoRefresh={() => persistAutoRefreshEnabled(!autoRefreshEnabled)}
               settings={settings}
-              onSettingsChange={setSettings}
+              onSettingsChange={persistWeatherSettings}
               onSaveSettings={handleSaveSettings}
               resetSettings={resetSettings}
               clearWeatherCache={clearWeatherCache}
