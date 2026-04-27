@@ -19,6 +19,21 @@ const navItems = [
     ),
   },
   {
+    path: "/weather",
+    label: "天气",
+    icon: (
+      <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M17.5 19H8a5 5 0 111.2-9.85A7 7 0 0122 12a4 4 0 01-4.5 7z"
+        />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 21l-1 1m5-1l-1 1m5-1l-1 1" />
+      </svg>
+    ),
+  },
+  {
     path: "/prompts",
     label: "提示词",
     icon: (
@@ -61,8 +76,8 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="surface-card sticky top-0 z-20 flex h-screen w-[88px] flex-col items-center justify-between rounded-none border-y-0 border-l-0 px-3 py-6 md:w-[108px]">
-      <div className="flex w-full flex-col items-center gap-10">
+    <aside className="surface-card sticky top-0 z-20 flex h-screen w-[88px] flex-col items-center justify-between overflow-hidden rounded-none border-y-0 border-l-0 px-3 py-6 md:w-[108px]">
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-8">
         <div className="flex flex-col items-center gap-3">
           <div className="flex h-14 w-14 items-center justify-center rounded-[1.75rem] bg-slate-900 text-lg font-bold text-white shadow-[0_18px_40px_rgba(15,23,42,0.22)]">
             记
@@ -73,9 +88,9 @@ export default function Sidebar() {
           </div>
         </div>
 
-        <nav className="flex w-full flex-col items-center gap-4">
+        <nav className="custom-scrollbar flex w-full flex-1 flex-col items-center gap-4 overflow-y-auto pr-1">
           {navItems.map((item) => {
-            const isActive = pathname === item.path;
+            const isActive = item.path === "/" ? pathname === "/" : pathname.startsWith(item.path);
             return (
               <Link key={item.path} href={item.path} className="w-full">
                 <div

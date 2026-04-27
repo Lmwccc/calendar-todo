@@ -1,26 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Calistoga, JetBrains_Mono, Noto_Sans_SC } from "next/font/google";
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-
-const calistoga = Calistoga({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-display",
-});
-
-const notoSansSc = Noto_Sans_SC({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -56,9 +37,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-CN">
-      <body
-        className={`${calistoga.variable} ${notoSansSc.variable} ${jetbrainsMono.variable} font-body`}
-      >
+      <body className="font-body">
         {children}
       </body>
     </html>

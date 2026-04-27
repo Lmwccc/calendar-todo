@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 :root {
-  --font-display: "Calistoga", serif;
-  --font-body: "Noto Sans SC", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-body: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+  --font-mono: Consolas, "SFMono-Regular", "Liberation Mono", monospace;
   --bg-base: #f6f0e5;
   --bg-paper: rgba(255, 252, 246, 0.82);
   --bg-paper-strong: rgba(255, 252, 246, 0.96);
