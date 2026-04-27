@@ -298,6 +298,11 @@ async function testAllConfiguredProvidersAreAttempted() {
     assert.ok(calls.some((url) => url.includes("devapi.qweather.com/v7/weather/now")));
     assert.ok(calls.some((url) => url.includes("api.caiyunapp.com/v2.6")));
     assert.equal(result.sourceReports.filter((report) => report.status === "success").length, 4);
+    assert.equal(result.current.temperature, 22.3);
+    assert.equal(result.hourly[0].time, "00时");
+    assert.equal(result.hourly[0].temp, 17.8);
+    assert.equal(result.days[0].rain, "降水 45%");
+    assert.equal(result.metrics.rainMax, 57);
     assert.ok(result.diagnosis.some((item) => item.includes("多源")));
   } finally {
     for (const [key, value] of Object.entries(originalEnv)) {
@@ -347,6 +352,64 @@ async function testQWeatherJwtUsesAuthorizationHeaderAndApiHost() {
     assert.ok(qweatherCalls.every((call) => call.auth === "Bearer jwt-test-token"));
     assert.ok(qweatherCalls.every((call) => !call.href.includes("key=")));
     assert.equal(result.sourceReports.find((report) => report.id === "qweather").status, "success");
+  } finally {
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
+async function testQWeatherPrivateKeyAcceptsVercelEscapedPem() {
+  service.clearWeatherProviderRuntimeState?.();
+  const { generateKeyPairSync } = await import("node:crypto");
+  const originalEnv = {
+    QWEATHER_API_KEY: process.env.QWEATHER_API_KEY,
+    QWEATHER_KEY: process.env.QWEATHER_KEY,
+    QWEATHER_JWT_TOKEN: process.env.QWEATHER_JWT_TOKEN,
+    QWEATHER_JWT_KID: process.env.QWEATHER_JWT_KID,
+    QWEATHER_PROJECT_ID: process.env.QWEATHER_PROJECT_ID,
+    QWEATHER_PRIVATE_KEY: process.env.QWEATHER_PRIVATE_KEY,
+    QWEATHER_API_HOST: process.env.QWEATHER_API_HOST,
+  };
+  const { privateKey } = generateKeyPairSync("ed25519");
+  const privatePem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  delete process.env.QWEATHER_API_KEY;
+  delete process.env.QWEATHER_KEY;
+  delete process.env.QWEATHER_JWT_TOKEN;
+  process.env.QWEATHER_JWT_KID = "test-kid";
+  process.env.QWEATHER_PROJECT_ID = "test-project";
+  process.env.QWEATHER_PRIVATE_KEY = `"${privatePem.replace(/\n/g, "\\n")}"`;
+  process.env.QWEATHER_API_HOST = "https://abc123.qweatherapi.com";
+
+  const qweatherPayloads = makeQWeatherPayloads();
+  const authHeaders = [];
+  const fetcher = async (url, init = {}) => {
+    const href = String(url);
+    if (href.includes("qweatherapi.com")) {
+      authHeaders.push(init.headers?.Authorization);
+      if (href.includes("/v7/weather/now")) return { ok: true, status: 200, json: async () => qweatherPayloads.now };
+      if (href.includes("/v7/weather/7d")) return { ok: true, status: 200, json: async () => qweatherPayloads.daily };
+      if (href.includes("/v7/weather/24h")) return { ok: true, status: 200, json: async () => qweatherPayloads.hourly };
+    }
+    return { ok: true, status: 200, json: async () => makeOpenMeteoPayload() };
+  };
+
+  try {
+    const result = await service.getWeatherDashboardData({
+      city: "31.95,118.63",
+      unit: "c",
+      providers: ["qweather"],
+      fetcher,
+      now: new Date("2026-04-27T01:00:00.000Z"),
+    });
+
+    assert.equal(result.sourceReports[0].status, "success");
+    assert.equal(authHeaders.length, 3);
+    assert.ok(authHeaders.every((header) => /^Bearer [^.]+\.[^.]+\.[^.]+$/.test(header)));
   } finally {
     for (const [key, value] of Object.entries(originalEnv)) {
       if (value === undefined) {
@@ -641,6 +704,7 @@ await testHourlyLabelsAreShanghaiTimezoneStable();
 await testFallbackOnFailure();
 await testAllConfiguredProvidersAreAttempted();
 await testQWeatherJwtUsesAuthorizationHeaderAndApiHost();
+await testQWeatherPrivateKeyAcceptsVercelEscapedPem();
 await testMissingProviderKeysAreReported();
 await testCaiyunRateLimitIsCooledDown();
 await testProviderSelectionLimitsRequests();

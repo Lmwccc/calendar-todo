@@ -60,6 +60,7 @@ assert(weatherPage.includes("rate-limited"), "Expected UI to support provider ra
 assert(weatherPage.includes("请求受限"), "Expected rate-limited providers to be labeled as request-limited.");
 assert(weatherPage.includes("updateWeatherSourceWithReport"), "Expected source tests and dashboard refreshes to share real provider status mapping.");
 assert(weatherPage.includes("providers: id"), "Expected source test button to call the real weather API for that provider.");
+assert(weatherPage.includes("Vercel") && weatherPage.includes("Environment Variables"), "Expected missing-key copy to explain Vercel deployment environment variables.");
 assert(!weatherPage.includes("params.set(\"providers\", enabledProviderIds.join(\",\"))"), "Expected dashboard refresh to let backend re-detect configured providers instead of freezing old disabled localStorage state.");
 assert(!weatherPage.includes("Math.random()"), "Expected source test button not to fake provider latency.");
 assert(weatherPage.includes("buildSmoothPath"), "Expected hourly chart to use a smoothed area path.");
