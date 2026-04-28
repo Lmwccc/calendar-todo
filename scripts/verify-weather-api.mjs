@@ -705,6 +705,174 @@ async function testCaiyunProbabilityNormalizationAcceptsPercentOrRatio() {
   }
 }
 
+async function testUnknownLocationUsesGeocodingBeforeForecastRequest() {
+  service.clearWeatherProviderRuntimeState?.();
+  const originalEnv = {
+    QWEATHER_API_KEY: process.env.QWEATHER_API_KEY,
+    QWEATHER_KEY: process.env.QWEATHER_KEY,
+    QWEATHER_JWT_TOKEN: process.env.QWEATHER_JWT_TOKEN,
+    QWEATHER_JWT_KID: process.env.QWEATHER_JWT_KID,
+    QWEATHER_KEY_ID: process.env.QWEATHER_KEY_ID,
+    QWEATHER_PROJECT_ID: process.env.QWEATHER_PROJECT_ID,
+    QWEATHER_PRIVATE_KEY: process.env.QWEATHER_PRIVATE_KEY,
+  };
+  for (const key of Object.keys(originalEnv)) {
+    delete process.env[key];
+  }
+
+  const calls = [];
+  const fetcher = async (url) => {
+    const href = String(url);
+    calls.push(href);
+    if (href.includes("geocoding-api.open-meteo.com")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          results: [{ name: "杭州", admin1: "浙江省", country: "中国", latitude: 30.25, longitude: 120.16 }],
+        }),
+      };
+    }
+    if (href.includes("api.open-meteo.com/v1/forecast")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ...makeOpenMeteoPayload(), latitude: 30.25, longitude: 120.16 }),
+      };
+    }
+    throw new Error(`Unexpected request: ${href}`);
+  };
+
+  try {
+    const result = await service.getWeatherDashboardData({
+      city: "杭州",
+      unit: "c",
+      providers: ["openmeteo"],
+      fetcher,
+      now: new Date("2026-04-27T01:00:00.000Z"),
+    });
+
+    assert.equal(result.mode, "live");
+    assert.equal(result.city, "杭州 · 浙江省 · 中国");
+    assert.deepEqual(result.coordinates, { latitude: 30.25, longitude: 120.16 });
+    assert.ok(calls[0].includes("geocoding-api.open-meteo.com"));
+    assert.ok(calls[1].includes("latitude=30.25"));
+    assert.ok(calls[1].includes("longitude=120.16"));
+  } finally {
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
+async function testGeocodedLocationKeepsCoordinatesWhenProvidersFail() {
+  service.clearWeatherProviderRuntimeState?.();
+  const originalEnv = {
+    QWEATHER_API_KEY: process.env.QWEATHER_API_KEY,
+    QWEATHER_KEY: process.env.QWEATHER_KEY,
+    QWEATHER_JWT_TOKEN: process.env.QWEATHER_JWT_TOKEN,
+    QWEATHER_JWT_KID: process.env.QWEATHER_JWT_KID,
+    QWEATHER_KEY_ID: process.env.QWEATHER_KEY_ID,
+    QWEATHER_PROJECT_ID: process.env.QWEATHER_PROJECT_ID,
+    QWEATHER_PRIVATE_KEY: process.env.QWEATHER_PRIVATE_KEY,
+  };
+  for (const key of Object.keys(originalEnv)) {
+    delete process.env[key];
+  }
+
+  const fetcher = async (url) => {
+    const href = String(url);
+    if (href.includes("geocoding-api.open-meteo.com")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          results: [{ name: "苏州", admin1: "江苏省", country: "中国", latitude: 31.3, longitude: 120.62 }],
+        }),
+      };
+    }
+    throw new Error("weather network down");
+  };
+
+  try {
+    const result = await service.getWeatherDashboardData({
+      city: "苏州",
+      unit: "c",
+      providers: ["openmeteo"],
+      fetcher,
+      now: new Date("2026-04-27T01:00:00.000Z"),
+    });
+
+    assert.equal(result.mode, "mock");
+    assert.equal(result.city, "苏州 · 江苏省 · 中国");
+    assert.deepEqual(result.coordinates, { latitude: 31.3, longitude: 120.62 });
+    assert.match(result.error, /weather network down/);
+  } finally {
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
+async function testUnknownLocationDoesNotSilentlyFallbackToDefaultCoordinates() {
+  service.clearWeatherProviderRuntimeState?.();
+  const originalEnv = {
+    QWEATHER_API_KEY: process.env.QWEATHER_API_KEY,
+    QWEATHER_KEY: process.env.QWEATHER_KEY,
+    QWEATHER_JWT_TOKEN: process.env.QWEATHER_JWT_TOKEN,
+    QWEATHER_JWT_KID: process.env.QWEATHER_JWT_KID,
+    QWEATHER_KEY_ID: process.env.QWEATHER_KEY_ID,
+    QWEATHER_PROJECT_ID: process.env.QWEATHER_PROJECT_ID,
+    QWEATHER_PRIVATE_KEY: process.env.QWEATHER_PRIVATE_KEY,
+  };
+  for (const key of Object.keys(originalEnv)) {
+    delete process.env[key];
+  }
+
+  const calls = [];
+  const fetcher = async (url) => {
+    const href = String(url);
+    calls.push(href);
+    if (href.includes("geocoding-api.open-meteo.com")) {
+      return { ok: true, status: 200, json: async () => ({ results: [] }) };
+    }
+    throw new Error(`Provider should not be requested without coordinates: ${href}`);
+  };
+
+  try {
+    const result = await service.getWeatherDashboardData({
+      city: "完全不存在的地址",
+      unit: "c",
+      providers: ["openmeteo"],
+      fetcher,
+      now: new Date("2026-04-27T01:00:00.000Z"),
+    });
+
+    assert.equal(calls.length, 1);
+    assert.equal(result.mode, "mock");
+    assert.equal(result.city, "完全不存在的地址");
+    assert.deepEqual(result.coordinates, { latitude: 0, longitude: 0 });
+    assert.equal(result.sourceReports.length, 0);
+    assert.match(result.error, /无法解析/);
+  } finally {
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
 function testLocationParsing() {
   assert.deepEqual(service.resolveWeatherLocation("31.95,118.63"), {
     city: "31.95,118.63",
@@ -731,6 +899,9 @@ await testExplicitEmptyProviderSelectionDisablesProviderRequests();
 await testSuccessfulProviderResultIsCachedBriefly();
 await testCaiyunMissingTimeFieldsDoNotFailNormalization();
 await testCaiyunProbabilityNormalizationAcceptsPercentOrRatio();
+await testUnknownLocationUsesGeocodingBeforeForecastRequest();
+await testGeocodedLocationKeepsCoordinatesWhenProvidersFail();
+await testUnknownLocationDoesNotSilentlyFallbackToDefaultCoordinates();
 testLocationParsing();
 
 console.log("Weather API verification passed.");

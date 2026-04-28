@@ -1240,7 +1240,7 @@ function OverviewPage({
   weatherLoading: boolean;
   weatherMessage: string;
 }) {
-  const cityExamples = ["南京 浦口", "南京市浦口区", "31.43,118.63"];
+  const cityExamples = ["南京 浦口", "上海", "杭州", "31.95,118.63"];
 
   return (
     <div className="space-y-5">
@@ -2014,9 +2014,6 @@ export default function WeatherPage() {
           window.localStorage.setItem(WEATHER_SOURCES_KEY, JSON.stringify(nextSources));
           return nextSources;
         });
-      }
-      if (nextData.city && nextData.city !== targetCity) {
-        setCity(nextData.city);
       }
       if (recordRefreshOnComplete) {
         recordWeatherRefresh();
