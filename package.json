@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test:weather-ui": "node scripts/verify-weather-ui.mjs",
-    "test:weather-api": "node scripts/verify-weather-api.mjs"
+    "test:weather-api": "node scripts/verify-weather-api.mjs",
+    "test:weather-advice": "node scripts/verify-weather-advice.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.95.3",

@@ -52,6 +52,8 @@ assert(
 );
 assert(weatherPage.includes("buildAgreementScore"), "Expected agreement score to be derived from successful real providers.");
 assert(weatherPage.includes("单源参考"), "Expected one-provider weather data to be labeled as single-source reference.");
+assert(weatherPage.includes("DeepSeek AI"), "Expected weather advice panel to clearly label DeepSeek-generated advice.");
+assert(weatherPage.includes("本地规则"), "Expected weather advice panel to clearly label local-rule generated advice.");
 assert(!weatherPage.includes("70 + enabledCount * 3 + refreshCount"), "Expected agreement score not to grow from refresh count.");
 assert(weatherPage.includes('const WEATHER_TIME_ZONE = "Asia/Shanghai"'), "Expected weather UI to pin display time to Beijing time.");
 assert(weatherPage.includes("timeZone: WEATHER_TIME_ZONE"), "Expected weather timestamps not to depend on browser fingerprint timezone.");

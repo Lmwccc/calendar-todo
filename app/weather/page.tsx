@@ -104,6 +104,23 @@ type WeatherDashboardData = {
   tips: string[];
   diagnosis: string[];
   sourceReports: WeatherSourceReport[];
+  aiAdvice?: WeatherAiAdvice;
+  error?: string;
+};
+
+type WeatherAdviceItem = {
+  title: string;
+  detail: string;
+  icon: IconName;
+  tone: "sky" | "amber" | "emerald" | "slate";
+};
+
+type WeatherAiAdvice = {
+  source: "deepseek" | "fallback";
+  model?: string;
+  summary: string;
+  items: WeatherAdviceItem[];
+  generatedAt?: string;
   error?: string;
 };
 
@@ -617,6 +634,70 @@ function buildAlertTips(alertSettings: WeatherSettings) {
   return tips.length ? tips : ["当前未开启场景提醒，仅展示基础天气数据。"];
 }
 
+function getRainFocusText(dashboardData: WeatherDashboardData) {
+  const rainyHours = dashboardData.hourly
+    .filter((item) => item.rain >= 50)
+    .map((item) => item.time)
+    .slice(0, 3);
+
+  if (rainyHours.length) {
+    return `重点关注 ${rainyHours.join("、")} 附近的降水变化。`;
+  }
+  if (dashboardData.metrics.rainMax >= 60) {
+    return "未来 7 天存在较高降水概率，出门前建议再刷新一次预报。";
+  }
+  return "降水风险暂时不高，按常规通勤准备即可。";
+}
+
+function buildWeatherAdvice(alertSettings: WeatherSettings, temperatureUnit: WeatherSettings["temperatureUnit"], dashboardData: WeatherDashboardData): WeatherAdviceItem[] {
+  const successfulSources = dashboardData.sourceReports.filter((report) => report.status === "success");
+  const tempSpread = Math.abs(dashboardData.metrics.tempMax - dashboardData.metrics.tempMin);
+  const advice: WeatherAdviceItem[] = [
+    {
+      title: dashboardData.metrics.rainMax >= 60 ? "雨具优先" : "降水观察",
+      detail: getRainFocusText(dashboardData),
+      icon: "droplet",
+      tone: dashboardData.metrics.rainMax >= 60 ? "amber" : "sky",
+    },
+    {
+      title: dashboardData.metrics.windMax >= 20 ? "注意防风" : "风况平稳",
+      detail:
+        dashboardData.metrics.windMax >= 20
+          ? `最大风速约 ${dashboardData.metrics.windMax} km/h，骑行和露天活动建议留意阵风。`
+          : `最大风速约 ${dashboardData.metrics.windMax} km/h，户外安排受风影响较小。`,
+      icon: "wind",
+      tone: dashboardData.metrics.windMax >= 20 ? "amber" : "emerald",
+    },
+    {
+      title: tempSpread >= 8 ? "温差提醒" : "穿着稳定",
+      detail:
+        tempSpread >= 8
+          ? `最高 ${formatTemperature(dashboardData.metrics.tempMax, temperatureUnit)}、最低 ${formatTemperature(dashboardData.metrics.tempMin, temperatureUnit)}，建议准备可增减外层。`
+          : `气温区间 ${formatTemperature(dashboardData.metrics.tempMin, temperatureUnit)} - ${formatTemperature(dashboardData.metrics.tempMax, temperatureUnit)}，穿着不需要大幅调整。`,
+      icon: "sun",
+      tone: tempSpread >= 8 ? "amber" : "emerald",
+    },
+    {
+      title: successfulSources.length >= 2 ? "多源结论可参考" : successfulSources.length === 1 ? "单源结果需保守" : "等待真实来源",
+      detail:
+        successfulSources.length >= 2
+          ? `已成功接入 ${successfulSources.length} 个天气源，可优先参考聚合建议。`
+          : successfulSources.length === 1
+            ? "当前只有 1 个天气源成功，建议把结果当作参考而非确定结论。"
+            : "真实天气源暂不可用，当前建议来自本地回退数据。",
+      icon: "database",
+      tone: successfulSources.length >= 2 ? "emerald" : "slate",
+    },
+  ];
+
+  return [...advice, ...buildAlertTips(alertSettings).map((detail) => ({
+    title: "提醒设置",
+    detail,
+    icon: "bell" as IconName,
+    tone: "sky" as const,
+  }))].slice(0, 5);
+}
+
 function TipsCard({
   alertSettings,
   temperatureUnit,
@@ -626,22 +707,56 @@ function TipsCard({
   temperatureUnit: WeatherSettings["temperatureUnit"];
   dashboardData: WeatherDashboardData;
 }) {
-  const alertTips = [...dashboardData.tips, ...buildAlertTips(alertSettings)];
+  const aiItems = dashboardData.aiAdvice?.source === "deepseek" ? dashboardData.aiAdvice.items : [];
+  const adviceItems = aiItems.length ? aiItems : buildWeatherAdvice(alertSettings, temperatureUnit, dashboardData);
+  const successfulCount = dashboardData.sourceReports.filter((report) => report.status === "success").length;
+  const confidenceLabel = dashboardData.aiAdvice?.source === "deepseek"
+    ? "DeepSeek AI"
+    : successfulCount >= 2
+      ? "本地规则"
+      : successfulCount === 1
+        ? "本地规则"
+        : "本地规则";
+  const sourceText = dashboardData.aiAdvice?.source === "deepseek"
+    ? `来源：DeepSeek AI${dashboardData.aiAdvice.model ? ` · ${dashboardData.aiAdvice.model}` : ""}`
+    : successfulCount >= 2
+      ? `来源：本地规则 · ${successfulCount} 个天气源聚合`
+      : successfulCount === 1
+        ? "来源：本地规则 · 单一天气源参考"
+        : "来源：本地规则 · 本地回退数据";
+  const summaryText = dashboardData.aiAdvice?.source === "deepseek" && dashboardData.aiAdvice.summary
+    ? dashboardData.aiAdvice.summary
+    : "基于多源聚合、降水、风速和提醒设置生成";
+  const toneClass = {
+    sky: "border-sky-300/15 bg-sky-400/10 text-sky-100",
+    amber: "border-amber-300/20 bg-amber-400/10 text-amber-100",
+    emerald: "border-emerald-300/20 bg-emerald-400/10 text-emerald-100",
+    slate: "border-slate-300/15 bg-white/5 text-slate-200",
+  } satisfies Record<(typeof adviceItems)[number]["tone"], string>;
 
   return (
-    <section className="rounded-xl border border-white/10 bg-[#172432] p-5">
-      <div className="text-lg font-semibold text-white">今日重点提示</div>
-      <div className="mt-4 space-y-3 text-sm text-slate-300">
-        <InfoPair label="降水重点时段" value={<><Badge>11-13时</Badge><Badge>18-20时</Badge></>} />
-        <InfoPair label="最高气温" value={<span className="text-orange-300">{formatTemperature(dashboardData.metrics.tempMax, temperatureUnit)}</span>} />
-        <InfoPair label="最低气温" value={<span className="text-sky-300">{formatTemperature(dashboardData.metrics.tempMin, temperatureUnit)}</span>} />
-        <InfoPair label="最大风速" value={`${dashboardData.metrics.windMax} km/h`} />
-        <InfoPair label="风向" value={dashboardData.metrics.windDirection} />
+    <section className="rounded-xl border border-white/10 bg-[#172432] p-5 shadow-xl shadow-black/10">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-lg font-semibold text-white">智能天气建议</div>
+          <div className="mt-1 text-sm text-slate-400">{summaryText}</div>
+          <div className="mt-2 text-xs font-semibold text-sky-200/80">{sourceText}</div>
+        </div>
+        <span className="shrink-0 rounded-full border border-sky-300/20 bg-sky-400/10 px-3 py-1 text-xs font-semibold text-sky-100">
+          {confidenceLabel}
+        </span>
       </div>
-      <div className="mt-5 space-y-2">
-        {alertTips.map((tip) => (
-          <div key={tip} className="rounded-lg bg-amber-400/10 px-3 py-2 text-sm text-amber-300">
-            建议：{tip}
+
+      <div className="mt-4 space-y-3">
+        {adviceItems.map((item) => (
+          <div key={`${item.title}-${item.detail}`} className={cn("flex gap-3 rounded-lg border px-3 py-3", toneClass[item.tone])}>
+            <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10">
+              <Icon name={item.icon} className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-white">{item.title}</div>
+              <div className="mt-1 text-sm leading-6 text-current/85">{item.detail}</div>
+            </div>
           </div>
         ))}
       </div>
@@ -659,19 +774,6 @@ function DiagnosisCard({ items }: { items: string[] }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-function Badge({ children }: { children: React.ReactNode }) {
-  return <span className="ml-1 rounded bg-sky-500/20 px-2 py-0.5 font-semibold text-sky-200">{children}</span>;
-}
-
-function InfoPair({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span>{label}</span>
-      <span className="text-right">{value}</span>
-    </div>
   );
 }
 
