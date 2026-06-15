@@ -36,6 +36,12 @@ type EditTarget = { id: string, type: 'TODO' | 'COUNTDOWN' | 'MEMO' | 'COL' | 'I
 type ToastState = { tone: "success" | "error"; message: string } | null;
 type MemoToolbarState = { visible: boolean; top: number; left: number };
 
+const SCHEDULED_COURSE_RECORD_FILTER = "is_auto_scheduled.eq.true,linked_board_item_id.not.is.null";
+
+function isScheduledCourseRecord(record: { is_auto_scheduled?: boolean | null; linked_board_item_id?: string | null }) {
+  return Boolean(record.is_auto_scheduled || record.linked_board_item_id);
+}
+
 const MEMO_TOOLBAR_BUTTONS = [
   { key: "bold", label: "加粗", command: "bold" },
   { key: "italic", label: "倾斜", command: "italic" },
@@ -292,6 +298,7 @@ export default function Page() {
   const [activeUploadColId, setActiveUploadColId] = useState<string | null>(null);
   const [isBrowserReady, setIsBrowserReady] = useState(false);
   const [isAutoScheduling, setIsAutoScheduling] = useState(false);
+  const [isClearingAutoSchedule, setIsClearingAutoSchedule] = useState(false);
   const [scheduleRefreshToken, setScheduleRefreshToken] = useState(0);
   const [toast, setToast] = useState<ToastState>(null);
 
@@ -493,7 +500,7 @@ export default function Page() {
 
     const run = async () => {
       const { data: t } = await supabase.from("todos").select("*").gte("day", start).lte("day", end).order('position'); if(t) setTodos(t as Todo[]);
-      const { data: projectionTodos } = await supabase.from("todos").select("*").eq("is_auto_scheduled", true).gte("day", projectionMonthStart).lte("day", projectionMonthEnd).order('position'); if(projectionTodos) setCurrentMonthAutoTodos(projectionTodos as Todo[]);
+      const { data: projectionTodos } = await supabase.from("todos").select("*").or(SCHEDULED_COURSE_RECORD_FILTER).gte("day", projectionMonthStart).lte("day", projectionMonthEnd).order('position'); if(projectionTodos) setCurrentMonthAutoTodos(projectionTodos as Todo[]);
       const { data: c } = await supabase.from("countdowns").select("*").order("position"); if(c) setCountdowns(c as Countdown[]);
       const { data: m } = await supabase.from("memos").select("*").order("position"); if(m) setMemos(m as Memo[]);
       const { data: bc } = await supabase.from("board_columns").select("*").order("position"); if(bc) setBoardColumns(bc as BoardColumn[]);
@@ -905,8 +912,48 @@ export default function Page() {
     await toggleBoardItem(item);
   };
 
+  const handleClearAutoSchedule = async () => {
+    if (!session?.user?.id || isClearingAutoSchedule || isAutoScheduling) return;
+
+    const confirmed = window.confirm(
+      "确定清空所有自动排课吗？这只会删除带“排课/自动排课”标记的课程，不会删除手动待办和手动日程。"
+    );
+    if (!confirmed) return;
+
+    const userId = session.user.id;
+    const previousTodos = todos;
+
+    setIsClearingAutoSchedule(true);
+
+    try {
+      const [{ error: deleteTodoError }, { error: deleteScheduleError }] = await Promise.all([
+        supabase.from("todos").delete().eq("user_id", userId).or(SCHEDULED_COURSE_RECORD_FILTER),
+        supabase.from("daily_schedule_items").delete().eq("user_id", userId).or(SCHEDULED_COURSE_RECORD_FILTER),
+      ]);
+
+      if (deleteTodoError) throw deleteTodoError;
+      if (deleteScheduleError) throw deleteScheduleError;
+
+      setTodos((current) => current.filter((todo) => !isScheduledCourseRecord(todo)));
+      setCurrentMonthAutoTodos([]);
+      setScheduleRefreshToken((value) => value + 1);
+      showToast("已清空所有自动排课。");
+    } catch (error) {
+      setTodos(previousTodos);
+      setScheduleRefreshToken((value) => value + 1);
+
+      const errorMessage =
+        error && typeof error === "object" && "message" in error && typeof error.message === "string"
+          ? error.message
+          : "清空排课失败，请稍后重试。";
+      showToast(errorMessage, "error");
+    } finally {
+      setIsClearingAutoSchedule(false);
+    }
+  };
+
   const handleAutoScheduleMonthVideos = async () => {
-    if (!session?.user?.id || isAutoScheduling) return;
+    if (!session?.user?.id || isAutoScheduling || isClearingAutoSchedule) return;
 
     const userId = session.user.id;
     const todayDate = today ?? new Date();
@@ -929,26 +976,26 @@ export default function Page() {
           .from("todos")
           .select("id, day, text, completed, position, inserted_at, user_id, is_auto_scheduled, linked_board_item_id")
           .eq("user_id", userId)
-          .eq("is_auto_scheduled", true)
+          .or(SCHEDULED_COURSE_RECORD_FILTER)
           .gt("day", todayStr),
         supabase
           .from("daily_schedule_items")
           .select("id, schedule_date, linked_board_item_id")
           .eq("user_id", userId)
-          .eq("is_auto_scheduled", true)
+          .or(SCHEDULED_COURSE_RECORD_FILTER)
           .not("schedule_date", "is", null)
           .gt("schedule_date", todayStr),
         supabase
           .from("todos")
           .select("linked_board_item_id")
           .eq("user_id", userId)
-          .eq("is_auto_scheduled", true)
+          .or(SCHEDULED_COURSE_RECORD_FILTER)
           .eq("day", todayStr),
         supabase
           .from("daily_schedule_items")
           .select("linked_board_item_id")
           .eq("user_id", userId)
-          .eq("is_auto_scheduled", true)
+          .or(SCHEDULED_COURSE_RECORD_FILTER)
           .eq("schedule_date", todayStr),
       ]);
 
@@ -1448,18 +1495,32 @@ export default function Page() {
             <div className="surface-card flex max-h-[500px] flex-1 flex-col rounded-[2rem] p-6 md:p-7">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h3 className="font-bold text-lg text-slate-800">{format(new Date(selectedDay), "M/d", { locale: zhCN })} 待办事项</h3>
-                <button
-                  type="button"
-                  onClick={handleAutoScheduleMonthVideos}
-                  disabled={isAutoScheduling}
-                  className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
-                    isAutoScheduling
-                      ? "cursor-not-allowed bg-slate-200 text-slate-500"
-                      : "bg-[#EEF4FF] text-[#2E5BFF] hover:bg-[#E2ECFF]"
-                  }`}
-                >
-                  {isAutoScheduling ? "排课中..." : "一键排完全部视频课"}
-                </button>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handleClearAutoSchedule}
+                    disabled={isAutoScheduling || isClearingAutoSchedule}
+                    className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                      isAutoScheduling || isClearingAutoSchedule
+                        ? "cursor-not-allowed bg-slate-200 text-slate-500"
+                        : "bg-rose-50 text-rose-600 hover:bg-rose-100"
+                    }`}
+                  >
+                    {isClearingAutoSchedule ? "清空中..." : "清空排课"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAutoScheduleMonthVideos}
+                    disabled={isAutoScheduling || isClearingAutoSchedule}
+                    className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                      isAutoScheduling || isClearingAutoSchedule
+                        ? "cursor-not-allowed bg-slate-200 text-slate-500"
+                        : "bg-[#EEF4FF] text-[#2E5BFF] hover:bg-[#E2ECFF]"
+                    }`}
+                  >
+                    {isAutoScheduling ? "排课中..." : "一键排完全部视频课"}
+                  </button>
+                </div>
               </div>
               
               <div className="mb-5 space-y-3">
