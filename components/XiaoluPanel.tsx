@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useRef, type ChangeEvent, type FormEvent } from "react";
 
 type ChatMessage = {
@@ -48,7 +50,7 @@ export default function XiaoluPanel({
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 overflow-hidden rounded-full ring-2 ring-white/20">
-              <img src="/avatar.jpg" alt="小鹿头像" className="h-full w-full object-cover" />
+              <Image width={96} height={96} src="/avatar.jpg" alt="小鹿头像" className="h-full w-full object-cover" />
             </div>
             <div>
               <p className="text-sm font-semibold text-white">小鹿同学</p>

@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import XiaoluPanel from "@/components/XiaoluPanel";
 
@@ -86,7 +88,7 @@ export default function XiaoluFloat({
             className="xiaolu-ball group relative h-full w-full rounded-full border border-white/60 shadow-[0_18px_38px_rgba(15,23,42,0.22)]"
             aria-label="切换小鹿聊天面板"
           >
-            <img
+            <Image width={96} height={96}
               src="/avatar.jpg"
               alt="小鹿悬浮助手"
               className="h-full w-full rounded-full object-cover"

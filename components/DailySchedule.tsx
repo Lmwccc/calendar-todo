@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { saved } from "@/lib/mutations";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { supabase } from "@/lib/supabaseClient";
@@ -136,19 +137,21 @@ export default function DailySchedule({
 
   const grouped = useMemo(() => toGrouped(items), [items]);
 
-  async function fetchItems() {
+  const fetchItems = useCallback(async (signal?: AbortSignal) => {
     const { data, error } = await supabase
       .from("daily_schedule_items")
       .select("*")
       .eq("user_id", userId)
       .order("position", { ascending: true });
 
-    if (!error && data) {
+    if (signal?.aborted) return;
+    if (error) return alert("日程加载失败，请稍后重试。");
+    if (data) {
       setItems(resolveItemsForDate(data as ScheduleItem[], date));
     }
-  }
+  }, [userId, date]);
 
-  async function fetchChecks() {
+  const fetchChecks = useCallback(async (signal?: AbortSignal) => {
     const { data, error } = await supabase
       .from("daily_schedule_checks")
       .select("*")
@@ -156,28 +159,30 @@ export default function DailySchedule({
       .eq("check_date", date)
       .eq("completed", true);
 
-    if (!error && data) {
+    if (signal?.aborted) return;
+    if (error) return alert("日程加载失败，请稍后重试。");
+    if (data) {
       const map: Record<string, boolean> = {};
       for (const row of data as ScheduleCheck[]) map[row.item_id] = true;
       setCheckMap(map);
     } else {
       setCheckMap({});
     }
-  }
+  }, [userId, date]);
 
   useEffect(() => {
     if (!userId || !date) return;
-    let mounted = true;
+    const controller = new AbortController();
     const run = async () => {
       setLoading(true);
-      await Promise.all([fetchItems(), fetchChecks()]);
-      if (mounted) setLoading(false);
+      await Promise.all([fetchItems(controller.signal), fetchChecks(controller.signal)]);
+      if (!controller.signal.aborted) setLoading(false);
     };
     run();
     return () => {
-      mounted = false;
+      controller.abort();
     };
-  }, [userId, date, refreshToken]);
+  }, [userId, date, refreshToken, fetchItems, fetchChecks]);
 
   async function toggleCheck(item: ScheduleItem) {
     const checked = !!checkMap[item.id];
@@ -201,7 +206,7 @@ export default function DailySchedule({
           .delete()
           .eq("user_id", userId)
           .eq("item_id", item.id)
-          .eq("check_date", date);
+          .eq("check_date", date).throwOnError();
         return;
       }
 
@@ -213,7 +218,7 @@ export default function DailySchedule({
           completed: true,
         },
         { onConflict: "user_id,item_id,check_date" }
-      );
+      ).throwOnError();
     } catch (error) {
       setCheckMap((prev) => ({ ...prev, [item.id]: checked }));
       const message =
@@ -249,7 +254,7 @@ export default function DailySchedule({
     if (!form.title.trim()) return;
 
     if (editingId) {
-      await supabase
+      if (!await saved(supabase
         .from("daily_schedule_items")
         .update({
           period: form.period,
@@ -258,11 +263,11 @@ export default function DailySchedule({
           title: form.title.trim(),
           note: form.note.trim() || null,
         })
-        .eq("id", editingId);
+        .eq("user_id", userId).eq("id", editingId).select("id").single())) return;
     } else {
       const samePeriod = items.filter((item) => item.period === form.period);
       const nextPosition = samePeriod.length > 0 ? Math.max(...samePeriod.map((item) => item.position)) + 1000 : 1000;
-      await supabase.from("daily_schedule_items").insert({
+      if (!await saved(supabase.from("daily_schedule_items").insert({
         user_id: userId,
         period: form.period,
         schedule_date: null,
@@ -272,7 +277,7 @@ export default function DailySchedule({
         note: form.note.trim() || null,
         is_auto_scheduled: false,
         position: nextPosition,
-      });
+      }))) return;
     }
 
     setIsModalOpen(false);
@@ -282,7 +287,7 @@ export default function DailySchedule({
   }
 
   async function handleDelete(itemId: string) {
-    await supabase.from("daily_schedule_items").delete().eq("id", itemId);
+    if (!await saved(supabase.from("daily_schedule_items").delete().eq("user_id", userId).eq("id", itemId).select("id").single())) return;
     setItems((prev) => prev.filter((item) => item.id !== itemId));
     setCheckMap((prev) => {
       const next = { ...prev };
@@ -336,16 +341,21 @@ export default function DailySchedule({
       }
     }
 
-    await Promise.all(
+    const results = await Promise.all(
       nextItems
         .filter((item) => affectedIds.has(item.id))
         .map((item) =>
           supabase
             .from("daily_schedule_items")
             .update({ period: item.period, position: item.position })
-            .eq("id", item.id)
+            .eq("user_id", userId).eq("id", item.id).select("id").single()
         )
     );
+    if (results.some(row => row.error)) {
+      setItems(items);
+      alert("日程排序未完全保存，将重新加载。");
+      await fetchItems();
+    }
   }
 
   return (

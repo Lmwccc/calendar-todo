@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import AuthGate from "@/components/AuthGate";
+import type { Session } from "@supabase/supabase-js";
+import { saved } from "@/lib/mutations";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import Sidebar from "@/components/Sidebar";
 import { format, parseISO } from "date-fns";
@@ -10,16 +13,19 @@ type PromptItem = { id: string; user_id: string; title: string; content: string;
 type Category = { id: string; user_id: string; page_type: string; name: string; position: number; };
 
 export default function PromptsPage() {
-  const [session, setSession] = useState<any>(null);
+  return <AuthGate>{session => <Workspace key={session.user.id} session={session} />}</AuthGate>;
+}
+
+function Workspace({ session }: { session: Session }) {
+  const userId = session.user.id;
   const [prompts, setPrompts] = useState<PromptItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [isBrowserReady, setIsBrowserReady] = useState(false); 
-  
+
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("全部");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"card" | "list">("card");
-  
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ title: "", content: "", category: "" });
@@ -27,47 +33,47 @@ export default function PromptsPage() {
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
 
-  useEffect(() => setIsBrowserReady(true), []);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
-  }, []);
+  const fetchData = useCallback(async (signal?: AbortSignal) => {
+    const { data: pData } = await supabase.from("prompts").select("*").eq("user_id", userId).order("position", { ascending: false });
+    const { data: cData } = await supabase.from("custom_categories").select("*").eq("user_id", userId).eq("page_type", "prompt").order("position", { ascending: false });
 
-  useEffect(() => {
-    if (session?.user?.id) fetchData();
-  }, [session?.user?.id]);
-
-  async function fetchData() {
-    const { data: pData } = await supabase.from("prompts").select("*").order("position", { ascending: false }); 
-    const { data: cData } = await supabase.from("custom_categories").select("*").eq("page_type", "prompt").order("position", { ascending: false });
-
+    if (signal?.aborted) return;
     if (pData && cData) {
       setPrompts(pData as PromptItem[]);
       let currentCategories = cData as Category[];
-      
+
       const existingNames = new Set(currentCategories.map(c => c.name));
       const toInsert = Array.from(new Set(pData.map(p => p.category)))
         .filter(name => name && !existingNames.has(name) && name !== "全部")
-        .map(name => ({ name, page_type: 'prompt', user_id: session.user.id, position: new Date().getTime() }));
+        .map(name => ({ name, page_type: 'prompt', user_id: userId, position: new Date().getTime() }));
 
       if (toInsert.length > 0) {
-        await supabase.from("custom_categories").insert(toInsert);
-        const { data: newCData } = await supabase.from("custom_categories").select("*").eq("page_type", "prompt").order("position", { ascending: false });
+        if (!await saved(supabase.from("custom_categories").insert(toInsert))) return;
+        const { data: newCData } = await supabase.from("custom_categories").select("*").eq("user_id", userId).eq("page_type", "prompt").order("position", { ascending: false });
         if (newCData) currentCategories = newCData as Category[];
       }
       setCategories(currentCategories);
+    } else {
+      alert("数据加载失败，请刷新重试。");
     }
-  }
+  }, [userId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() { await fetchData(controller.signal); }
+    void load();
+    return () => controller.abort();
+  }, [fetchData]);
 
   // --- 分类操作 ---
   async function handleAddCategory() {
     if (!newCatName.trim()) return;
     if (categories.find(c => c.name === newCatName.trim())) return alert("该分类已存在！");
-    const newCat = { name: newCatName.trim(), page_type: 'prompt', user_id: session.user.id, position: new Date().getTime() };
+    const newCat = { name: newCatName.trim(), page_type: 'prompt', user_id: userId, position: new Date().getTime() };
     const { data, error } = await supabase.from("custom_categories").insert(newCat).select().single();
-    if (!error && data) {
+    if (error) return alert("添加分类失败，请重试。");
+    if (data) {
       setCategories(prev => [data, ...prev]);
       setActiveCategory(data.name);
       setIsCatModalOpen(false);
@@ -77,7 +83,7 @@ export default function PromptsPage() {
 
   async function handleDeleteCategory(id: string, name: string) {
     if (!confirm(`确定删除分类 "${name}" 吗？这不会删除提示词本身。`)) return;
-    await supabase.from("custom_categories").delete().eq("id", id);
+    if (!await saved(supabase.from("custom_categories").delete().eq("user_id", userId).eq("id", id).select("id").single())) return;
     setCategories(prev => prev.filter(c => c.id !== id));
     if (activeCategory === name) setActiveCategory("全部");
   }
@@ -99,24 +105,24 @@ export default function PromptsPage() {
     if (!formData.title.trim() || !formData.content.trim()) return alert("标题和内容不能为空！");
     const now = new Date().toISOString();
     const finalCategory = formData.category.trim() || "通用";
-    
+
     if (editingId) {
-      await supabase.from("prompts").update({ title: formData.title, content: formData.content, category: finalCategory, updated_at: now }).eq("id", editingId);
+      if (!await saved(supabase.from("prompts").update({ title: formData.title, content: formData.content, category: finalCategory, updated_at: now }).eq("user_id", userId).eq("id", editingId).select("id").single())) return;
     } else {
-      await supabase.from("prompts").insert({ title: formData.title, content: formData.content, category: finalCategory, user_id: session.user.id, created_at: now, updated_at: now, position: new Date().getTime() });
+      if (!await saved(supabase.from("prompts").insert({ title: formData.title, content: formData.content, category: finalCategory, user_id: userId, created_at: now, updated_at: now, position: new Date().getTime() }))) return;
     }
 
     if (!categories.find(c => c.name === finalCategory)) {
-      await supabase.from("custom_categories").insert({ name: finalCategory, page_type: 'prompt', user_id: session.user.id, position: new Date().getTime() });
+      if ((await supabase.from("custom_categories").insert({ name: finalCategory, page_type: 'prompt', user_id: userId, position: new Date().getTime() })).error) alert("内容已保存，但分类同步失败。");
     }
-    
+
     setIsModalOpen(false);
-    fetchData(); 
+    fetchData();
   }
 
   async function handleDeletePrompt(id: string) {
     if (!confirm("确定要删除这个提示词吗？")) return;
-    await supabase.from("prompts").delete().eq("id", id);
+    if (!await saved(supabase.from("prompts").delete().eq("user_id", userId).eq("id", id).select("id").single())) return;
     setPrompts(prev => prev.filter(p => p.id !== id));
   }
 
@@ -145,13 +151,13 @@ export default function PromptsPage() {
       newCats.splice(destination.index, 0, moved);
 
       let newPos = moved.position;
-      if (newCats.length === 1) newPos = new Date().getTime(); 
+      if (newCats.length === 1) newPos = new Date().getTime();
       else if (destination.index === 0) newPos = newCats[1].position + 1000;
       else if (destination.index === newCats.length - 1) newPos = newCats[newCats.length - 2].position - 1000;
       else newPos = (newCats[destination.index - 1].position + newCats[destination.index + 1].position) / 2;
 
       setCategories(newCats.map(c => c.id === moved.id ? { ...c, position: newPos } : c));
-      await supabase.from("custom_categories").update({ position: newPos }).eq("id", moved.id);
+      await saved(supabase.from("custom_categories").update({ position: newPos }).eq("user_id", userId).eq("id", moved.id).select("id").single(), () => setCategories(categories));
       return;
     }
 
@@ -162,11 +168,11 @@ export default function PromptsPage() {
         const targetCategory = destination.droppableId.replace("moveTo_", "");
         const draggedItem = filteredPrompts[source.index];
 
-        if (draggedItem.category === targetCategory) return; 
+        if (draggedItem.category === targetCategory) return;
 
         // 更新状态并持久化
         setPrompts(prev => prev.map(p => p.id === draggedItem.id ? { ...p, category: targetCategory } : p));
-        await supabase.from("prompts").update({ category: targetCategory }).eq("id", draggedItem.id);
+        await saved(supabase.from("prompts").update({ category: targetCategory }).eq("user_id", userId).eq("id", draggedItem.id).select("id").single(), () => setPrompts(prompts));
         return;
       }
 
@@ -177,24 +183,23 @@ export default function PromptsPage() {
       newFiltered.splice(destination.index, 0, moved);
 
       let newPos = moved.position;
-      if (newFiltered.length === 1) newPos = new Date().getTime(); 
+      if (newFiltered.length === 1) newPos = new Date().getTime();
       else if (destination.index === 0) newPos = newFiltered[1].position + 1000;
       else if (destination.index === newFiltered.length - 1) newPos = newFiltered[newFiltered.length - 2].position - 1000;
       else newPos = (newFiltered[destination.index - 1].position + newFiltered[destination.index + 1].position) / 2;
 
       setPrompts(prev => prev.map(p => p.id === moved.id ? { ...p, position: newPos } : p));
-      await supabase.from("prompts").update({ position: newPos }).eq("id", moved.id);
+      await saved(supabase.from("prompts").update({ position: newPos }).eq("user_id", userId).eq("id", moved.id).select("id").single(), () => setPrompts(prompts));
     }
   };
 
-  if (!session) return <div className="min-h-screen flex items-center justify-center bg-[#EAF1FB]"><p className="text-slate-500">请先在主看板页面登录...</p></div>;
 
   return (
     <div className="app-shell flex h-screen overflow-hidden">
       <Sidebar />
       <main className="custom-scrollbar relative flex-1 h-full overflow-y-auto p-4 md:p-8">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
-          
+
           <header className="surface-card flex flex-col gap-4 rounded-[2rem] p-6 md:flex-row md:items-center md:justify-between">
             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">✨ 提示词库</h1>
             <div className="flex items-center gap-3">
@@ -210,13 +215,12 @@ export default function PromptsPage() {
             </div>
           </header>
 
-          {isBrowserReady && (
             <DragDropContext onDragEnd={onDragEnd}>
               <div className="custom-scrollbar surface-card flex items-center gap-2 overflow-x-auto rounded-[1.75rem] px-4 py-4">
                 <button onClick={() => setActiveCategory("全部")} className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all flex-shrink-0 ${activeCategory === "全部" ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}`}>
                   全部
                 </button>
-                
+
                 <Droppable droppableId="categories-list-prompt" direction="horizontal" type="CATEGORY">
                   {(provided) => (
                     <div {...provided.droppableProps} ref={provided.innerRef} className="flex gap-2 items-center">
@@ -224,15 +228,15 @@ export default function PromptsPage() {
                         <Draggable key={cat.id} draggableId={cat.id} index={index}>
                           {(provided, snapshot) => (
                             <div ref={provided.innerRef} {...provided.draggableProps} {...provided.dragHandleProps}>
-                              
+
                               {/* 🌟 核心修改：包裹提示词的分类按钮 */}
                               <Droppable droppableId={`moveTo_${cat.name}`} type="ITEM">
                                 {(dropProvided, dropSnapshot) => (
                                   <div
                                     ref={dropProvided.innerRef}
                                     {...dropProvided.droppableProps}
-                                    className={`group relative px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-1 transition-all flex-shrink-0 cursor-grab active:cursor-grabbing 
-                                      ${snapshot.isDragging ? "shadow-lg scale-105 z-50 bg-blue-50 border-blue-200" : ""} 
+                                    className={`group relative px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-1 transition-all flex-shrink-0 cursor-grab active:cursor-grabbing
+                                      ${snapshot.isDragging ? "shadow-lg scale-105 z-50 bg-blue-50 border-blue-200" : ""}
                                       ${dropSnapshot.isDraggingOver ? "bg-green-500 text-white ring-4 ring-green-200 scale-110 z-50 shadow-xl" : activeCategory === cat.name ? "bg-blue-500 text-white shadow-sm" : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"}
                                     `}
                                     onClick={() => setActiveCategory(cat.name)}
@@ -241,7 +245,7 @@ export default function PromptsPage() {
                                     <button onClick={(e) => { e.stopPropagation(); handleDeleteCategory(cat.id, cat.name); }} className={`ml-1 -mr-1.5 w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${activeCategory === cat.name || dropSnapshot.isDraggingOver ? "hover:bg-white/20 text-white/70 hover:text-white" : "hover:bg-red-100 text-slate-300 hover:text-red-500"}`} title="删除分类">
                                       <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                                     </button>
-                                    
+
                                     {/* 隐藏的占位符 */}
                                     <div style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>
                                       {dropProvided.placeholder}
@@ -276,7 +280,7 @@ export default function PromptsPage() {
                       filteredPrompts.map((prompt, index) => (
                         <Draggable key={prompt.id} draggableId={prompt.id} index={index}>
                           {(provided, snapshot) => (
-                            <div 
+                            <div
                               ref={provided.innerRef} {...provided.draggableProps}
                               className={`group flex border transition-all duration-200 ${viewMode === "card" ? "surface-card h-[340px] w-full flex-col rounded-[2rem] p-6 md:w-[calc(50%_-_12px)] lg:w-[calc(33.333%_-_16px)]" : "surface-card w-full flex-row items-center justify-between rounded-[1.6rem] p-4 px-5"} ${snapshot.isDragging ? "scale-105 border-blue-400 shadow-2xl z-50" : "border-white/50 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_rgba(148,163,184,0.16)]"}`}
                             >
@@ -323,7 +327,7 @@ export default function PromptsPage() {
                 )}
               </Droppable>
             </DragDropContext>
-          )}
+
         </div>
 
         {/* 提示词编辑弹窗 */}

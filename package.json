@@ -6,31 +6,32 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test:weather-ui": "node scripts/verify-weather-ui.mjs",
-    "test:weather-api": "node scripts/verify-weather-api.mjs",
-    "test:weather-advice": "node scripts/verify-weather-advice.mjs"
+    "lint": "eslint app components lib --max-warnings=0",
+    "test": "node scripts/test-quota.mjs && node scripts/test-chat.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.95.3",
-    "@types/node": "20.6.2",
-    "@types/react": "18.2.22",
-    "@types/react-dom": "18.2.7",
-    "autoprefixer": "10.4.15",
+    "@ai-sdk/openai": "^4.0.136",
+    "@hello-pangea/dnd": "^18.0.1",
+    "@supabase/supabase-js": "^2.120.1",
+    "ai": "^7.1.7",
     "date-fns": "^4.1.0",
-    "eslint": "8.49.0",
-    "eslint-config-next": "13.5.1",
-    "next": "13.5.1",
-    "postcss": "8.4.30",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "tailwindcss": "3.3.3",
-    "typescript": "5.2.2",
     "lunar-javascript": "^1.6.13",
-    "@hello-pangea/dnd": "^16.5.0",
-    "tesseract.js": "^5.0.5",
-    "ai": "^3.0.19",
-    "@ai-sdk/openai": "^0.0.14",
-    "zod": "^3.22.4"
-  }
+    "next": "^16.5.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "autoprefixer": "^10.4.22",
+    "eslint": "^9",
+    "eslint-config-next": "^16.5.2",
+    "postcss": "^8.5.10",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.3"
+  },
+  "type": "module"
 }

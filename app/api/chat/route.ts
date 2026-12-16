@@ -1,6 +1,6 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { streamText } from "ai";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const REQUEST_TIMEOUT_MS = 45_000;
 
@@ -8,39 +8,13 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
 
-const supabase =
-  supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
-
-function timeoutFetch(timeoutMs: number): typeof fetch {
-  return async (input, init) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const upstreamSignal = init?.signal;
-
-    const abortByUpstream = () => controller.abort();
-    if (upstreamSignal) {
-      upstreamSignal.addEventListener("abort", abortByUpstream, { once: true });
-    }
-
-    try {
-      return await fetch(input, { ...init, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
-      if (upstreamSignal) {
-        upstreamSignal.removeEventListener("abort", abortByUpstream);
-      }
-    }
-  };
-}
-
 const deepseek = createOpenAI({
   baseURL: "https://api.deepseek.com",
   apiKey: deepseekApiKey,
-  fetch: timeoutFetch(REQUEST_TIMEOUT_MS),
 });
 
 type ChatMessage = {
-  role: "user" | "assistant" | "system";
+  role: "user" | "assistant";
   content: string;
 };
 
@@ -64,11 +38,7 @@ function asTextList(value: unknown): string {
   return items.length > 0 ? items.join(" ; ") : "none";
 }
 
-async function readLongTermMemory(userId?: string): Promise<string> {
-  if (!userId || !supabase) {
-    return "The user is preparing for exams and task management. Give practical and concise guidance.";
-  }
-
+async function readLongTermMemory(supabase: SupabaseClient, userId: string): Promise<string> {
   const { data } = await supabase
     .from("user_settings")
     .select("ai_summary")
@@ -83,24 +53,18 @@ async function readLongTermMemory(userId?: string): Promise<string> {
 }
 
 async function persistChat(
+  supabase: SupabaseClient,
   userId: string,
   messages: ChatMessage[],
   assistantText: string
 ): Promise<void> {
-  if (!supabase) return;
-
   const lastUserMessage = [...messages].reverse().find((msg) => msg.role === "user");
-  if (lastUserMessage?.content) {
-    await supabase
-      .from("ai_chats")
-      .insert({ user_id: userId, role: "user", content: lastUserMessage.content });
-  }
-
-  if (assistantText.trim()) {
-    await supabase
-      .from("ai_chats")
-      .insert({ user_id: userId, role: "assistant", content: assistantText });
-  }
+  if (!lastUserMessage || !assistantText.trim()) return;
+  const { error } = await supabase.from("ai_chats").insert([
+    { user_id: userId, role: "user", content: lastUserMessage.content },
+    { user_id: userId, role: "assistant", content: assistantText },
+  ]);
+  if (error) throw error;
 }
 
 function toErrorResponse(message: string, status = 500): Response {
@@ -112,11 +76,26 @@ function toErrorResponse(message: string, status = 500): Response {
 
 export async function POST(req: Request) {
   try {
+    const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return toErrorResponse("Please sign in.", 401);
+    if (!supabaseUrl || !supabaseKey) return toErrorResponse("Auth unavailable.", 503);
+
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: { user }, error } = await supabase.auth.getUser(token);
+    if (error || !user) return toErrorResponse("Invalid session.", 401);
+    const userId = user.id;
+
     if (!deepseekApiKey) {
       return toErrorResponse("AI service is not configured: missing DEEPSEEK_API_KEY.");
     }
 
-    const body = await req.json().catch(() => null);
+    const raw = await req.text();
+    if (raw.length > 32000) return toErrorResponse("请求内容过长。", 413);
+    let body: unknown;
+    try { body = JSON.parse(raw); } catch { return toErrorResponse("Invalid JSON.", 400); }
     if (!body || typeof body !== "object") {
       return toErrorResponse("Invalid request body.", 400);
     }
@@ -130,19 +109,14 @@ export async function POST(req: Request) {
         (msg): msg is { role: unknown; content: unknown } =>
           !!msg && typeof msg === "object"
       )
-      .map((msg) => ({
+      .map<ChatMessage>((msg) => ({
         role:
-          msg.role === "assistant" || msg.role === "system"
-            ? (msg.role as "assistant" | "system")
+          msg.role === "assistant"
+            ? (msg.role as "assistant")
             : "user",
         content: typeof msg.content === "string" ? msg.content : "",
       }))
       .filter((msg) => msg.content.trim().length > 0);
-
-    const userId =
-      typeof (body as { userId?: unknown }).userId === "string"
-        ? (body as { userId: string }).userId
-        : undefined;
 
     const contextData =
       typeof (body as { contextData?: unknown }).contextData === "object" &&
@@ -150,7 +124,15 @@ export async function POST(req: Request) {
         ? ((body as { contextData: ContextData }).contextData ?? {})
         : {};
 
-    const longTermMemory = await readLongTermMemory(userId);
+    if (!messages.length || messages.length > 40 || messages.at(-1)?.role !== "user") {
+      return toErrorResponse("请提供有效的聊天内容。", 400);
+    }
+    const quota = await supabase.rpc("consume_calendar_chat");
+    if (quota.error || typeof quota.data !== "boolean") {
+      return toErrorResponse("暂时无法核对调用额度，请稍后重试。", 503);
+    }
+    if (!quota.data) return toErrorResponse("已达到每分钟 5 次或每日 50 次的调用上限。", 429);
+    const longTermMemory = (await readLongTermMemory(supabase, userId)).slice(0, 4000);
     const nowStr = contextData.nowStr ?? "unknown time";
     const daysLeft = contextData.daysLeft ?? "unknown";
     const todayTotal = contextData.todayTotal ?? 0;
@@ -183,16 +165,19 @@ export async function POST(req: Request) {
       "3) Prefer specific next actions over generic encouragement.",
     ].join("\n");
 
-    const result = await streamText({
-      model: deepseek("deepseek-chat"),
-      messages: [{ role: "system", content: systemPrompt }, ...messages],
-      onFinish: ({ text }) => {
-        if (!userId) return;
-        void persistChat(userId, messages, text).catch(() => {});
+    const result = streamText({
+      model: deepseek.chat("deepseek-chat"),
+      abortSignal: AbortSignal.any([req.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
+      maxRetries: 0,
+      maxOutputTokens: 1024,
+      instructions: systemPrompt,
+      messages,
+      onFinish: async ({ text }) => {
+        await persistChat(supabase, userId, messages, text);
       },
     });
 
-    return result.toDataStreamResponse();
+    return result.toUIMessageStreamResponse();
   } catch (error) {
     const message =
       error instanceof Error
@@ -206,6 +191,6 @@ export async function POST(req: Request) {
       );
     }
 
-    return toErrorResponse(`AI service error: ${message}`, 500);
+    return toErrorResponse("AI service unavailable.", 500);
   }
 }
